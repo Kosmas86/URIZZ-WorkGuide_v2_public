@@ -17,7 +17,7 @@
     <!-- Акцент (суммы, активная вкладка, главная кнопка) -->
     <color name="accent">#4ADE80</color>
     <!-- Текст на акцентной кнопке -->
-    <color name="accent_text">#0E1422</color>
+    <color name="accent_text">#F5F7FA</color>
     <!-- Опасность (текст «Удалить», «−340 ₽») -->
     <color name="danger">#F87171</color>
     <!-- Фон опасной кнопки -->

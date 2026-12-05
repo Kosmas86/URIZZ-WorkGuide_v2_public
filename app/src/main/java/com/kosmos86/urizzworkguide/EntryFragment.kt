@@ -214,7 +214,11 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         } else {
             "Переработка: нет"
         }
-        textOvertime.setTextColor(if (over > 0) 0xFF388E3C.toInt() else 0xFF757575.toInt())
+        val accent = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.accent)
+        val danger = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.danger)
+        val secondary = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary)
+
+        textOvertime.setTextColor(if (over > 0) accent else secondary)
 
         // Баланс дня в часах: переработка плюс, недобор минус
         val balance = over - deficit
@@ -224,11 +228,12 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         )
         textDayBalance.setTextColor(
             when {
-                balance > 0 -> 0xFF388E3C.toInt()
-                balance < 0 -> 0xFFD32F2F.toInt()
-                else -> 0xFF757575.toInt()
+                balance > 0 -> accent
+                balance < 0 -> danger
+                else -> secondary
             }
         )
+
     }
 
 
