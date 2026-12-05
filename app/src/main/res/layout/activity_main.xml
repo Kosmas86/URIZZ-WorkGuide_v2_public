@@ -18,7 +18,7 @@
         android:id="@+id/bottom_nav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#1C2438"
+        android:background="@color/bar_bg"
         app:itemIconTint="@color/nav_item"
         app:itemTextColor="@color/nav_item"
         app:itemActiveIndicatorStyle="@style/NavPill"
@@ -29,4 +29,3 @@
         app:layout_constraintEnd_toEndOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
-

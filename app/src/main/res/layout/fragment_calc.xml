@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0E1422"
+    android:background="@color/screen_bg"
     android:fillViewport="true">
 
     <LinearLayout
@@ -15,7 +15,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Расчет ЗП"
-            android:textColor="#F5F7FA"
+            android:textColor="@color/text_primary"
             android:textSize="22sp"
             android:textStyle="bold" />
 
@@ -32,7 +32,7 @@
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_button_ghost"
                 android:text="◀"
-                android:textColor="#4ADE80" />
+                android:textColor="@color/accent" />
 
             <TextView
                 android:id="@+id/text_month"
@@ -40,7 +40,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="center"
-                android:textColor="#F5F7FA"
+                android:textColor="@color/text_primary"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
@@ -50,7 +50,7 @@
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_button_ghost"
                 android:text="▶"
-                android:textColor="#4ADE80" />
+                android:textColor="@color/accent" />
         </LinearLayout>
 
         <android.widget.GridLayout
@@ -67,14 +67,14 @@
             android:layout_marginTop="12dp"
             android:background="@drawable/bg_button_ghost"
             android:text="Заполнить по графику 5/2"
-            android:textColor="#F5F7FA" />
+            android:textColor="@color/text_primary" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="Нажмите на день, чтобы отметить рабочий или не рабочий день"
-            android:textColor="#9AA3B5"
+            android:textColor="@color/text_secondary"
             android:textSize="13sp" />
 
         <LinearLayout
@@ -89,7 +89,7 @@
                 android:id="@+id/text_shifts"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="#F5F7FA"
+                android:textColor="@color/text_primary"
                 android:textSize="15sp" />
 
             <TextView
@@ -97,7 +97,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:textColor="#9AA3B5"
+                android:textColor="@color/text_secondary"
                 android:textSize="15sp" />
 
             <TextView
@@ -105,7 +105,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:textColor="#4ADE80"
+                android:textColor="@color/accent"
                 android:textSize="15sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -117,7 +117,7 @@
             android:layout_marginTop="12dp"
             android:background="@drawable/bg_button"
             android:text="Настройка расчётов"
-            android:textColor="#0E1422"
+            android:textColor="@color/accent_text"
             android:textStyle="bold" />
     </LinearLayout>
 </ScrollView>

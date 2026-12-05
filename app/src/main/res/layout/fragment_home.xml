@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0E1422"
+    android:background="@color/screen_bg"
     android:fillViewport="true">
 
     <LinearLayout
@@ -24,7 +24,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Сегодня"
-                android:textColor="#F5F7FA"
+                android:textColor="@color/text_primary"
                 android:textSize="17sp"
                 android:textStyle="bold" />
 
@@ -34,7 +34,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="—"
-                android:textColor="#9AA3B5"
+                android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
         </LinearLayout>
 
@@ -52,7 +52,7 @@
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.08"
                 android:text="ДОХОД ЗА ВЫБРАННЫЙ ПЕРИОД"
-                android:textColor="#9AA3B5"
+                android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
 
             <TextView
@@ -61,7 +61,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="0 ₽"
-                android:textColor="#4ADE80"
+                android:textColor="@color/accent"
                 android:textSize="34sp"
                 android:textStyle="bold" />
 
@@ -80,7 +80,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="—"
-                android:textColor="#9AA3B5"
+                android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
 
             <LinearLayout
@@ -95,7 +95,7 @@
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.08"
                     android:text="ПЕРИОД"
-                    android:textColor="#9AA3B5"
+                    android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 
                 <Space
@@ -107,7 +107,8 @@
                     android:id="@+id/spinner_period"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:minWidth="170dp" />
+                    android:minWidth="170dp"
+                    android:popupBackground="@color/bar_bg" />
             </LinearLayout>
 
             <LinearLayout
@@ -131,7 +132,7 @@
                         android:background="@drawable/bg_card_inner"
                         android:padding="12dp"
                         android:text="С: —"
-                        android:textColor="#F5F7FA"
+                        android:textColor="@color/text_primary"
                         android:textSize="14sp" />
 
                     <TextView
@@ -143,7 +144,7 @@
                         android:background="@drawable/bg_card_inner"
                         android:padding="12dp"
                         android:text="По: —"
-                        android:textColor="#F5F7FA"
+                        android:textColor="@color/text_primary"
                         android:textSize="14sp" />
                 </LinearLayout>
 
@@ -155,12 +156,12 @@
                     android:text="Показать" />
             </LinearLayout>
 
-
             <TextView
                 android:id="@+id/text_progress"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
+                android:textColor="@color/text_primary"
                 android:textSize="13sp"
                 android:visibility="gone" />
 
@@ -171,18 +172,17 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:max="21"
-                android:progressTint="#4ADE80"
-                android:progressBackgroundTint="#232D45"
+                android:progressTint="@color/accent"
+                android:progressBackgroundTint="@color/tile_bg"
                 android:visibility="gone" />
         </LinearLayout>
 
-        <!-- Плитки: 2×2 + ряд -->
+        <!-- Плитки 2×2 + ряд -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:orientation="horizontal"
-            android:baselineAligned="false">
+            android:orientation="horizontal">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -198,7 +198,7 @@
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.08"
                     android:text="ПЕРЕРАБОТКА"
-                    android:textColor="#9AA3B5"
+                    android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 
                 <TextView
@@ -207,7 +207,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:text="0 ч"
-                    android:textColor="#F5F7FA"
+                    android:textColor="@color/text_primary"
                     android:textSize="18sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -226,7 +226,7 @@
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.08"
                     android:text="ДНЕЙ"
-                    android:textColor="#9AA3B5"
+                    android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 
                 <TextView
@@ -235,7 +235,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:text="0"
-                    android:textColor="#F5F7FA"
+                    android:textColor="@color/text_primary"
                     android:textSize="18sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -245,8 +245,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:orientation="horizontal"
-            android:baselineAligned="false">
+            android:orientation="horizontal">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -262,7 +261,7 @@
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.08"
                     android:text="НЕДОБОР"
-                    android:textColor="#9AA3B5"
+                    android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 
                 <TextView
@@ -271,7 +270,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:text="0 ₽"
-                    android:textColor="#F5F7FA"
+                    android:textColor="@color/text_primary"
                     android:textSize="18sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -290,7 +289,7 @@
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.08"
                     android:text="РЕЗУЛЬТАТ"
-                    android:textColor="#9AA3B5"
+                    android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 
                 <TextView
@@ -299,7 +298,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:text="0 ₽"
-                    android:textColor="#F5F7FA"
+                    android:textColor="@color/text_primary"
                     android:textSize="18sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -309,8 +308,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:orientation="horizontal"
-            android:baselineAligned="false">
+            android:orientation="horizontal">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -326,7 +324,7 @@
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.08"
                     android:text="БАНК ПЕРЕРАБОТОК"
-                    android:textColor="#9AA3B5"
+                    android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 
                 <TextView
@@ -335,7 +333,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:text="0 ч"
-                    android:textColor="#F5F7FA"
+                    android:textColor="@color/text_primary"
                     android:textSize="16sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -354,7 +352,7 @@
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.08"
                     android:text="СРЕДНИЙ ДЕНЬ"
-                    android:textColor="#9AA3B5"
+                    android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 
                 <TextView
@@ -363,7 +361,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:text="—"
-                    android:textColor="#F5F7FA"
+                    android:textColor="@color/text_primary"
                     android:textSize="16sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -383,7 +381,7 @@
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.08"
                 android:text="ТОП РАБОТ ПЕРИОДА"
-                android:textColor="#9AA3B5"
+                android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
 
             <TextView
@@ -391,7 +389,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:textColor="#F5F7FA"
+                android:textColor="@color/text_primary"
                 android:textSize="14sp" />
         </LinearLayout>
 
@@ -409,7 +407,7 @@
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.08"
                 android:text="ПОСЛЕДНИЕ ДНИ"
-                android:textColor="#9AA3B5"
+                android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
 
             <LinearLayout
@@ -420,7 +418,7 @@
                 android:orientation="vertical" />
         </LinearLayout>
 
-        <!-- Ставки: одна живая строка вместо списка операндов -->
+        <!-- Ставки -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -434,8 +432,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.08"
-                android:text="СТАВКИ МЕСЯЦА"
-                android:textColor="#9AA3B5"
+                android:text="СТАВКИ"
+                android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
 
             <TextView
@@ -443,7 +441,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:textColor="#F5F7FA"
+                android:textColor="@color/text_primary"
                 android:textSize="14sp" />
         </LinearLayout>
     </LinearLayout>

@@ -79,11 +79,14 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
 
     private fun setupGroupSpinner(view: View) {
         val spinner = view.findViewById<Spinner>(R.id.spinner_group)
-        spinner.adapter = ArrayAdapter(
+        val adapter = ArrayAdapter(
             requireContext(),
-            android.R.layout.simple_spinner_dropdown_item,
+            R.layout.item_spinner,
             listOf("Все работы", "Юридические лица", "Физические лица", "Производственный участок")
         )
+        adapter.setDropDownViewResource(R.layout.item_spinner_dropdown)
+        spinner.adapter = adapter
+
         spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long) {
                 groupFilter = pos
@@ -92,6 +95,7 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
         }
     }
+
 
     private fun pickDate() {
         val cal = Calendar.getInstance()

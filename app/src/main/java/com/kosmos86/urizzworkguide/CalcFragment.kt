@@ -132,8 +132,12 @@ class CalcFragment : Fragment() {
         gravity = Gravity.CENTER
         text = date.dayOfMonth.toString()
         textSize = 14f
-        setBackgroundColor(if (isWork) 0xFF2E7D32.toInt() else 0xFF252E45.toInt())
-        setTextColor(if (isWork) 0xFFFFFFFF.toInt() else 0xFF9AA3B5.toInt())
+        val accent = androidx.core.content.ContextCompat.getColor(context, R.color.accent)
+        val tile = androidx.core.content.ContextCompat.getColor(context, R.color.tile_bg)
+        val secondary = androidx.core.content.ContextCompat.getColor(context, R.color.text_secondary)
+        val primary = androidx.core.content.ContextCompat.getColor(context, R.color.text_primary)
+        setBackgroundColor(if (isWork) accent else tile)
+        setTextColor(if (isWork) primary else secondary)
         setTypeface(typeface, if (isWork) Typeface.BOLD else Typeface.NORMAL)
         setOnClickListener {
             db.setWorkDay(date.toString(), !isWork)

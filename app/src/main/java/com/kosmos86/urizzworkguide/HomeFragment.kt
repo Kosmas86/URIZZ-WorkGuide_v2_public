@@ -11,6 +11,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -51,6 +52,12 @@ class HomeFragment : Fragment() {
     private var customFrom = iso.format(Calendar.getInstance().time)
     private var customTo = customFrom
 
+    // Цвета из токенов colors.xml
+    private fun cPrimary() = ContextCompat.getColor(requireContext(), R.color.text_primary)
+    private fun cSecondary() = ContextCompat.getColor(requireContext(), R.color.text_secondary)
+    private fun cAccent() = ContextCompat.getColor(requireContext(), R.color.accent)
+    private fun cDanger() = ContextCompat.getColor(requireContext(), R.color.danger)
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -85,11 +92,14 @@ class HomeFragment : Fragment() {
 
 
         val spinner = view.findViewById<Spinner>(R.id.spinner_period)
-        spinner.adapter = ArrayAdapter(
+        val periodAdapter = ArrayAdapter(
             requireContext(),
-            android.R.layout.simple_spinner_dropdown_item,
+            R.layout.item_spinner,
             listOf("Текущий месяц", "Прошлый месяц", "Произвольный период")
         )
+        periodAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown)
+        spinner.adapter = periodAdapter
+
         spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long) {
                 mode = pos
@@ -171,9 +181,9 @@ class HomeFragment : Fragment() {
         if (days.isEmpty()) {
             textIncome.text = "0 ₽"
             textLoss.text = "0 ₽"
-            textLoss.setTextColor(0xFF9AA3B5.toInt())
+            textLoss.setTextColor(cSecondary())
             textResult.text = "+0 ₽"
-            textResult.setTextColor(0xFF9AA3B5.toInt())
+            textResult.setTextColor(cSecondary())
             textOvertime.text = "0 ч"
             textDaysCount.text = "0"
             return
@@ -188,16 +198,16 @@ class HomeFragment : Fragment() {
 
         textIncome.text = String.format(loc, "%,.0f ₽", income)
         textLoss.text = String.format(loc, "%,.0f ₽", loss)
-        textLoss.setTextColor(if (loss > 0) 0xFFF87171.toInt() else 0xFF9AA3B5.toInt())
+        textLoss.setTextColor(if (loss > 0) cDanger() else cSecondary())
         textResult.text = String.format(
             loc, "%s%,.0f ₽",
             if (result >= 0) "+" else "−", kotlin.math.abs(result)
         )
         textResult.setTextColor(
             when {
-                result > 0 -> 0xFF4ADE80.toInt()
-                result < 0 -> 0xFFF87171.toInt()
-                else -> 0xFF9AA3B5.toInt()
+                result > 0 -> cAccent()
+                result < 0 -> cDanger()
+                else -> cSecondary()
             }
         )
         textOvertime.text = String.format(loc, "%.2f ч", overtime)
@@ -268,7 +278,7 @@ class HomeFragment : Fragment() {
                     if (pct >= 0) "+" else "−", kotlin.math.abs(pct)
                 )
                 textCompare.setTextColor(
-                    if (diff >= 0) 0xFF4ADE80.toInt() else 0xFFF87171.toInt()
+                    if (diff >= 0) cAccent() else cDanger()
                 )
                 textCompare.visibility = View.VISIBLE
             } else {
@@ -321,7 +331,7 @@ class HomeFragment : Fragment() {
                     day.date, day.totalHours, day.earnings
                 )
                 textSize = 15f
-                setTextColor(0xFFF5F7FA.toInt())
+                setTextColor(cPrimary())
                 setPadding(0, 14, 0, 14)
                 setOnClickListener {
                     val i = Intent(requireContext(), DayDetailActivity::class.java)
@@ -335,7 +345,7 @@ class HomeFragment : Fragment() {
             containerRecent.addView(TextView(requireContext()).apply {
                 text = "Дней пока нет"
                 textSize = 14f
-                setTextColor(0xFF9AA3B5.toInt())
+                setTextColor(cSecondary())
                 setPadding(0, 14, 0, 14)
             })
         }
@@ -361,4 +371,3 @@ class HomeFragment : Fragment() {
 
 
 }
-

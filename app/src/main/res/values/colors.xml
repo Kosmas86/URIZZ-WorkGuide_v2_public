@@ -1,6 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF1C2438</color>
+    <!-- Существующий цвет (не удалять, на него могут ссылаться темы) -->
+    <color name="black">#FF000000</color>
 
-    <color name="white">#FFFFFFFF</color>
+    <!-- ==== Палитра приложения. Менять только здесь ==== -->
+    <!-- Фон экрана -->
+    <color name="screen_bg">#0E1422</color>
+    <!-- Карточка -->
+    <color name="card_bg">#1C2438</color>
+    <!-- Внутренняя плитка / поле ввода / вторичная кнопка -->
+    <color name="tile_bg">#252E45</color>
+    <!-- Основной текст -->
+    <color name="text_primary">#F5F7FA</color>
+    <!-- Второстепенный текст -->
+    <color name="text_secondary">#9AA3B5</color>
+    <!-- Акцент (суммы, активная вкладка, главная кнопка) -->
+    <color name="accent">#4ADE80</color>
+    <!-- Текст на акцентной кнопке -->
+    <color name="accent_text">#0E1422</color>
+    <!-- Опасность (текст «Удалить», «−340 ₽») -->
+    <color name="danger">#F87171</color>
+    <!-- Фон опасной кнопки -->
+    <color name="danger_bg">#3A2A33</color>
+    <!-- Звезда избранного (используется в коде) -->
+    <color name="star_gold">#FACC15</color>
+    <!-- Фон нижнего бара и попапов -->
+    <color name="bar_bg">#1C2438</color>
 </resources>

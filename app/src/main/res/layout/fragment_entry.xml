@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0E1422"
+    android:background="@color/screen_bg"
     android:orientation="vertical"
     android:padding="16dp">
 
@@ -17,7 +17,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Внести работы"
-            android:textColor="#F5F7FA"
+            android:textColor="@color/text_primary"
             android:textSize="22sp"
             android:textStyle="bold" />
 
@@ -26,7 +26,7 @@
             style="?attr/borderlessButtonStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#4ADE80"
+            android:textColor="@color/accent"
             android:text="Изменить" />
     </LinearLayout>
 
@@ -43,7 +43,7 @@
             android:id="@+id/text_date"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="#F5F7FA"
+            android:textColor="@color/text_primary"
             android:textSize="15sp"
             android:textStyle="bold" />
 
@@ -61,7 +61,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Часы: 0,00"
-                android:textColor="#4ADE80"
+                android:textColor="@color/accent"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -71,7 +71,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="end"
                 android:text="Норма: 0,00 ч — 0 ₽"
-                android:textColor="#9AA3B5"
+                android:textColor="@color/text_secondary"
                 android:textSize="14sp" />
         </LinearLayout>
 
@@ -89,7 +89,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Итог дня: −0 ₽"
-                android:textColor="#F5F7FA"
+                android:textColor="@color/text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -99,7 +99,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="end"
                 android:text="Переработка: нет"
-                android:textColor="#9AA3B5"
+                android:textColor="@color/text_secondary"
                 android:textSize="14sp" />
         </LinearLayout>
     </LinearLayout>
@@ -111,7 +111,7 @@
         android:layout_marginTop="8dp"
         android:background="@drawable/bg_input"
         android:paddingStart="12dp"
-        android:popupBackground="#1C2438" />
+        android:popupBackground="@color/bar_bg" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -130,7 +130,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:text="Ничего не найдено"
-            android:textColor="#9AA3B5"
+            android:textColor="@color/text_secondary"
             android:textSize="16sp"
             android:visibility="gone" />
     </FrameLayout>
@@ -142,6 +142,6 @@
         android:layout_marginTop="8dp"
         android:background="@drawable/bg_button"
         android:text="Сохранить день"
-        android:textColor="#0E1422"
+        android:textColor="@color/accent_text"
         android:textStyle="bold" />
 </LinearLayout>

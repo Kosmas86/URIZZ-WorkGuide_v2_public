@@ -3,8 +3,9 @@
     <style name="Base.Theme.URIZZWorkGuide" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- Customize your dark theme here. -->
         <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
-        <item name="android:windowBackground">#0E1422</item>
-        <item name="android:statusBarColor">#0E1422</item>
+        <item name="android:windowBackground">@color/screen_bg</item>
+        <item name="android:statusBarColor">@color/screen_bg</item>
+
 
     </style>
     <style name="Theme.URIZZWorkGuide" parent="Base.Theme.URIZZWorkGuide" tools:targetApi="p">
