@@ -15,6 +15,9 @@ import androidx.fragment.app.Fragment
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import android.content.Intent
+import android.widget.ProgressBar
+
 
 class HomeFragment : Fragment() {
 
@@ -29,6 +32,17 @@ class HomeFragment : Fragment() {
     private lateinit var layoutCustom: LinearLayout
     private lateinit var textFrom: TextView
     private lateinit var textTo: TextView
+    private lateinit var textToday: TextView
+    private lateinit var textTodaySub: TextView
+    private lateinit var textCompare: TextView
+    private lateinit var textProgress: TextView
+    private lateinit var progressShifts: ProgressBar
+    private lateinit var textBankOt: TextView
+    private lateinit var textAvg: TextView
+    private lateinit var textTopWorks: TextView
+    private lateinit var containerRecent: LinearLayout
+    private lateinit var textRatesLine: TextView
+
 
     private val iso = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     private val ru = SimpleDateFormat("dd.MM.yyyy", Locale.forLanguageTag("ru"))
@@ -58,6 +72,17 @@ class HomeFragment : Fragment() {
         layoutCustom = view.findViewById(R.id.layout_custom)
         textFrom = view.findViewById(R.id.text_from)
         textTo = view.findViewById(R.id.text_to)
+        textToday = view.findViewById(R.id.text_today)
+        textTodaySub = view.findViewById(R.id.text_today_sub)
+        textCompare = view.findViewById(R.id.text_compare)
+        textProgress = view.findViewById(R.id.text_progress)
+        progressShifts = view.findViewById(R.id.progress_shifts)
+        textBankOt = view.findViewById(R.id.text_bank_ot)
+        textAvg = view.findViewById(R.id.text_avg)
+        textTopWorks = view.findViewById(R.id.text_top_works)
+        containerRecent = view.findViewById(R.id.container_recent)
+        textRatesLine = view.findViewById(R.id.text_rates_line)
+
 
         val spinner = view.findViewById<Spinner>(R.id.spinner_period)
         spinner.adapter = ArrayAdapter(
@@ -177,7 +202,163 @@ class HomeFragment : Fragment() {
         )
         textOvertime.text = String.format(loc, "%.2f ч", overtime)
         textDaysCount.text = days.size.toString()
+        renderExtras(days, p)
+
     }
+    // Живые блоки главной: сегодня, прогресс смен, сравнение, топ работ, лента
+    private fun renderExtras(days: List<DayRecord>, p: PayCalc.Params) {
+        val loc = Locale.forLanguageTag("ru")
+        val today = iso.format(Calendar.getInstance().time)
+
+        // Блок «Сегодня»
+        val todayDay = db.getDay(today)
+        textToday.text = when {
+            todayDay != null -> "Сегодня день внесён"
+            db.isWorkDay(today) -> "Сегодня рабочий день"
+            else -> "Сегодня смены нет"
+        }
+        textTodaySub.text = when {
+            todayDay != null -> String.format(
+                loc, "Часы: %.2f · Начислено: %,.0f ₽",
+                todayDay.totalHours, todayDay.earnings
+            )
+            db.isWorkDay(today) -> "Смена: ${formatHours(p.shiftHours)} ч — день ещё не внесён"
+            else -> "Можно отдохнуть — или внести день заранее"
+        }
+
+        // Прогресс смен (только для текущего месяца)
+        if (mode == 0) {
+            val cal = Calendar.getInstance()
+            val planned = db.workDaysInMonth(
+                cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1
+            )
+            if (planned > 0) {
+                progressShifts.max = planned
+                progressShifts.progress = days.size
+                textProgress.text = String.format(
+                    loc, "Смен отработано: %d из %d", days.size, planned
+                )
+                progressShifts.visibility = View.VISIBLE
+                textProgress.visibility = View.VISIBLE
+            } else {
+                progressShifts.visibility = View.GONE
+                textProgress.visibility = View.GONE
+            }
+        } else {
+            progressShifts.visibility = View.GONE
+            textProgress.visibility = View.GONE
+        }
+
+        // Сравнение с прошлым месяцем (только для текущего месяца)
+        if (mode == 0) {
+            val prev = Calendar.getInstance().apply { add(Calendar.MONTH, -1) }
+            val prefix = String.format(
+                Locale.US, "%04d-%02d",
+                prev.get(Calendar.YEAR), prev.get(Calendar.MONTH) + 1
+            )
+            val prevDays = db.getAllDays().filter { it.date.startsWith(prefix) }
+            if (prevDays.isNotEmpty()) {
+                val cur = days.sumOf { it.earnings }
+                val old = prevDays.sumOf { it.earnings }
+                val diff = cur - old
+                val pct = if (old > 0) diff / old * 100 else 0.0
+                textCompare.text = String.format(
+                    loc, "%s%,.0f ₽ · %s%.0f%% к прошлому месяцу",
+                    if (diff >= 0) "+" else "−", kotlin.math.abs(diff),
+                    if (pct >= 0) "+" else "−", kotlin.math.abs(pct)
+                )
+                textCompare.setTextColor(
+                    if (diff >= 0) 0xFF4ADE80.toInt() else 0xFFF87171.toInt()
+                )
+                textCompare.visibility = View.VISIBLE
+            } else {
+                textCompare.visibility = View.GONE
+            }
+        } else {
+            textCompare.visibility = View.GONE
+        }
+
+        // Банк переработок и средний день
+        val overtime = days.sumOf {
+            (it.totalHours - p.shiftHours).coerceAtLeast(0.0)
+        }
+        textBankOt.text = String.format(
+            loc, "%.1f ч = %,.0f ₽", overtime, overtime * PayCalc.overHour(p)
+        )
+        if (days.isNotEmpty()) {
+            val avgH = days.sumOf { it.totalHours } / days.size
+            val avgM = days.sumOf { it.earnings } / days.size
+            textAvg.text = String.format(loc, "%.1f ч · %,.0f ₽", avgH, avgM)
+        } else {
+            textAvg.text = "—"
+        }
+
+        // Топ работ периода: 5 самых частых по количеству
+        val totals = mutableMapOf<Long, Double>()
+        days.forEach { d ->
+            db.getDayWorks(d.id).forEach { line ->
+                totals[line.work.id] = (totals[line.work.id] ?: 0.0) + line.qty
+            }
+        }
+        val top = totals.entries.sortedByDescending { it.value }.take(5)
+        textTopWorks.text = if (top.isEmpty()) "В периоде ещё нет работ"
+        else top.joinToString("\n") { (id, qty) ->
+            val w = db.getWorkById(id)
+            String.format(
+                loc, "%s  %s   ×%s",
+                w?.code ?: "?",
+                w?.name ?: "",
+                formatQty(qty)
+            )
+        }
+
+        // Лента последних 3 дней с переходом в детали
+        containerRecent.removeAllViews()
+        db.getAllDays().take(3).forEach { day ->
+            val row = TextView(requireContext()).apply {
+                text = String.format(
+                    loc, "%s   %.2f ч   %,.0f ₽",
+                    day.date, day.totalHours, day.earnings
+                )
+                textSize = 15f
+                setTextColor(0xFFF5F7FA.toInt())
+                setPadding(0, 14, 0, 14)
+                setOnClickListener {
+                    val i = Intent(requireContext(), DayDetailActivity::class.java)
+                    i.putExtra(DayDetailActivity.EXTRA_DATE, day.date)
+                    startActivity(i)
+                }
+            }
+            containerRecent.addView(row)
+        }
+        if (db.getAllDays().isEmpty()) {
+            containerRecent.addView(TextView(requireContext()).apply {
+                text = "Дней пока нет"
+                textSize = 14f
+                setTextColor(0xFF9AA3B5.toInt())
+                setPadding(0, 14, 0, 14)
+            })
+        }
+
+        // Ставки одной строкой
+        textRatesLine.text = String.format(
+            loc, "Норма: %,.2f ₽/ч · переработка: %,.2f ₽/ч",
+            PayCalc.normHour(p), PayCalc.overHour(p)
+        )
+    }
+
+    private fun formatHours(value: Double): String {
+        val loc = Locale.forLanguageTag("ru")
+        return if (value % 1.0 == 0.0) value.toInt().toString()
+        else String.format(loc, "%.2f", value)
+    }
+
+    private fun formatQty(value: Double): String {
+        val loc = Locale.forLanguageTag("ru")
+        return if (value % 1.0 == 0.0) value.toInt().toString()
+        else String.format(loc, "%.1f", value)
+    }
+
 
 }
 

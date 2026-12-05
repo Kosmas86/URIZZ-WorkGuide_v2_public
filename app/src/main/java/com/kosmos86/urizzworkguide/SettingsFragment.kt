@@ -18,6 +18,9 @@ import androidx.fragment.app.Fragment
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import android.net.Uri
+import androidx.activity.result.contract.ActivityResultContracts
+
 
 class SettingsFragment : Fragment() {
 
@@ -35,6 +38,11 @@ class SettingsFragment : Fragment() {
     private lateinit var editShiftHours: EditText
     private lateinit var editNdfl: EditText
     private lateinit var textRateInfo: TextView
+    private val pickBackup =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            if (uri != null) importBackup(uri)
+        }
+
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -59,6 +67,7 @@ class SettingsFragment : Fragment() {
 
         view.findViewById<Button>(R.id.button_save).setOnClickListener { saveSettings() }
         view.findViewById<Button>(R.id.button_backup).setOnClickListener { exportBackup() }
+        view.findViewById<Button>(R.id.button_restore).setOnClickListener { pickBackup.launch("*/*") }
         view.findViewById<Button>(R.id.button_add_operand).setOnClickListener { operandDialog(null, -1) }
         view.findViewById<Button>(R.id.button_reset_formula).setOnClickListener {
             AlertDialog.Builder(requireContext())
@@ -236,11 +245,13 @@ class SettingsFragment : Fragment() {
         Toast.makeText(requireContext(), "Настройки сохранены", Toast.LENGTH_SHORT).show()
     }
 
+
+
     private fun exportBackup() {
         val db = DbHelper(requireContext())
         val root = org.json.JSONObject()
         root.put("app", "URIZZ WorkGuide")
-        root.put("version", 3)
+        root.put("version", 4)
         root.put("created", SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date()))
 
         val settings = org.json.JSONObject()
@@ -267,6 +278,9 @@ class SettingsFragment : Fragment() {
             w.put("code", work.code)
             w.put("name", work.name)
             w.put("hours", work.hours)
+            w.put("is_favorite", work.isFavorite)
+            w.put("sort_order", work.sortOrder)
+            w.put("instruction", db.getInstruction(work.id) ?: "")
             worksArray.put(w)
         }
         root.put("works", worksArray)
@@ -291,6 +305,16 @@ class SettingsFragment : Fragment() {
             daysArray.put(d)
         }
         root.put("days", daysArray)
+
+        val calendarArray = org.json.JSONArray()
+        db.getAllCalendarDays().forEach { (date, isWork) ->
+            val c = org.json.JSONObject()
+            c.put("date", date)
+            c.put("is_work", isWork)
+            calendarArray.put(c)
+        }
+        root.put("calendar", calendarArray)
+
 
         val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
         val fileName = "urizz_backup_$stamp.json"
@@ -317,4 +341,129 @@ class SettingsFragment : Fragment() {
             Toast.makeText(requireContext(), "Ошибка экспорта: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
+
+    private fun importBackup(uri: Uri) {
+        try {
+            val text = requireContext().contentResolver
+                .openInputStream(uri)!!.bufferedReader().use { it.readText() }
+            val root = org.json.JSONObject(text)
+            if (root.optString("app") != "URIZZ WorkGuide") {
+                Toast.makeText(requireContext(), "Это не файл бэкапа URIZZ", Toast.LENGTH_LONG).show()
+                return
+            }
+            val daysCount = root.optJSONArray("days")?.length() ?: 0
+            AlertDialog.Builder(requireContext())
+                .setTitle("Восстановление")
+                .setMessage(
+                    "Бэкап от ${root.optString("created")}, дней в файле: $daysCount.\n\n" +
+                            "Дни с совпадающими датами будут перезаписаны. Продолжить?"
+                )
+                .setPositiveButton("Восстановить") { _, _ -> applyRestore(root) }
+                .setNegativeButton("Отмена", null)
+                .show()
+        } catch (e: Exception) {
+            Toast.makeText(requireContext(), "Не удалось прочитать файл: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun applyRestore(root: org.json.JSONObject) {
+        val db = DbHelper(requireContext())
+        try {
+
+            // 1. Настройки
+            root.optJSONObject("settings")?.let { s ->
+                prefs.edit()
+                    .putString(KEY_SALARY, s.optString("salary", "28060"))
+                    .putString(KEY_SHIFTS, s.optString("shifts_per_month", "21"))
+                    .putString(KEY_NDFL, s.optString("ndfl", "13"))
+                    .putString(KEY_SHIFT_HOURS, s.optString("shift_hours", "8"))
+                    .apply()
+            }
+
+            // 2. Формула
+            root.optJSONArray("formula")?.let { arr ->
+                val ops = (0 until arr.length()).map { i ->
+                    val o = arr.getJSONObject(i)
+                    Operand(
+                        name = o.optString("name", "Операнд"),
+                        percent = o.optDouble("percent", 0.0),
+                        base = o.optInt("base", 0),
+                        enabled = o.optBoolean("enabled", true)
+                    )
+                }
+                if (ops.isNotEmpty()) PayCalc.writeOperands(prefs, ops)
+            }
+
+            // 3. Работы (по коду: обновить или создать)
+            root.optJSONArray("works")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val w = arr.getJSONObject(i)
+                    val code = w.optString("code")
+                    if (code.isNotBlank()) {
+                        db.upsertWorkByCode(
+                            code = code,
+                            name = w.optString("name"),
+                            hours = w.optDouble("hours", 0.0),
+                            isFavorite = w.optBoolean("is_favorite", false),
+                            sortOrder = w.optInt("sort_order", 0),
+                            instruction = w.optString("instruction", "")
+                        )
+                    }
+                }
+            }
+
+            // 4. Дни с работами и комментариями
+            root.optJSONArray("days")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val d = arr.getJSONObject(i)
+                    val date = d.optString("date")
+                    if (date.isBlank()) continue
+
+                    val quantities = mutableMapOf<Long, Double>()
+                    val comments = mutableMapOf<Long, String>()
+                    d.optJSONArray("works")?.let { lines ->
+                        for (j in 0 until lines.length()) {
+                            val l = lines.getJSONObject(j)
+                            val workId = db.workIdByCode(l.optString("code")) ?: continue
+                            quantities[workId] = l.optDouble("qty", 0.0)
+                            val c = l.optString("comment", "")
+                            if (c.isNotBlank()) comments[workId] = c
+                        }
+                    }
+
+                    db.saveDay(
+                        date = date,
+                        status = "",
+                        note = d.optString("note", ""),
+                        quantities = quantities,
+                        comments = comments,
+                        totalHours = d.optDouble("total_hours", 0.0),
+                        earnings = d.optDouble("earnings", 0.0),
+                        overtimeHours = d.optDouble("overtime_hours", 0.0)
+                    )
+                }
+            }
+
+            // 5. Календарь
+            root.optJSONArray("calendar")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val c = arr.getJSONObject(i)
+                    val date = c.optString("date")
+                    if (date.isNotBlank()) db.setWorkDay(date, c.optBoolean("is_work", false))
+                }
+            }
+
+            // 6. Обновить экран
+            editSalary.setText(prefs.getString(KEY_SALARY, "28060"))
+            editShiftHours.setText(prefs.getString(KEY_SHIFT_HOURS, "8"))
+            editNdfl.setText(prefs.getString(KEY_NDFL, "13"))
+            refreshOperandList()
+            updateRateCard()
+
+            Toast.makeText(requireContext(), "Восстановление завершено", Toast.LENGTH_LONG).show()
+        } catch (e: Exception) {
+            Toast.makeText(requireContext(), "Ошибка восстановления: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
 }

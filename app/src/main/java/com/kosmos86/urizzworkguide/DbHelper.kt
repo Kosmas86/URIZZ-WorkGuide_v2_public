@@ -395,4 +395,52 @@ class DbHelper(context: Context) :
         }
     }
 
+    fun getAllCalendarDays(): Map<String, Boolean> {
+        val map = mutableMapOf<String, Boolean>()
+        readableDatabase.rawQuery("SELECT date, is_work FROM calendar_days", null).use { c ->
+            while (c.moveToNext()) map[c.getString(0)] = c.getInt(1) == 1
+        }
+        return map
+    }
+
+    fun workIdByCode(code: String): Long? {
+        readableDatabase.rawQuery("SELECT id FROM works WHERE code = ?", arrayOf(code)).use { c ->
+            if (c.moveToFirst()) return c.getLong(0)
+        }
+        return null
+    }
+
+    fun upsertWorkByCode(
+        code: String,
+        name: String,
+        hours: Double,
+        isFavorite: Boolean,
+        sortOrder: Int,
+        instruction: String
+    ): Long {
+        val existing = workIdByCode(code)
+        return if (existing != null) {
+            val cv = ContentValues().apply {
+                put("name", name)
+                put("hours", hours)
+                put("is_favorite", if (isFavorite) 1 else 0)
+                put("sort_order", sortOrder)
+                if (instruction.isNotBlank()) put("instruction", instruction)
+            }
+            writableDatabase.update("works", cv, "id = ?", arrayOf(existing.toString()))
+            existing
+        } else {
+            val cv = ContentValues().apply {
+                put("code", code)
+                put("name", name)
+                put("hours", hours)
+                put("is_favorite", if (isFavorite) 1 else 0)
+                put("sort_order", sortOrder)
+                if (instruction.isNotBlank()) put("instruction", instruction)
+            }
+            writableDatabase.insert("works", null, cv)
+        }
+    }
+
+
 }

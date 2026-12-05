@@ -126,5 +126,20 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="Скачать резервную копию JSON" />
+        <Button
+            android:id="@+id/button_restore"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Восстановить из файла JSON" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="16dp"
+            android:text="Выберите ранее сохранённый файл бэкапа. Дни с совпадающими датами будут перезаписаны, остальные останутся."
+            android:textSize="13sp" />
+
     </LinearLayout>
 </ScrollView>
