@@ -4,7 +4,7 @@
         android:title="Главная"
         android:icon="@drawable/ic_nav_home" />
     <item android:id="@+id/nav_entry"
-        android:title="Внести"
+        android:title="Работа"
         android:icon="@drawable/ic_nav_add" />
     <item android:id="@+id/nav_history"
         android:title="История"
