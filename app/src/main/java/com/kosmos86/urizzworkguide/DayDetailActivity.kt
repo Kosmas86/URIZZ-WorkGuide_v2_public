@@ -93,7 +93,7 @@ class DayDetailActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
             val sb = StringBuilder()
-            sb.append(date).append("\n")
+            sb.append("Отчёт за ").append(date).append("\n")
             lines.forEach { line ->
                 sb.append("• ")
                     .append(line.work.code)
@@ -101,15 +101,19 @@ class DayDetailActivity : AppCompatActivity() {
                     .append(line.work.name)
                     .append(" — ")
                     .append(formatQty(line.qty))
-                    .append("\n")
+                    .append(if (line.qty % 1.0 == 0.0) " шт." else " вып.")
+                if (line.comment.isNotBlank()) {
+                    sb.append("\n   Комментарий: ").append(line.comment)
+                }
+                sb.append("\n")
             }
 
             val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText("Отчёт", sb.toString()))
-            if (android.os.Build.VERSION.SDK_INT <= android.os.Build.VERSION_CODES.S_V2) {
-                Toast.makeText(this, "Отчёт скопирован", Toast.LENGTH_SHORT).show()
-            }
+            Toast.makeText(this, "Отчёт скопирован", Toast.LENGTH_SHORT).show()
         }
+
+
 
         findViewById<Button>(R.id.button_delete_day).setOnClickListener {
             AlertDialog.Builder(this)

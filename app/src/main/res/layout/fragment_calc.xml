@@ -64,7 +64,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Нажмите на день, чтобы отметить смену или выходной"
+            android:text="Нажмите на день, чтобы отметить рабочий или не рабочий день"
             android:textColor="#757575"
             android:textSize="13sp" />
 
