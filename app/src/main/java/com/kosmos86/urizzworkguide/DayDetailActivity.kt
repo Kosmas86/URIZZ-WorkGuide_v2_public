@@ -16,6 +16,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import java.util.Locale
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+
+
 
 class DayDetailActivity : AppCompatActivity() {
 
@@ -27,8 +31,19 @@ class DayDetailActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_day_detail)
 
-        // Отступ под статус-бар: контент не заезжает под часы и значки
-        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, true)
+        // Отступ под статус-бар, вырез и нижнюю панель жестов.
+        // На Android 15+ setDecorFitsSystemWindows игнорируется, применяем отступы вручную
+        val content = findViewById<View>(android.R.id.content)
+        ViewCompat.setOnApplyWindowInsetsListener(content) { v, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.statusBars()
+                        or WindowInsetsCompat.Type.displayCutout()
+                        or WindowInsetsCompat.Type.navigationBars()
+            )
+            v.setPadding(0, bars.top, 0, bars.bottom)
+            insets
+        }
+
 
         setTitle("День")
 

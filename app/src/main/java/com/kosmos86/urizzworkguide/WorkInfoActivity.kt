@@ -1,8 +1,12 @@
 package com.kosmos86.urizzworkguide
 
 import android.os.Bundle
+import android.view.View
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+
 
 class WorkInfoActivity : AppCompatActivity() {
 
@@ -13,7 +17,19 @@ class WorkInfoActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_work_info)
-        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, true)
+        // Отступ под статус-бар, вырез и нижнюю панель жестов.
+        // На Android 15+ setDecorFitsSystemWindows игнорируется, применяем отступы вручную
+        val content = findViewById<View>(android.R.id.content)
+        ViewCompat.setOnApplyWindowInsetsListener(content) { v, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.statusBars()
+                        or WindowInsetsCompat.Type.displayCutout()
+                        or WindowInsetsCompat.Type.navigationBars()
+            )
+            v.setPadding(0, bars.top, 0, bars.bottom)
+            insets
+        }
+
 
 
         setTitle("Инструкция")
