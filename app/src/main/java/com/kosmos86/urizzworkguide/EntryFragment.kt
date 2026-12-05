@@ -26,7 +26,6 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
     private lateinit var adapter: WorkAdapter
 
     private lateinit var textDate: TextView
-    private lateinit var editNote: EditText
     private lateinit var textNorm: TextView
     private lateinit var textOvertime: TextView
     private lateinit var textDayBalance: TextView
@@ -39,6 +38,8 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
     private var selectedDate: String = dateIso.format(Calendar.getInstance().time)
     private var groupFilter = 0
     private val quantities = mutableMapOf<Long, Double>()
+    private val comments = mutableMapOf<Long, String>()
+
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -53,7 +54,6 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         db = DbHelper(requireContext())
 
         textDate = view.findViewById(R.id.text_date)
-        editNote = view.findViewById(R.id.edit_note)
         textTotalHours = view.findViewById(R.id.text_total_hours)
         textNorm = view.findViewById(R.id.text_norm)
         textOvertime = view.findViewById(R.id.text_overtime)
@@ -106,10 +106,11 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
 
     private fun loadDay() {
         quantities.clear()
-        editNote.setText("")
         quantities.putAll(db.getDayQuantities(selectedDate))
-        db.getDay(selectedDate)?.let { editNote.setText(it.note) }
         updateDateLabel()
+        comments.clear()
+        comments.putAll(db.getDayComments(selectedDate))
+
     }
 
     private fun updateDateLabel() {
@@ -127,8 +128,15 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
     private fun settingsPrefs() =
         requireActivity().getSharedPreferences(SettingsFragment.PREFS_NAME, Context.MODE_PRIVATE)
 
-    private fun pay(): PayCalc.Params =
-        PayCalc.fromPrefs(settingsPrefs())
+    private fun pay(): PayCalc.Params {
+        val d = dateIso.parse(selectedDate)!!
+        val cal = Calendar.getInstance().apply { time = d }
+        return PayCalc.paramsFor(
+            db, settingsPrefs(),
+            cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1
+        )
+    }
+
 
     private fun totalHours(): Double {
         var total = 0.0
@@ -155,7 +163,8 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
             val favorites = filtered.filter { it.isFavorite }
             if (favorites.isNotEmpty()) {
                 rows.add(Row.Header("★ ИЗБРАННЫЕ"))
-                favorites.forEach { rows.add(Row.WorkRow(it, quantities[it.id] ?: 0.0)) }
+                favorites.forEach { rows.add(Row.WorkRow(it, quantities[it.id] ?: 0.0, comments[it.id] ?: ""))
+                }
             }
         }
 
@@ -164,7 +173,8 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         val order = listOf("Юридические лица", "Физические лица", "Производственный участок")
         val groups = rest.groupBy { groupName(it.code) }
         order.forEach { group ->
-            groups[group]?.forEach { rows.add(Row.WorkRow(it, quantities[it.id] ?: 0.0)) }
+            groups[group]?.forEach { rows.add(Row.WorkRow(it, quantities[it.id] ?: 0.0, comments[it.id] ?: ""))
+            }
         }
 
         adapter.submit(rows)
@@ -242,6 +252,23 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         intent.putExtra(WorkInfoActivity.EXTRA_WORK_ID, workId)
         startActivity(intent)
     }
+    override fun onCommentClicked(workId: Long) {
+        val work = db.getAllWorks().firstOrNull { it.id == workId } ?: return
+        val input = EditText(requireContext())
+        input.setText(comments[workId] ?: "")
+        input.hint = "Например: акт не подписан, вернуться завтра"
+
+        androidx.appcompat.app.AlertDialog.Builder(requireContext())
+            .setTitle("${work.code} — комментарий")
+            .setView(input)
+            .setPositiveButton("Сохранить") { _, _ ->
+                comments[workId] = input.text.toString().trim()
+                rebuild()
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
+
 
     private fun saveDay() {
         val hasAny = quantities.values.any { it > 0.0 }
@@ -255,8 +282,9 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         db.saveDay(
             date = selectedDate,
             status = "",
-            note = editNote.text.toString(),
+            note = "",
             quantities = quantities,
+            comments = comments,
             totalHours = totalHours(),
             earnings = PayCalc.dayGross(p, totalHours()),
             overtimeHours = (totalHours() - p.shiftHours).coerceAtLeast(0.0)

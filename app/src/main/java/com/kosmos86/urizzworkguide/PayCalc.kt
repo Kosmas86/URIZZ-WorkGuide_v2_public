@@ -24,6 +24,15 @@ object PayCalc {
         val operands: List<Operand>
     )
 
+    // Параметры конкретного месяца: смены берём из календаря,
+    // если месяц не заполнялся — запасное значение из настроек
+    fun paramsFor(db: DbHelper, prefs: SharedPreferences, year: Int, month: Int): Params {
+        val base = fromPrefs(prefs)
+        val shifts = db.workDaysInMonth(year, month)
+        return if (shifts > 0) base.copy(shiftsPerMonth = shifts.toDouble()) else base
+    }
+
+
     fun fromPrefs(prefs: SharedPreferences): Params {
         fun d(key: String, def: Double): Double =
             prefs.getString(key, def.toString())?.replace(',', '.')?.toDoubleOrNull() ?: def

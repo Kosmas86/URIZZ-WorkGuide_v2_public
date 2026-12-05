@@ -69,4 +69,13 @@
         android:textColor="#D32F2F"
         android:textSize="22sp"
         android:textStyle="bold" />
+    <TextView
+        android:id="@+id/text_comment"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:padding="8dp"
+        android:text="💬"
+        android:textSize="18sp"
+        android:visibility="gone" />
+
 </LinearLayout>

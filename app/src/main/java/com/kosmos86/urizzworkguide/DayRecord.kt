@@ -12,5 +12,7 @@ data class DayRecord(
 
 data class DayWorkLine(
     val work: Work,
-    val qty: Double
+    val qty: Double,
+    val comment: String = ""
 )
+

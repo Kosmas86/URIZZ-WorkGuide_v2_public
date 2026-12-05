@@ -1,0 +1,170 @@
+package com.kosmos86.urizzworkguide
+
+import android.content.Context
+import android.graphics.Typeface
+import android.os.Bundle
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.GridLayout
+import android.widget.TextView
+import androidx.fragment.app.Fragment
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.util.Locale
+
+class CalcFragment : Fragment() {
+
+    private lateinit var db: DbHelper
+    private lateinit var prefs: android.content.SharedPreferences
+
+    private lateinit var grid: GridLayout
+    private lateinit var textMonth: TextView
+    private lateinit var textShifts: TextView
+    private lateinit var textRates: TextView
+    private lateinit var textMonthTotal: TextView
+
+    private var year = LocalDate.now().year
+    private var month = LocalDate.now().monthValue
+
+    // Официальные праздники РФ (мм-дд). Переносы правятся тапом по дню.
+    private val holidays = setOf(
+        "01-01", "01-02", "01-03", "01-04", "01-05", "01-06", "01-07", "01-08",
+        "02-23", "03-08", "05-01", "05-09", "06-12", "11-04"
+    )
+
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+    ): View {
+        return inflater.inflate(R.layout.fragment_calc, container, false)
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        db = DbHelper(requireContext())
+        prefs = requireActivity()
+            .getSharedPreferences(SettingsFragment.PREFS_NAME, Context.MODE_PRIVATE)
+
+        grid = view.findViewById(R.id.calendar_grid)
+        textMonth = view.findViewById(R.id.text_month)
+        textShifts = view.findViewById(R.id.text_shifts)
+        textRates = view.findViewById(R.id.text_rates)
+        textMonthTotal = view.findViewById(R.id.text_month_total)
+
+        view.findViewById<Button>(R.id.btn_prev_month).setOnClickListener { shiftMonth(-1) }
+        view.findViewById<Button>(R.id.btn_next_month).setOnClickListener { shiftMonth(1) }
+        view.findViewById<Button>(R.id.btn_fill).setOnClickListener { fillMonth() }
+        view.findViewById<Button>(R.id.btn_settings).setOnClickListener {
+            parentFragmentManager.beginTransaction()
+                .replace(R.id.fragment_container, SettingsFragment())
+                .addToBackStack(null)
+                .commit()
+        }
+
+        rebuild()
+    }
+
+    private fun shiftMonth(delta: Int) {
+        val d = LocalDate.of(year, month, 1).plusMonths(delta.toLong())
+        year = d.year; month = d.monthValue
+        rebuild()
+    }
+
+    // Пн–Пт рабочие, Сб/Вс и праздники — выходные
+    private fun fillMonth() {
+        val first = LocalDate.of(year, month, 1)
+        for (d in 1..first.lengthOfMonth()) {
+            val date = first.withDayOfMonth(d)
+            val weekend = date.dayOfWeek == DayOfWeek.SATURDAY ||
+                    date.dayOfWeek == DayOfWeek.SUNDAY
+            val holiday = holidays.contains(
+                String.format(Locale.US, "%02d-%02d", month, d))
+            db.setWorkDay(date.toString(), !(weekend || holiday))
+        }
+        rebuild()
+    }
+
+    private fun rebuild() {
+        val ru = Locale.forLanguageTag("ru")
+        grid.removeAllViews()
+
+        val first = LocalDate.of(year, month, 1)
+        textMonth.text = first.month.getDisplayName(
+            java.time.format.TextStyle.FULL, ru
+        ).replaceFirstChar { it.uppercase(ru) } + " $year"
+
+        listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс").forEach { grid.addView(headerCell(it)) }
+
+        repeat(first.dayOfWeek.value - 1) { grid.addView(emptyCell()) }
+
+        for (d in 1..first.lengthOfMonth()) grid.addView(dayCell(first.withDayOfMonth(d)))
+
+        updateSummary()
+    }
+
+    private fun cellParams(): GridLayout.LayoutParams {
+        val lp = GridLayout.LayoutParams()
+        lp.width = 0
+        lp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+        lp.height = (46 * resources.displayMetrics.density).toInt()
+        val m = (2 * resources.displayMetrics.density).toInt()
+        lp.setMargins(m, m, m, m)
+        return lp
+    }
+
+    private fun headerCell(text: String) = TextView(requireContext()).apply {
+        layoutParams = cellParams()
+        gravity = Gravity.CENTER
+        this.text = text
+        textSize = 12f
+        setTypeface(typeface, Typeface.BOLD)
+    }
+
+    private fun emptyCell() = View(requireContext()).apply { layoutParams = cellParams() }
+
+    private fun dayCell(date: LocalDate) = TextView(requireContext()).apply {
+        val isWork = db.isWorkDay(date.toString())
+        layoutParams = cellParams()
+        gravity = Gravity.CENTER
+        text = date.dayOfMonth.toString()
+        textSize = 14f
+        setBackgroundColor(if (isWork) 0xFF388E3C.toInt() else 0xFFE8E8E8.toInt())
+        setTextColor(if (isWork) 0xFFFFFFFF.toInt() else 0xFF757575.toInt())
+        setTypeface(typeface, if (isWork) Typeface.BOLD else Typeface.NORMAL)
+        setOnClickListener {
+            db.setWorkDay(date.toString(), !isWork)
+            rebuild()
+        }
+    }
+
+    private fun updateSummary() {
+        val loc = Locale.forLanguageTag("ru")
+        val p = PayCalc.paramsFor(db, prefs, year, month)
+        val shifts = db.workDaysInMonth(year, month)
+
+        if (shifts > 0) {
+            textShifts.text = String.format(
+                loc, "Смен в месяце: %d · смена: %.2f ₽",
+                shifts, PayCalc.dayOklad(p)
+            )
+        } else {
+            textShifts.text = String.format(
+                loc, "Месяц не заполнен — используется %.0f смен из настроек",
+                p.shiftsPerMonth
+            )
+        }
+
+        textRates.text = String.format(
+            loc, "Час нормы: %.2f ₽/ч · час переработки: %.2f ₽/ч",
+            PayCalc.normHour(p), PayCalc.overHour(p)
+        )
+
+        val gross = PayCalc.monthGross(p)
+        textMonthTotal.text = String.format(
+            loc, "Месяц без переработок: %,.0f ₽ · на руки: %,.0f ₽",
+            gross, PayCalc.net(p, gross)
+        )
+    }
+}

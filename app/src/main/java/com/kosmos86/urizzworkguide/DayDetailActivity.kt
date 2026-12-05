@@ -72,8 +72,6 @@ class DayDetailActivity : AppCompatActivity() {
             totals.append(String.format(loc, "\nНа руки (−13%%): %,.0f ₽", PayCalc.net(p, day.earnings)))
             findViewById<TextView>(R.id.text_detail_totals).text = totals.toString()
 
-            val note = if (day.note.isBlank()) "Примечаний нет" else day.note
-            findViewById<TextView>(R.id.text_detail_note).text = note
         }
 
         val lines = if (day != null) db.getDayWorks(day.id) else emptyList()
@@ -148,6 +146,7 @@ class DayDetailActivity : AppCompatActivity() {
         class LineHolder(view: View) : RecyclerView.ViewHolder(view) {
             val code: TextView = view.findViewById(R.id.text_line_code)
             val name: TextView = view.findViewById(R.id.text_line_name)
+            val comment: TextView = view.findViewById(R.id.text_line_comment)
             val result: TextView = view.findViewById(R.id.text_line_result)
         }
 
@@ -170,6 +169,13 @@ class DayDetailActivity : AppCompatActivity() {
                 else String.format(loc, "%.1f", item.qty),
                 item.work.hours * item.qty
             )
+            if (item.comment.isNotBlank()) {
+                holder.comment.visibility = View.VISIBLE
+                holder.comment.text = item.comment
+            } else {
+                holder.comment.visibility = View.GONE
+            }
+
         }
     }
 }

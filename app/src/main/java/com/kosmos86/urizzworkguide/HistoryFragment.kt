@@ -84,6 +84,8 @@ class HistoryFragment : Fragment() {
                 sb.append(";")
                 sb.append(String.format(loc, "%.2f", line.work.hours * line.qty))
                 sb.append("\r\n")
+                sb.append(";").append(line.comment.replace(";", ","))
+
             }
             sb.append("\r\n")
         }

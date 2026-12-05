@@ -35,7 +35,7 @@ class MainActivity : AppCompatActivity() {
                 R.id.nav_home -> { replaceFragment(HomeFragment()); true }
                 R.id.nav_entry -> { replaceFragment(EntryFragment()); true }
                 R.id.nav_history -> { replaceFragment(HistoryFragment()); true }
-                R.id.nav_settings -> { replaceFragment(SettingsFragment()); true }
+                R.id.nav_settings -> { replaceFragment(CalcFragment()); true }
                 else -> false
             }
         }

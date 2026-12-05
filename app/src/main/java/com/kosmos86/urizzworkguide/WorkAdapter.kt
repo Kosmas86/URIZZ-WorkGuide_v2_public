@@ -10,7 +10,8 @@ import java.util.Locale
 
 sealed class Row {
     data class Header(val title: String) : Row()
-    data class WorkRow(val work: Work, val qty: Double) : Row()
+    data class WorkRow(val work: Work, val qty: Double, val comment: String = "") : Row()
+
 }
 
 class WorkAdapter(private val listener: Listener) :
@@ -20,6 +21,8 @@ class WorkAdapter(private val listener: Listener) :
         fun onQtyClicked(workId: Long, delta: Int)
         fun onFavoriteClicked(workId: Long)
         fun onInfoClicked(workId: Long)
+        fun onCommentClicked(workId: Long)
+
     }
 
     private val rows = mutableListOf<Row>()
@@ -64,6 +67,7 @@ class WorkAdapter(private val listener: Listener) :
         private val qty: TextView = view.findViewById(R.id.text_qty)
         private val info: TextView = view.findViewById(R.id.text_info)
         private val minus: TextView = view.findViewById(R.id.text_minus)
+        private val comment: TextView = view.findViewById(R.id.text_comment)
 
         fun bind(row: Row.WorkRow, listener: Listener) {
             code.text = String.format(
@@ -84,6 +88,10 @@ class WorkAdapter(private val listener: Listener) :
             }
             info.setOnClickListener { listener.onInfoClicked(row.work.id) }
             star.setOnClickListener { listener.onFavoriteClicked(row.work.id) }
+            comment.visibility = if (row.qty > 0) View.VISIBLE else View.GONE
+            comment.alpha = if (row.comment.isBlank()) 0.4f else 1.0f
+            comment.setOnClickListener { listener.onCommentClicked(row.work.id) }
+
         }
     }
 }

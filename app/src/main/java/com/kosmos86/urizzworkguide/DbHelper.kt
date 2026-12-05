@@ -4,9 +4,10 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import java.util.Locale
 
 class DbHelper(context: Context) :
-    SQLiteOpenHelper(context, "workguide.db", null, 4) {
+    SQLiteOpenHelper(context, "workguide.db", null, 5) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -44,6 +45,22 @@ class DbHelper(context: Context) :
         seedWorks(db)
     }
 
+    fun getDayComments(date: String): Map<Long, String> {
+        val map = mutableMapOf<Long, String>()
+        readableDatabase.rawQuery(
+            "SELECT dw.work_id, dw.comment FROM day_works dw JOIN days d ON d.id = dw.day_id WHERE d.date = ?",
+            arrayOf(date)
+        ).use { c ->
+            while (c.moveToNext()) {
+                val comment = c.getString(1) ?: ""
+                if (comment.isNotBlank()) map[c.getLong(0)] = comment
+            }
+        }
+        return map
+    }
+
+
+
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) {
             db.execSQL("DROP TABLE IF EXISTS day_works")
@@ -58,6 +75,15 @@ class DbHelper(context: Context) :
         if (oldVersion < 4) {
             db.execSQL("ALTER TABLE days ADD COLUMN overtime_hours REAL NOT NULL DEFAULT 0")
         }
+        if (oldVersion < 5) {
+            db.execSQL("ALTER TABLE day_works ADD COLUMN comment TEXT DEFAULT ''")
+            db.execSQL(
+                """CREATE TABLE IF NOT EXISTS calendar_days(
+                    date TEXT PRIMARY KEY,
+                    is_work INTEGER NOT NULL DEFAULT 0)"""
+            )
+        }
+
     }
 
     private fun seedWorks(db: SQLiteDatabase) {
@@ -210,10 +236,12 @@ class DbHelper(context: Context) :
         status: String,
         note: String,
         quantities: Map<Long, Double>,
+        comments: Map<Long, String> = emptyMap(),   // ← новый параметр
         totalHours: Double,
         earnings: Double,
         overtimeHours: Double = 0.0
     ): Long {
+
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -251,6 +279,8 @@ class DbHelper(context: Context) :
                         put("day_id", dayId)
                         put("work_id", workId)
                         put("qty", qty)
+                        put("comment", comments[workId] ?: "")
+
                     }
                     db.insert("day_works", null, cv)
                 }
@@ -261,6 +291,39 @@ class DbHelper(context: Context) :
             db.endTransaction()
         }
     }
+    fun isWorkDay(date: String): Boolean {
+        readableDatabase.rawQuery(
+            "SELECT is_work FROM calendar_days WHERE date = ?", arrayOf(date)
+        ).use { c -> if (c.moveToFirst()) return c.getInt(0) == 1 }
+        return false
+    }
+
+    fun setWorkDay(date: String, isWork: Boolean) {
+        val cv = ContentValues().apply {
+            put("date", date)
+            put("is_work", if (isWork) 1 else 0)
+        }
+        writableDatabase.insertWithOnConflict(
+            "calendar_days", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    fun workDaysInMonth(year: Int, month: Int): Int {
+        val prefix = String.format(Locale.US, "%04d-%02d", year, month)
+        readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM calendar_days WHERE date LIKE ? AND is_work = 1",
+            arrayOf("$prefix%")
+        ).use { c -> if (c.moveToFirst()) return c.getInt(0) }
+        return 0
+    }
+
+    fun hasMonth(year: Int, month: Int): Boolean {
+        val prefix = String.format(Locale.US, "%04d-%02d", year, month)
+        readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM calendar_days WHERE date LIKE ?", arrayOf("$prefix%")
+        ).use { c -> if (c.moveToFirst()) return c.getInt(0) > 0 }
+        return false
+    }
+
 
     fun getAllDays(): List<DayRecord> {
         val list = mutableListOf<DayRecord>()
