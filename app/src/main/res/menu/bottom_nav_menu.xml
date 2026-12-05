@@ -10,7 +10,7 @@
         android:title="История"
         android:icon="@drawable/ic_nav_history" />
     <item android:id="@+id/nav_settings"
-        android:title="Расчет ЗП"
+        android:title="Настройки"
         android:icon="@drawable/ic_nav_settings" />
 
 </menu>
