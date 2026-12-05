@@ -120,9 +120,14 @@ class CalcFragment : Fragment() {
         this.text = text
         textSize = 12f
         setTypeface(typeface, Typeface.BOLD)
-        setTextColor(0xFF9AA3B5.toInt())
+        setTextColor(
+            androidx.core.content.ContextCompat.getColor(
+                context, R.color.text_secondary
+            )
+        )
 
     }
+
 
     private fun emptyCell() = View(requireContext()).apply { layoutParams = cellParams() }
 
