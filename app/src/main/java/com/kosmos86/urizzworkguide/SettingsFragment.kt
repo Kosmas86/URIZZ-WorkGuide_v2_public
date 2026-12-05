@@ -31,7 +31,7 @@ class SettingsFragment : Fragment() {
 
     private lateinit var prefs: SharedPreferences
     private lateinit var editSalary: EditText
-    private lateinit var editShifts: EditText
+
     private lateinit var editShiftHours: EditText
     private lateinit var editNdfl: EditText
     private lateinit var textRateInfo: TextView
@@ -49,13 +49,11 @@ class SettingsFragment : Fragment() {
         prefs = requireActivity().getSharedPreferences(PREFS_NAME, android.content.Context.MODE_PRIVATE)
 
         editSalary = view.findViewById(R.id.edit_salary)
-        editShifts = view.findViewById(R.id.edit_shifts)
         editShiftHours = view.findViewById(R.id.edit_shift_hours)
         editNdfl = view.findViewById(R.id.edit_ndfl)
         textRateInfo = view.findViewById(R.id.text_rate_info)
 
         editSalary.setText(prefs.getString(KEY_SALARY, "28060"))
-        editShifts.setText(prefs.getString(KEY_SHIFTS, "21"))
         editShiftHours.setText(prefs.getString(KEY_SHIFT_HOURS, "8"))
         editNdfl.setText(prefs.getString(KEY_NDFL, "13"))
 
@@ -84,7 +82,7 @@ class SettingsFragment : Fragment() {
 
     private fun params(): PayCalc.Params = PayCalc.Params(
         salary = readDouble(editSalary, 28060.0),
-        shiftsPerMonth = readDouble(editShifts, 21.0),
+        shiftsPerMonth = prefs.getString(KEY_SHIFTS, "21")?.replace(',', '.')?.toDoubleOrNull() ?: 21.0,
         ndfl = readDouble(editNdfl, 13.0) / 100.0,
         shiftHours = readDouble(editShiftHours, 8.0),
         operands = PayCalc.readOperands(prefs)
@@ -231,7 +229,6 @@ class SettingsFragment : Fragment() {
     private fun saveSettings() {
         prefs.edit()
             .putString(KEY_SALARY, editSalary.text.toString().trim())
-            .putString(KEY_SHIFTS, editShifts.text.toString().trim())
             .putString(KEY_SHIFT_HOURS, editShiftHours.text.toString().trim())
             .putString(KEY_NDFL, editNdfl.text.toString().trim())
             .apply()

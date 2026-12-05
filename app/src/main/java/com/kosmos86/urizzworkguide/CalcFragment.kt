@@ -151,9 +151,10 @@ class CalcFragment : Fragment() {
             )
         } else {
             textShifts.text = String.format(
-                loc, "Месяц не заполнен — используется %.0f смен из настроек",
+                loc, "Месяц не заполнен — используется %.0f смен по умолчанию",
                 p.shiftsPerMonth
             )
+
         }
 
         textRates.text = String.format(
