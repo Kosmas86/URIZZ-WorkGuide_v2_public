@@ -5,6 +5,10 @@ import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import android.view.View
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+
 
 class MainActivity : AppCompatActivity() {
 
@@ -13,6 +17,18 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         // Отступ под статус-бар: контент не заезжает под часы и значки
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, true)
+        // Отступ под статус-бар и вырез. На Android 15+ система игнорирует
+        // setDecorFitsSystemWindows, поэтому применяем отступы вручную
+        val container = findViewById<View>(R.id.fragment_container)
+        ViewCompat.setOnApplyWindowInsetsListener(container) { v, insets ->
+            val top = insets.getInsets(
+                WindowInsetsCompat.Type.statusBars()
+                        or WindowInsetsCompat.Type.displayCutout()
+            ).top
+            v.setPadding(0, top, 0, 0)
+            insets
+        }
+
 
 
         val nav = findViewById<BottomNavigationView>(R.id.bottom_nav)

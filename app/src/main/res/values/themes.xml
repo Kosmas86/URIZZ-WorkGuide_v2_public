@@ -5,5 +5,8 @@
         <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
     </style>
 
-    <style name="Theme.URIZZWorkGuide" parent="Base.Theme.URIZZWorkGuide" />
+    <style name="Theme.URIZZWorkGuide" parent="Base.Theme.URIZZWorkGuide" tools:targetApi="p">
+        <!-- Окно никогда не заходит в зону выреза экрана -->
+        <item name="android:windowLayoutInDisplayCutoutMode">never</item>
+    </style>
 </resources>
