@@ -120,6 +120,8 @@ class CalcFragment : Fragment() {
         this.text = text
         textSize = 12f
         setTypeface(typeface, Typeface.BOLD)
+        setTextColor(0xFF9AA3B5.toInt())
+
     }
 
     private fun emptyCell() = View(requireContext()).apply { layoutParams = cellParams() }
@@ -130,8 +132,8 @@ class CalcFragment : Fragment() {
         gravity = Gravity.CENTER
         text = date.dayOfMonth.toString()
         textSize = 14f
-        setBackgroundColor(if (isWork) 0xFF388E3C.toInt() else 0xFFE8E8E8.toInt())
-        setTextColor(if (isWork) 0xFFFFFFFF.toInt() else 0xFF757575.toInt())
+        setBackgroundColor(if (isWork) 0xFF2E7D32.toInt() else 0xFF252E45.toInt())
+        setTextColor(if (isWork) 0xFFFFFFFF.toInt() else 0xFF9AA3B5.toInt())
         setTypeface(typeface, if (isWork) Typeface.BOLD else Typeface.NORMAL)
         setOnClickListener {
             db.setWorkDay(date.toString(), !isWork)

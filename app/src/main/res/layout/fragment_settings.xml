@@ -2,6 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="#0E1422"
     android:fillViewport="true">
 
     <LinearLayout
@@ -13,51 +14,79 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Настройки расчёта"
+            android:text="Настройки"
+            android:textColor="#F5F7FA"
             android:textSize="22sp"
             android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Оклад за смену, ₽"
+                android:textColor="#9AA3B5"
+                android:textSize="13sp" />
+
+            <EditText
+                android:id="@+id/edit_salary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_input"
+                android:inputType="numberDecimal"
+                android:padding="12dp"
+                android:textColor="#F5F7FA"
+                android:textColorHint="#9AA3B5" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Нормальная продолжительность смены, ч"
+                android:textColor="#9AA3B5"
+                android:textSize="13sp" />
+
+            <EditText
+                android:id="@+id/edit_shift_hours"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_input"
+                android:inputType="numberDecimal"
+                android:padding="12dp"
+                android:textColor="#F5F7FA"
+                android:textColorHint="#9AA3B5" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Налог НДФЛ, %"
+                android:textColor="#9AA3B5"
+                android:textSize="13sp" />
+
+            <EditText
+                android:id="@+id/edit_ndfl"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_input"
+                android:inputType="numberDecimal"
+                android:padding="12dp"
+                android:textColor="#F5F7FA"
+                android:textColorHint="#9AA3B5" />
+        </LinearLayout>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="Оклад ₽" />
-
-        <EditText
-            android:id="@+id/edit_salary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:inputType="numberDecimal" />
-        
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="Нормальная продолжительность смены, ч" />
-
-        <EditText
-            android:id="@+id/edit_shift_hours"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:inputType="numberDecimal" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="Налог НДФЛ, %" />
-
-        <EditText
-            android:id="@+id/edit_ndfl"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:inputType="numberDecimal" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
             android:text="Формула заработка"
+            android:textColor="#F5F7FA"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -66,6 +95,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="Нажмите на строку, чтобы изменить операнд. Добавляйте свои надбавки и доплаты."
+            android:textColor="#9AA3B5"
             android:textSize="13sp" />
 
         <LinearLayout
@@ -80,22 +110,27 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="＋ Добавить операнд" />
+            android:background="@drawable/bg_button_ghost"
+            android:text="＋ Добавить операнд"
+            android:textColor="#F5F7FA" />
 
         <Button
             android:id="@+id/button_reset_formula"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Вернуть стандартную формулу" />
+            android:background="@drawable/bg_button_ghost"
+            android:text="Вернуть стандартную формулу"
+            android:textColor="#F5F7FA" />
 
         <TextView
             android:id="@+id/text_rate_info"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:background="#E8EAF6"
+            android:background="@drawable/bg_card_inner"
             android:padding="12dp"
+            android:textColor="#F5F7FA"
             android:textSize="14sp" />
 
         <Button
@@ -103,35 +138,37 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="Сохранить настройки" />
+            android:background="@drawable/bg_button"
+            android:text="Сохранить настройки"
+            android:textColor="#0E1422"
+            android:textStyle="bold" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:text="Резервная копия"
+            android:textColor="#F5F7FA"
             android:textSize="16sp"
             android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="Файл JSON со всеми днями, работами и настройками сохранится в «Загрузки». Храните копии вне телефона."
-            android:textSize="13sp" />
 
         <Button
             android:id="@+id/button_backup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Скачать резервную копию JSON" />
+            android:background="@drawable/bg_button_ghost"
+            android:text="Скачать резервную копию JSON"
+            android:textColor="#F5F7FA" />
+
         <Button
             android:id="@+id/button_restore"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Восстановить из файла JSON" />
+            android:background="@drawable/bg_button_ghost"
+            android:text="Восстановить из файла JSON"
+            android:textColor="#F5F7FA" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -139,7 +176,7 @@
             android:layout_marginTop="4dp"
             android:layout_marginBottom="16dp"
             android:text="Выберите ранее сохранённый файл бэкапа. Дни с совпадающими датами будут перезаписаны, остальные останутся."
+            android:textColor="#9AA3B5"
             android:textSize="13sp" />
-
     </LinearLayout>
 </ScrollView>

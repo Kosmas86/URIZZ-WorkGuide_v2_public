@@ -3,10 +3,20 @@
     <style name="Base.Theme.URIZZWorkGuide" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- Customize your light theme here. -->
         <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <item name="android:windowBackground">#0E1422</item>
+        <item name="android:statusBarColor">#0E1422</item>
+
+
     </style>
 
     <style name="Theme.URIZZWorkGuide" parent="Base.Theme.URIZZWorkGuide" tools:targetApi="p">
         <!-- Окно никогда не заходит в зону выреза экрана -->
         <item name="android:windowLayoutInDisplayCutoutMode">never</item>
     </style>
+    <style name="NavPill">
+        <item name="android:background">@drawable/bg_card_inner</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:layout_marginBottom">4dp</item>
+    </style>
+
 </resources>

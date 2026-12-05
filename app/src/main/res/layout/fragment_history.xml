@@ -2,6 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="#0E1422"
     android:orientation="vertical"
     android:padding="16dp">
 
@@ -9,6 +10,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="История"
+        android:textColor="#F5F7FA"
         android:textSize="22sp"
         android:textStyle="bold" />
 
@@ -17,7 +19,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="Экспорт в CSV (для Excel)" />
+        android:background="@drawable/bg_button_ghost"
+        android:text="Экспорт в CSV (для Excel)"
+        android:textColor="#F5F7FA" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -37,6 +41,7 @@
             android:layout_gravity="center"
             android:text="Дней пока нет.\nВнесите работы на вкладке «Внести»"
             android:gravity="center"
+            android:textColor="#9AA3B5"
             android:textSize="16sp"
             android:visibility="gone" />
     </FrameLayout>
