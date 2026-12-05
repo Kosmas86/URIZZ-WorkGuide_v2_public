@@ -284,6 +284,7 @@ class SettingsFragment : Fragment() {
                 val l = org.json.JSONObject()
                 l.put("code", line.work.code)
                 l.put("qty", line.qty)
+                l.put("comment", line.comment)
                 lines.put(l)
             }
             d.put("works", lines)

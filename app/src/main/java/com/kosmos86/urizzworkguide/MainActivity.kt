@@ -15,8 +15,6 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        // Отступ под статус-бар: контент не заезжает под часы и значки
-        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, true)
         // Отступ под статус-бар и вырез. На Android 15+ система игнорирует
         // setDecorFitsSystemWindows, поэтому применяем отступы вручную
         val container = findViewById<View>(R.id.fragment_container)
