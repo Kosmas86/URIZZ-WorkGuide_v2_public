@@ -69,6 +69,27 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
 
         setupGroupSpinner(view)
 
+        // Восстановление после поворота экрана/убийства процесса.
+        // Ставим ДО строки с arguments — явная дата из «Истории» имеет приоритет
+        savedInstanceState?.let { s ->
+            s.getString("sel_date")?.let { selectedDate = it }
+            groupFilter = s.getInt("group_filter", groupFilter)
+            val qtyIds = s.getLongArray("qty_ids") ?: LongArray(0)
+            val qtyVals = s.getDoubleArray("qty_vals") ?: DoubleArray(0)
+            qtyIds.forEachIndexed { i, id -> if (i < qtyVals.size) quantities[id] = qtyVals[i] }
+            val comIds = s.getLongArray("com_ids") ?: LongArray(0)
+            val comVals = s.getStringArrayList("com_vals") ?: ArrayList()
+            comIds.forEachIndexed { i, id -> if (i < comVals.size) comments[id] = comVals[i] }
+        }
+
+
+        view.findViewById<Button>(R.id.button_pick_date).setOnClickListener { pickDate() }
+        view.findViewById<Button>(R.id.button_save_day).setOnClickListener { saveDay() }
+
+        // Пришли из «Истории» с конкретной датой — открываем её
+        arguments?.getString("edit_date")?.let { selectedDate = it }
+
+
         view.findViewById<Button>(R.id.button_pick_date).setOnClickListener { pickDate() }
         view.findViewById<Button>(R.id.button_save_day).setOnClickListener { saveDay() }
 
@@ -79,16 +100,31 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         rebuild()
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("sel_date", selectedDate)
+        outState.putInt("group_filter", groupFilter)
+        outState.putLongArray("qty_ids", quantities.keys.toLongArray())
+        outState.putDoubleArray("qty_vals", quantities.values.toDoubleArray())
+        outState.putLongArray("com_ids", comments.keys.toLongArray())
+        outState.putStringArrayList("com_vals", ArrayList(comments.values))
+    }
+
+
     private fun setupGroupSpinner(view: View) {
         val spinner = view.findViewById<Spinner>(R.id.spinner_group)
         val adapter = ArrayAdapter(
             requireContext(),
             R.layout.item_spinner,
             listOf("Все работы", "Юридические лица", "Физические лица",
-                "Производственный участок", "Прочее")
+                "Производственный участок", "Прочее", "Избранное")
         )
         adapter.setDropDownViewResource(R.layout.item_spinner_dropdown)
         spinner.adapter = adapter
+
+        // Восстановить выбранный фильтр до привязки слушателя —
+        // иначе спиннер при старте сам дёрнет rebuild() второй раз
+        spinner.setSelection(if (groupFilter in 0..5) groupFilter else 0)
 
         spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long) {
@@ -98,6 +134,7 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
         }
     }
+
 
     private fun pickDate() {
         val cal = Calendar.getInstance()
@@ -168,10 +205,19 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
                 !it.code.startsWith("ЮЛ") && !it.code.startsWith("ФЛ") &&
                         !it.code.startsWith("ПУ")
             }
+            5 -> all.filter { it.isFavorite }
             else -> all
         }
 
+
         val rows = mutableListOf<Row>()
+
+        // В категории «Избранное» без отметок подсказываем, как её наполнить
+        if (groupFilter == 5 && filtered.isEmpty()) {
+            rows.add(Row.Header("НЕТ ИЗБРАННЫХ"))
+            // Работы не показываем — подсказку добавит адаптер через пустой блок ниже
+        }
+
         val showFavoritesBlock = groupFilter == 0
 
         if (showFavoritesBlock) {

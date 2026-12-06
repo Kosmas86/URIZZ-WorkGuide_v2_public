@@ -1,35 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Тёмная палитра. Здесь перечислены только токены, отличающиеся
-         от светлой темы (values/colors.xml) -->
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
 
-    <!-- Фон экрана (themes.xml: windowBackground, statusBarColor) -->
-    <color name="screen_bg">#0E1422</color>
+    <!-- Фоны: глубокий темно-синий (не чисто черный, чтобы глаза меньше уставали) -->
+    <color name="screen_bg">#0F172A</color>
+    <color name="card_bg">#1E293B</color>
+    <color name="tile_bg">#334155</color>
+    <color name="bar_bg">#1E293B</color>
 
-    <!-- Фон карточек (bg_card.xml) -->
-    <color name="card_bg">#1C2438</color>
+    <!-- Текст: очень светлый серо-голубой -->
+    <color name="text_primary">#F8FAFC</color>
+    <color name="text_secondary">#94A3B8</color>
 
-    <!-- Внутренние плитки, поля ввода, серые кнопки, нерабочие дни календаря -->
-    <color name="tile_bg">#252E45</color>
+    <!-- Акцент: чуть более светлый синий для темного фона -->
+    <color name="accent">#3B82F6</color>
 
-    <!-- Основной текст -->
-    <color name="text_primary">#F5F7FA</color>
+    <!-- ЕДИНЫЙ ЦВЕТ ТЕКСТА ДЛЯ ВСЕХ КНОПОК (белый) -->
+    <color name="accent_text">#FFFFFF</color>
 
-    <!-- Второстепенный текст -->
-    <color name="text_secondary">#9AA3B5</color>
+    <!-- Опасность/Удаление -->
+    <color name="danger">#EF4444</color>
+    <color name="danger_bg">#450A0A</color>
 
-    <!-- Акцент: в тёмной теме зелёный светлый — читается на тёмном фоне -->
-    <color name="accent">#4ADE80</color>
+    <!-- Больничный -->
+    <color name="absence">#F59E0B</color>
+    <color name="absence_text">#FEF3C7</color>
 
-    <!-- Опасность -->
-    <color name="danger">#F87171</color>
-
-    <!-- Фон опасной кнопки -->
-    <color name="danger_bg">#3A2A33</color>
-
-    <!-- Звезда избранного -->
-    <color name="star_gold">#FACC15</color>
-
-    <!-- Фон нижнего бара и всплывающих списков спиннеров -->
-    <color name="bar_bg">#1C2438</color>
+    <!-- Избранное -->
+    <color name="star_gold">#FBBF24</color>
 </resources>

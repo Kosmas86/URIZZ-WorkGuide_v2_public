@@ -1,100 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Существующий цвет (не удалять, на него могут ссылаться темы) -->
     <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
 
-    <!-- ==== Палитра приложения. Менять цвет только здесь ==== -->
+    <!-- Фоны: мягкий серо-голубой, не бьющий по глазам -->
+    <color name="screen_bg">#F8FAFC</color>
+    <color name="card_bg">#FFFFFF</color>
+    <color name="tile_bg">#F1F5F9</color>
+    <color name="bar_bg">#FFFFFF</color>
 
-    <!-- Фон экрана
-         XML: fragment_home, fragment_entry, fragment_history, fragment_calc,
-              fragment_settings, activity_day_detail, activity_work_info (background корня)
-         themes.xml: windowBackground, statusBarColor -->
-    <color name="screen_bg">#0E1422</color>
+    <!-- Текст: темный графит (приятнее чистого черного) -->
+    <color name="text_primary">#1E293B</color>
+    <color name="text_secondary">#64748B</color>
 
-    <!-- Фон карточек (через drawable/bg_card.xml)
-         fragment_home: «Сегодня», «Доход», «Топ работ», «Последние дни», «Ставки»
-         fragment_entry: сводка дня
-         fragment_calc: сводка месяца
-         fragment_settings: блок полей оклад/смена/НДФЛ
-         activity_day_detail: сводка дня
-         activity_work_info: карточка инструкции -->
-    <color name="card_bg">#1C2438</color>
+    <!-- Акцент: насыщенный синий -->
+    <color name="accent">#2563EB</color>
 
-    <!-- Внутренние плитки, поля ввода, серые кнопки
-         (через drawable/bg_card_inner.xml, bg_input.xml, bg_button_ghost.xml)
-         fragment_home: плитки показателей, поля «С/По», трек прогресса
-         fragment_entry: спиннер групп, заметка
-         fragment_calc: нерабочие дни календаря (CalcFragment.kt, dayCell), кнопки «◀ ▶», «Заполнить по графику»
-         fragment_settings: поля ввода, кнопки «Добавить операнд», «Вернуть формулу», бэкапы, text_rate_info
-         activity_day_detail: кнопка «Изменить» -->
-    <color name="tile_bg">#252E45</color>
+    <!-- ЕДИНЫЙ ЦВЕТ ТЕКСТА ДЛЯ ВСЕХ КНОПОК (белый) -->
+    <color name="accent_text">#FFFFFF</color>
 
-    <!-- Основной текст
-         XML: заголовки и основной текст во всех fragment_*.xml и activity_*.xml,
-              item_work (text_work_name), item_day (text_day_date),
-              item_day_work (text_line_name), item_spinner, item_spinner_dropdown
-         CalcFragment.kt: текст рабочих дней календаря (dayCell)
-         HomeFragment.kt: строки ленты последних дней (cPrimary()) -->
-    <color name="text_primary">#F5F7FA</color>
+    <!-- Опасность/Удаление: насыщенный красный -->
+    <color name="danger">#DC2626</color>
+    <color name="danger_bg">#FEE2E2</color>
 
-    <!-- Второстепенный текст
-         XML: подписи-капслоком, коды работ (item_work text_code),
-              item_day (summary), item_day_work (код и комментарий),
-              item_group_header, item_work (text_minus, text_comment), хинты полей
-         CalcFragment.kt: заголовки «Пн…Вс» (headerCell), текст нерабочих дней (dayCell)
-         HomeFragment.kt: заглушка «Дней пока нет», серые суммы (cSecondary())
-         drawable/ic_star_empty.xml -->
-    <color name="text_secondary">#9AA3B5</color>
-
-    <!-- Акцент: суммы, активная вкладка, главная кнопка
-         drawable/bg_button.xml: фон кнопок «Сохранить день», «Настройка расчётов», «Копировать отчёт»
-         fragment_home: text_income, progressTint
-         fragment_entry: text_total_hours, кнопка «Изменить»
-         fragment_calc: text_month_total, стрелки «◀ ▶»
-         item_day: text_day_earnings
-         item_day_work: text_line_result
-         item_work: text_info («i»)
-         color/nav_item.xml: активная вкладка бара
-         CalcFragment.kt: фон рабочих дней календаря (dayCell)
-         HomeFragment.kt: зелёные суммы (cAccent()) -->
-    <color name="accent">#4ADE80</color>
-
-    <!-- Текст на акцентных кнопках (bg_button.xml используется как фон,
-         цвет текста задан в XML: fragment_entry «Сохранить день»,
-         fragment_calc «Настройка расчётов», activity_day_detail «Копировать отчёт»)
-         ВАЖНО: если accent меняете на тёмный — ставьте сюда светлый, и наоборот -->
-    <color name="accent_text">#F5F7FA</color>
-
-    <!-- Опасность: красный текст
-         activity_day_detail: кнопка «Удалить»
-         fragment_entry.xml: «недобор» в норме
-         HomeFragment.kt: недобор и «− ₽ к прошлому месяцу» (cDanger())
-         EntryFragment.kt: «Итог дня: −» (через R.color.danger) -->
-    <color name="danger">#F87171</color>
-
-    <!-- Фон опасной кнопки (drawable/bg_button_danger.xml)
-         activity_day_detail: кнопка «Удалить» -->
-    <color name="danger_bg">#3A2A33</color>
-
-    <!-- Звезда избранного
-         drawable/ic_star_filled.xml -->
-    <color name="star_gold">#FACC15</color>
-
-    <!-- Фон нижнего бара и всплывающих списков спиннеров
-         activity_main.xml: background BottomNavigationView
-         fragment_home.xml: popupBackground спиннера периода
-         fragment_entry.xml: popupBackground спиннера групп -->
-    <color name="bar_bg">#1C2438</color>
-
-    <!-- Больничный в календаре
-     CalcFragment.kt: фон дня календаря (dayCell) -->
+    <!-- Больничный: янтарный -->
     <color name="absence">#F59E0B</color>
-    <!-- Отгул в календаре
-         CalcFragment.kt: фон дня календаря (dayCell) -->
-    <color name="vacation">#60A5FA</color>
-    <!-- Текст на отмеченных днях (общий) -->
-    <color name="absence_text">#0E1422</color>
+    <color name="absence_text">#78350F</color>
 
-
-
+    <!-- Избранное -->
+    <color name="star_gold">#F59E0B</color>
 </resources>

@@ -196,13 +196,14 @@ class CalcFragment : Fragment() {
         val accent = color(R.color.accent)
         val tile = color(R.color.tile_bg)
         val secondary = color(R.color.text_secondary)
-        val primary = color(R.color.text_primary)
+        val accentText = color(R.color.accent_text) // <-- ДОБАВИТЬ ЭТО
         val markedText = color(R.color.absence_text)
         val sick = color(R.color.absence)
 
         when (state) {
             2 -> { setBackgroundColor(sick); setTextColor(markedText); setTypeface(typeface, Typeface.BOLD) }
-            1 -> { setBackgroundColor(accent); setTextColor(primary); setTypeface(typeface, Typeface.BOLD) }
+            // ИСПОЛЬЗУЕМ accentText ВМЕСТО primary
+            1 -> { setBackgroundColor(accent); setTextColor(accentText); setTypeface(typeface, Typeface.BOLD) }
             else -> { setBackgroundColor(tile); setTextColor(secondary) }
         }
 

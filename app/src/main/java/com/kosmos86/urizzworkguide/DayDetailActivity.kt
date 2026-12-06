@@ -85,7 +85,7 @@ class DayDetailActivity : AppCompatActivity() {
                 )
             }
             totals.append(String.format(loc, "\nИтого начислено: %,.0f ₽", day.earnings))
-            totals.append(String.format(loc, "\nНа руки (−13%%): %,.0f ₽", PayCalc.net(p, day.earnings)))
+            totals.append(String.format(loc, "\nНа руки (−%.0f%%): %,.0f ₽", p.ndfl * 100, PayCalc.net(p, day.earnings)))
             findViewById<TextView>(R.id.text_detail_totals).text = totals.toString()
 
         }
