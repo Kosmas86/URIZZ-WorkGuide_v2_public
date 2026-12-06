@@ -132,23 +132,44 @@ class CalcFragment : Fragment() {
     private fun emptyCell() = View(requireContext()).apply { layoutParams = cellParams() }
 
     private fun dayCell(date: LocalDate) = TextView(requireContext()).apply {
-        val isWork = db.isWorkDay(date.toString())
+        val key = date.toString()
+        // Состояние дня: 0 — не рабочий, 1 — рабочий, 2 — больничный
+        val state = when {
+            db.getDayKind(key) == 1 -> 2
+            db.isWorkDay(key) -> 1
+            else -> 0
+        }
         layoutParams = cellParams()
         gravity = Gravity.CENTER
         text = date.dayOfMonth.toString()
         textSize = 14f
+
         val accent = androidx.core.content.ContextCompat.getColor(context, R.color.accent)
         val tile = androidx.core.content.ContextCompat.getColor(context, R.color.tile_bg)
         val secondary = androidx.core.content.ContextCompat.getColor(context, R.color.text_secondary)
         val primary = androidx.core.content.ContextCompat.getColor(context, R.color.text_primary)
-        setBackgroundColor(if (isWork) accent else tile)
-        setTextColor(if (isWork) primary else secondary)
-        setTypeface(typeface, if (isWork) Typeface.BOLD else Typeface.NORMAL)
+        val markedText = androidx.core.content.ContextCompat.getColor(context, R.color.absence_text)
+        val sick = androidx.core.content.ContextCompat.getColor(context, R.color.absence)
+
+        when (state) {
+            2 -> { setBackgroundColor(sick); setTextColor(markedText); setTypeface(typeface, Typeface.BOLD) }
+            1 -> { setBackgroundColor(accent); setTextColor(primary); setTypeface(typeface, Typeface.BOLD) }
+            else -> { setBackgroundColor(tile); setTextColor(secondary) }
+        }
+
+        // Тап — переход к следующему состоянию по кругу:
+        // не рабочий → рабочий → больничный → не рабочий
         setOnClickListener {
-            db.setWorkDay(date.toString(), !isWork)
+            when (state) {
+                0 -> { db.setWorkDay(key, true); db.setDayKind(key, 0) }
+                1 -> { db.setWorkDay(key, true); db.setDayKind(key, 1) }
+                else -> { db.setWorkDay(key, false); db.setDayKind(key, 0) }
+            }
             rebuild()
         }
     }
+
+
 
     private fun updateSummary() {
         val loc = Locale.forLanguageTag("ru")

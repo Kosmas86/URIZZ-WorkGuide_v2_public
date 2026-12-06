@@ -7,7 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import java.util.Locale
 
 class DbHelper(context: Context) :
-    SQLiteOpenHelper(context, "workguide.db", null, 5) {
+    SQLiteOpenHelper(context, "workguide.db", null, 6) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -42,6 +42,13 @@ class DbHelper(context: Context) :
                 FOREIGN KEY(work_id) REFERENCES works(id)
             )"""
         )
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS calendar_days(
+                date TEXT PRIMARY KEY,
+                is_work INTEGER NOT NULL DEFAULT 0,
+                kind INTEGER NOT NULL DEFAULT 0)"""
+        )
+
         seedWorks(db)
     }
 
@@ -83,6 +90,10 @@ class DbHelper(context: Context) :
                     is_work INTEGER NOT NULL DEFAULT 0)"""
             )
         }
+        if (oldVersion < 6) {
+            db.execSQL("ALTER TABLE calendar_days ADD COLUMN kind INTEGER NOT NULL DEFAULT 0")
+        }
+
 
     }
 
@@ -299,13 +310,54 @@ class DbHelper(context: Context) :
     }
 
     fun setWorkDay(date: String, isWork: Boolean) {
+        val db = writableDatabase
         val cv = ContentValues().apply {
-            put("date", date)
             put("is_work", if (isWork) 1 else 0)
         }
-        writableDatabase.insertWithOnConflict(
-            "calendar_days", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+        // Обновляем только is_work, чтобы не стереть отметку больничного/отгула
+        if (db.update("calendar_days", cv, "date = ?", arrayOf(date)) == 0) {
+            val insert = ContentValues().apply {
+                put("date", date)
+                put("is_work", if (isWork) 1 else 0)
+                put("kind", 0)
+            }
+            db.insert("calendar_days", null, insert)
+        }
     }
+
+    // kind: 0 — обычный день, 1 — больничный, 2 — отгул.
+    // Помеченный день остаётся плановой сменой, но исключается из недобора ЗП.
+    fun setDayKind(date: String, kind: Int) {
+        val db = writableDatabase
+        val cv = ContentValues().apply { put("kind", kind) }
+        if (db.update("calendar_days", cv, "date = ?", arrayOf(date)) == 0) {
+            val insert = ContentValues().apply {
+                put("date", date)
+                put("is_work", 1)
+                put("kind", kind)
+            }
+            db.insert("calendar_days", null, insert)
+        }
+    }
+
+    fun getDayKind(date: String): Int {
+        readableDatabase.rawQuery(
+            "SELECT kind FROM calendar_days WHERE date = ?", arrayOf(date)
+        ).use { c -> if (c.moveToFirst()) return c.getInt(0) }
+        return 0
+    }
+
+    // Даты с отметками в периоде — для исключения из расчётов на главной
+    fun markedDatesBetween(from: String, to: String): Set<String> {
+        val out = mutableSetOf<String>()
+        readableDatabase.rawQuery(
+            "SELECT date FROM calendar_days WHERE date BETWEEN ? AND ? AND kind > 0",
+            arrayOf(from, to)
+        ).use { c -> while (c.moveToNext()) out.add(c.getString(0)) }
+        return out
+    }
+
+
 
     fun workDaysInMonth(year: Int, month: Int): Int {
         val prefix = String.format(Locale.US, "%04d-%02d", year, month)

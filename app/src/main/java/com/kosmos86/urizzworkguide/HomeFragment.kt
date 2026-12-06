@@ -224,9 +224,11 @@ class HomeFragment : Fragment() {
         val todayDay = db.getDay(today)
         textToday.text = when {
             todayDay != null -> "Сегодня день внесён"
+            db.getDayKind(today) == 1 -> "Сегодня больничный — ЗП не минусуется"
             db.isWorkDay(today) -> "Сегодня рабочий день"
             else -> "Сегодня смены нет"
         }
+
         textTodaySub.text = when {
             todayDay != null -> String.format(
                 loc, "Часы: %.2f · Начислено: %,.0f ₽",
