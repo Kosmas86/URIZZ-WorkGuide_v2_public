@@ -19,6 +19,12 @@ import androidx.recyclerview.widget.RecyclerView
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import android.graphics.drawable.ColorDrawable
+import android.text.InputType
+import android.widget.LinearLayout
+import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
+
 
 class EntryFragment : Fragment(), WorkAdapter.Listener {
 
@@ -193,6 +199,10 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
             }
         }
 
+        // Последняя строка списка — добавление работы
+        rows.add(Row.AddWork)
+
+
         adapter.submit(rows)
         view?.findViewById<TextView>(R.id.text_empty)?.visibility =
             if (rows.isEmpty()) View.VISIBLE else View.GONE
@@ -287,6 +297,119 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
             .setNegativeButton("Отмена", null)
             .show()
     }
+
+    override fun onAddWorkClicked() {
+        addWorkDialog()
+    }
+
+    // Диалог добавления работы: категория ЮЛ/ФЛ/ПУ/ПР
+    private fun addWorkDialog() {
+        val ctx = requireContext()
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        val categories = listOf("ЮЛ", "ФЛ", "ПУ", "ПР")
+
+        val box = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, 0)
+        }
+
+        fun addLabel(text: String) {
+            box.addView(TextView(ctx).apply {
+                this.text = text
+                setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
+            })
+        }
+
+        fun addEdit(hint: String, inputType: Int): EditText =
+            EditText(ctx).apply {
+                this.hint = hint
+                this.inputType = inputType
+                setTextColor(ContextCompat.getColor(ctx, R.color.text_primary))
+                setHintTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
+                box.addView(
+                    this,
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = pad / 2 }
+                )
+            }
+
+        addLabel("Категория")
+        val catSpinner = Spinner(ctx).apply {
+            adapter = ArrayAdapter(ctx, R.layout.item_spinner, categories).apply {
+                setDropDownViewResource(R.layout.item_spinner_dropdown)
+            }
+            background = ContextCompat.getDrawable(ctx, R.drawable.bg_input)
+            setPopupBackgroundDrawable(
+                ColorDrawable(ContextCompat.getColor(ctx, R.color.bar_bg))
+            )
+            box.addView(
+                this,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = pad / 2 }
+            )
+        }
+
+        addLabel("Код работы")
+        val editCode = addEdit("Например: 10 или 02.01", InputType.TYPE_CLASS_TEXT)
+
+        addLabel("Название работы")
+        val editName = addEdit("Что за работа", InputType.TYPE_CLASS_TEXT)
+
+        addLabel("Нормо-часы за одну работу")
+        val editHours = addEdit(
+            "Например: 0,5",
+            InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        )
+
+        addLabel("Инструкция (необязательно)")
+        val editInstruction = addEdit("Порядок выполнения", InputType.TYPE_CLASS_TEXT)
+
+        AlertDialog.Builder(ctx)
+            .setTitle("Новая работа")
+            .setView(box)
+            .setPositiveButton("Добавить") { _, _ ->
+                val catIndex = catSpinner.selectedItemPosition
+                val raw = editCode.text.toString().trim()
+                val name = editName.text.toString().trim()
+                val hours = editHours.text.toString().replace(',', '.').trim().toDoubleOrNull()
+
+                if (raw.isBlank() || name.isBlank() || hours == null || hours <= 0.0) {
+                    Toast.makeText(
+                        ctx, "Заполните код, название и нормо-часы (больше нуля)",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@setPositiveButton
+                }
+
+                // Код собирается автоматически: префикс категории + введённый номер
+                val code = "${categories[catIndex]}.$raw"
+
+                val replaces = db.workIdByCode(code) != null
+                db.upsertWorkByCode(
+                    code = code,
+                    name = name,
+                    hours = hours,
+                    isFavorite = false,
+                    sortOrder = db.getAllWorks().maxOfOrNull { it.sortOrder }?.plus(1) ?: 0,
+                    instruction = editInstruction.text.toString().trim()
+                )
+                Toast.makeText(
+                    ctx,
+                    if (replaces) "Работа с кодом $code обновлена"
+                    else "Работа $code добавлена — она в конце своей группы",
+                    Toast.LENGTH_LONG
+                ).show()
+                rebuild()
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
+
+
 
 
     private fun saveDay() {

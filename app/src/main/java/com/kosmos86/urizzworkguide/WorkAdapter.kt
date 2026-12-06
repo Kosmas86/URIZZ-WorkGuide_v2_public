@@ -11,9 +11,8 @@ import java.util.Locale
 sealed class Row {
     data class Header(val title: String) : Row()
     data class WorkRow(val work: Work, val qty: Double, val comment: String = "") : Row()
-
+    data object AddWork : Row()
 }
-
 class WorkAdapter(private val listener: Listener) :
     RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
@@ -22,8 +21,9 @@ class WorkAdapter(private val listener: Listener) :
         fun onFavoriteClicked(workId: Long)
         fun onInfoClicked(workId: Long)
         fun onCommentClicked(workId: Long)
-
+        fun onAddWorkClicked()
     }
+
 
     private val rows = mutableListOf<Row>()
 
@@ -33,15 +33,18 @@ class WorkAdapter(private val listener: Listener) :
         notifyDataSetChanged()
     }
 
-    override fun getItemViewType(position: Int) =
-        if (rows[position] is Row.Header) 0 else 1
+    override fun getItemViewType(position: Int) = when (rows[position]) {
+        is Row.Header -> 0
+        is Row.WorkRow -> 1
+        is Row.AddWork -> 2
+    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
-        return if (viewType == 0) {
-            HeaderHolder(inflater.inflate(R.layout.item_group_header, parent, false))
-        } else {
-            WorkHolder(inflater.inflate(R.layout.item_work, parent, false))
+        return when (viewType) {
+            0 -> HeaderHolder(inflater.inflate(R.layout.item_group_header, parent, false))
+            1 -> WorkHolder(inflater.inflate(R.layout.item_work, parent, false))
+            else -> AddWorkHolder(inflater.inflate(R.layout.item_add_work, parent, false))
         }
     }
 
@@ -51,14 +54,22 @@ class WorkAdapter(private val listener: Listener) :
         when (val row = rows[position]) {
             is Row.Header -> (holder as HeaderHolder).bind(row)
             is Row.WorkRow -> (holder as WorkHolder).bind(row, listener)
+            is Row.AddWork -> (holder as AddWorkHolder).bind(listener)
         }
     }
+
 
     class HeaderHolder(view: View) : RecyclerView.ViewHolder(view) {
         fun bind(header: Row.Header) {
             (itemView as TextView).text = header.title
         }
     }
+    class AddWorkHolder(view: View) : RecyclerView.ViewHolder(view) {
+        fun bind(listener: Listener) {
+            itemView.setOnClickListener { listener.onAddWorkClicked() }
+        }
+    }
+
 
     class WorkHolder(view: View) : RecyclerView.ViewHolder(view) {
         private val code: TextView = view.findViewById(R.id.text_code)
