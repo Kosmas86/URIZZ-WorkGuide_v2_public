@@ -23,6 +23,24 @@
         android:text="Экспорт в CSV (для Excel)"
         android:textColor="@color/text_primary" />
 
+    <Button
+        android:id="@+id/button_backup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/bg_button_ghost"
+        android:text="Скачать резервную копию JSON"
+        android:textColor="@color/text_primary" />
+
+    <Button
+        android:id="@+id/button_restore"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/bg_button_ghost"
+        android:text="Восстановить из файла JSON"
+        android:textColor="@color/text_primary" />
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -39,7 +57,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:text="Дней пока нет.\nВнесите работы на вкладке «Внести»"
+            android:text="Дней пока нет.\nВнесите работы на вкладке «Работа»"
             android:gravity="center"
             android:textColor="@color/text_secondary"
             android:textSize="16sp"

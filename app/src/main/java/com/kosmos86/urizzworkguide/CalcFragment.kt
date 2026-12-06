@@ -7,9 +7,12 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.GridLayout
+import android.widget.Spinner
 import android.widget.TextView
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import java.time.DayOfWeek
@@ -57,18 +60,63 @@ class CalcFragment : Fragment() {
         view.findViewById<Button>(R.id.btn_prev_month).setOnClickListener { shiftMonth(-1) }
         view.findViewById<Button>(R.id.btn_next_month).setOnClickListener { shiftMonth(1) }
         view.findViewById<Button>(R.id.btn_fill).setOnClickListener { fillMonth() }
-        view.findViewById<Button>(R.id.btn_settings).setOnClickListener {
-            parentFragmentManager.beginTransaction()
-                .replace(R.id.fragment_container, SettingsFragment())
-                .addToBackStack(null)
+
+        setupThemeSpinner(view)
+
+        // Настройки расчётов и формулы встроены под календарём
+        if (childFragmentManager.findFragmentById(R.id.settings_container) == null) {
+            childFragmentManager.beginTransaction()
+                .replace(R.id.settings_container, SettingsFragment())
                 .commit()
         }
 
         rebuild()
     }
 
+    // Тема — самый первый элемент экрана: как в системе / светлая / тёмная.
+    // Пересоздаём активити, чтобы палитра применилась сразу
+    private fun setupThemeSpinner(view: View) {
+        val spinnerTheme = view.findViewById<Spinner>(R.id.spinner_theme)
+        spinnerTheme.adapter = ArrayAdapter(
+            requireContext(), R.layout.item_spinner,
+            listOf("Как в системе", "Светлая", "Тёмная")
+        ).apply { setDropDownViewResource(R.layout.item_spinner_dropdown) }
+        spinnerTheme.setSelection(
+            when (prefs.getString(SettingsFragment.KEY_THEME, "system")) {
+                "light" -> 1
+                "dark" -> 2
+                else -> 0
+            }
+        )
+        spinnerTheme.onItemSelectedListener =
+            object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(
+                    parent: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long
+                ) {
+                    val value = when (pos) { 1 -> "light"; 2 -> "dark"; else -> "system" }
+                    if (value != prefs.getString(SettingsFragment.KEY_THEME, "system")) {
+                        prefs.edit().putString(SettingsFragment.KEY_THEME, value).apply()
+                        AppCompatDelegate.setDefaultNightMode(
+                            when (value) {
+                                "light" -> AppCompatDelegate.MODE_NIGHT_NO
+                                "dark" -> AppCompatDelegate.MODE_NIGHT_YES
+                                else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                            }
+                        )
+                        requireActivity().recreate()
+                    }
+                }
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+            }
+    }
+
     private fun color(id: Int) = ContextCompat.getColor(requireContext(), id)
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+    // Сводка пересчитывается, когда встроенные настройки что-то изменили
+    fun refreshSummary() {
+        if (view != null) updateSummary()
+    }
 
     private fun shiftMonth(delta: Int) {
         val d = LocalDate.of(year, month, 1).plusMonths(delta.toLong())
@@ -130,7 +178,7 @@ class CalcFragment : Fragment() {
     private fun emptyCell() = View(requireContext()).apply { layoutParams = cellParams() }
 
     // Состояние дня: 0 — не рабочий, 1 — рабочий, 2 — больничный.
-    // Цвет фона и текста берём из одного place, чтобы легенда и календарь не расходились
+    // Цвет фона и текста берём из одних токенов, чтобы легенда и календарь не расходились
     private fun dayState(key: String): Int = when {
         db.getDayKind(key) == 1 -> 2
         db.isWorkDay(key) -> 1
