@@ -3,28 +3,27 @@ package com.kosmos86.urizzworkguide
 import android.app.DatePickerDialog
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
+import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
-import android.graphics.drawable.ColorDrawable
-import android.text.InputType
-import android.widget.LinearLayout
-import androidx.appcompat.app.AlertDialog
-import androidx.core.content.ContextCompat
-
 
 class EntryFragment : Fragment(), WorkAdapter.Listener {
 
@@ -36,7 +35,6 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
     private lateinit var textOvertime: TextView
     private lateinit var textDayBalance: TextView
     private lateinit var textTotalHours: TextView
-    private lateinit var textTotalEarnings: TextView
 
     private val dateIso = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     private val dateRu = SimpleDateFormat("d MMMM yyyy", Locale.forLanguageTag("ru"))
@@ -45,7 +43,6 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
     private var groupFilter = 0
     private val quantities = mutableMapOf<Long, Double>()
     private val comments = mutableMapOf<Long, String>()
-
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -75,7 +72,6 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         view.findViewById<Button>(R.id.button_pick_date).setOnClickListener { pickDate() }
         view.findViewById<Button>(R.id.button_save_day).setOnClickListener { saveDay() }
 
-
         // Пришли из «Истории» с конкретной датой — открываем её
         arguments?.getString("edit_date")?.let { selectedDate = it }
 
@@ -103,7 +99,6 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         }
     }
 
-
     private fun pickDate() {
         val cal = Calendar.getInstance()
         cal.time = dateIso.parse(selectedDate) ?: return
@@ -118,10 +113,9 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
     private fun loadDay() {
         quantities.clear()
         quantities.putAll(db.getDayQuantities(selectedDate))
-        updateDateLabel()
         comments.clear()
         comments.putAll(db.getDayComments(selectedDate))
-
+        updateDateLabel()
     }
 
     private fun updateDateLabel() {
@@ -137,7 +131,6 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         else -> "Прочее"
     }
 
-
     private fun settingsPrefs() =
         requireActivity().getSharedPreferences(SettingsFragment.PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -150,7 +143,6 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         )
     }
 
-
     private fun totalHours(): Double {
         var total = 0.0
         db.getAllWorks().forEach { work ->
@@ -158,6 +150,13 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         }
         return total
     }
+
+    // Единое место сборки строки списка — раньше дублировалось в трёх местах rebuild
+    private fun rowFor(work: Work) = Row.WorkRow(
+        work = work,
+        qty = quantities[work.id] ?: 0.0,
+        comment = comments[work.id] ?: ""
+    )
 
     private fun rebuild() {
         val all = db.getAllWorks()
@@ -172,17 +171,14 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
             else -> all
         }
 
-
         val rows = mutableListOf<Row>()
         val showFavoritesBlock = groupFilter == 0
-
 
         if (showFavoritesBlock) {
             val favorites = filtered.filter { it.isFavorite }
             if (favorites.isNotEmpty()) {
                 rows.add(Row.Header("★ ИЗБРАННЫЕ"))
-                favorites.forEach { rows.add(Row.WorkRow(it, quantities[it.id] ?: 0.0, comments[it.id] ?: ""))
-                }
+                favorites.forEach { rows.add(rowFor(it)) }
             }
         }
 
@@ -192,16 +188,13 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
             "Юридические лица", "Физические лица",
             "Производственный участок", "Прочее"
         )
-
         val groups = rest.groupBy { groupName(it.code) }
         order.forEach { group ->
-            groups[group]?.forEach { rows.add(Row.WorkRow(it, quantities[it.id] ?: 0.0, comments[it.id] ?: ""))
-            }
+            groups[group]?.forEach { rows.add(rowFor(it)) }
         }
 
         // Последняя строка списка — добавление работы
         rows.add(Row.AddWork)
-
 
         adapter.submit(rows)
         view?.findViewById<TextView>(R.id.text_empty)?.visibility =
@@ -222,10 +215,7 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         textTotalHours.text = String.format(loc, "Часы: %.2f", total)
 
         textNorm.text = if (deficit > 0) {
-            String.format(
-                loc, "Норма: %.2f ч (недобор %.2f ч)",
-                inNorm, deficit
-            )
+            String.format(loc, "Норма: %.2f ч (недобор %.2f ч)", inNorm, deficit)
         } else {
             String.format(loc, "Норма: %.2f ч", inNorm)
         }
@@ -236,10 +226,9 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         } else {
             "Переработка: нет"
         }
-        val accent = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.accent)
-        val danger = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.danger)
-        val secondary = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary)
-
+        val accent = color(R.color.accent)
+        val danger = color(R.color.danger)
+        val secondary = color(R.color.text_secondary)
         textOvertime.setTextColor(if (over > 0) accent else secondary)
 
         // Баланс дня в часах: переработка плюс, недобор минус
@@ -257,12 +246,7 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         )
     }
 
-
-    private fun formatQty(value: Double): String {
-        val loc = Locale.forLanguageTag("ru")
-        return if (value % 1.0 == 0.0) value.toInt().toString()
-        else String.format(loc, "%.1f", value)
-    }
+    private fun color(id: Int) = ContextCompat.getColor(requireContext(), id)
 
     override fun onQtyClicked(workId: Long, delta: Int) {
         val newValue = ((quantities[workId] ?: 0.0) + delta).coerceAtLeast(0.0)
@@ -281,13 +265,14 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         intent.putExtra(WorkInfoActivity.EXTRA_WORK_ID, workId)
         startActivity(intent)
     }
+
     override fun onCommentClicked(workId: Long) {
         val work = db.getAllWorks().firstOrNull { it.id == workId } ?: return
         val input = EditText(requireContext())
         input.setText(comments[workId] ?: "")
         input.hint = "Например: акт не подписан, вернуться завтра"
 
-        androidx.appcompat.app.AlertDialog.Builder(requireContext())
+        AlertDialog.Builder(requireContext())
             .setTitle("${work.code} — комментарий")
             .setView(input)
             .setPositiveButton("Сохранить") { _, _ ->
@@ -409,9 +394,6 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
             .show()
     }
 
-
-
-
     private fun saveDay() {
         val hasAny = quantities.values.any { it > 0.0 }
         if (!hasAny) {
@@ -420,6 +402,7 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         }
 
         val p = pay()
+        val hours = totalHours()
 
         db.saveDay(
             date = selectedDate,
@@ -427,11 +410,10 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
             note = "",
             quantities = quantities,
             comments = comments,
-            totalHours = totalHours(),
-            earnings = PayCalc.dayGross(p, totalHours()),
-            overtimeHours = (totalHours() - p.shiftHours).coerceAtLeast(0.0)
+            totalHours = hours,
+            earnings = PayCalc.dayGross(p, hours),
+            overtimeHours = (hours - p.shiftHours).coerceAtLeast(0.0)
         )
-
 
         Toast.makeText(requireContext(), "День сохранён", Toast.LENGTH_SHORT).show()
     }

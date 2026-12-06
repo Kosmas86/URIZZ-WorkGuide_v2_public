@@ -2,12 +2,16 @@ package com.kosmos86.urizzworkguide
 
 import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import java.util.Locale
 
 class DbHelper(context: Context) :
     SQLiteOpenHelper(context, "workguide.db", null, 7) {
+
+    // Единый набор колонок works — источник для всех SELECT по работам
+    private val workColumns = "id, code, name, hours, is_favorite, sort_order"
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -66,8 +70,6 @@ class DbHelper(context: Context) :
         return map
     }
 
-
-
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) {
             db.execSQL("DROP TABLE IF EXISTS day_works")
@@ -105,9 +107,6 @@ class DbHelper(context: Context) :
                 )
             }
         }
-
-
-
     }
 
     private fun seedWorks(db: SQLiteDatabase) {
@@ -165,24 +164,23 @@ class DbHelper(context: Context) :
         }
     }
 
+    // Разбор строки works в объект Work. Колонки идут в порядке workColumns.
+    private fun parseWork(c: Cursor): Work = Work(
+        id = c.getLong(0),
+        code = c.getString(1),
+        name = c.getString(2),
+        hours = c.getDouble(3),
+        isFavorite = c.getInt(4) == 1,
+        sortOrder = c.getInt(5)
+    )
+
     fun getAllWorks(): List<Work> {
         val list = mutableListOf<Work>()
         readableDatabase.rawQuery(
-            "SELECT id, code, name, hours, is_favorite, sort_order FROM works ORDER BY is_favorite DESC, sort_order ASC",
+            "SELECT $workColumns FROM works ORDER BY is_favorite DESC, sort_order ASC",
             null
         ).use { cursor ->
-            while (cursor.moveToNext()) {
-                list.add(
-                    Work(
-                        id = cursor.getLong(0),
-                        code = cursor.getString(1),
-                        name = cursor.getString(2),
-                        hours = cursor.getDouble(3),
-                        isFavorite = cursor.getInt(4) == 1,
-                        sortOrder = cursor.getInt(5)
-                    )
-                )
-            }
+            while (cursor.moveToNext()) list.add(parseWork(cursor))
         }
         return list
     }
@@ -196,19 +194,10 @@ class DbHelper(context: Context) :
 
     fun getWorkById(id: Long): Work? {
         readableDatabase.rawQuery(
-            "SELECT id, code, name, hours, is_favorite, sort_order FROM works WHERE id = ?",
+            "SELECT $workColumns FROM works WHERE id = ?",
             arrayOf(id.toString())
         ).use { cursor ->
-            if (cursor.moveToFirst()) {
-                return Work(
-                    id = cursor.getLong(0),
-                    code = cursor.getString(1),
-                    name = cursor.getString(2),
-                    hours = cursor.getDouble(3),
-                    isFavorite = cursor.getInt(4) == 1,
-                    sortOrder = cursor.getInt(5)
-                )
-            }
+            if (cursor.moveToFirst()) return parseWork(cursor)
         }
         return null
     }
@@ -256,141 +245,6 @@ class DbHelper(context: Context) :
         return null
     }
 
-    fun saveDay(
-        date: String,
-        status: String,
-        note: String,
-        quantities: Map<Long, Double>,
-        comments: Map<Long, String> = emptyMap(),   // ← новый параметр
-        totalHours: Double,
-        earnings: Double,
-        overtimeHours: Double = 0.0
-    ): Long {
-
-        val db = writableDatabase
-        db.beginTransaction()
-        try {
-            val existingId = readableDatabase.rawQuery(
-                "SELECT id FROM days WHERE date = ?", arrayOf(date)
-            ).use { if (it.moveToFirst()) it.getLong(0) else -1L }
-
-            val dayId: Long
-            if (existingId != -1L) {
-                val cv = ContentValues().apply {
-                    put("status", status)
-                    put("note", note)
-                    put("total_hours", totalHours)
-                    put("earnings", earnings)
-                    put("overtime_hours", overtimeHours)
-                }
-                db.update("days", cv, "id = ?", arrayOf(existingId.toString()))
-                db.delete("day_works", "day_id = ?", arrayOf(existingId.toString()))
-                dayId = existingId
-            } else {
-                val cv = ContentValues().apply {
-                    put("date", date)
-                    put("status", status)
-                    put("note", note)
-                    put("total_hours", totalHours)
-                    put("earnings", earnings)
-                    put("overtime_hours", overtimeHours)
-                }
-                dayId = db.insert("days", null, cv)
-            }
-
-            quantities.forEach { (workId, qty) ->
-                if (qty > 0) {
-                    val cv = ContentValues().apply {
-                        put("day_id", dayId)
-                        put("work_id", workId)
-                        put("qty", qty)
-                        put("comment", comments[workId] ?: "")
-
-                    }
-                    db.insert("day_works", null, cv)
-                }
-            }
-            db.setTransactionSuccessful()
-            return dayId
-        } finally {
-            db.endTransaction()
-        }
-    }
-    fun isWorkDay(date: String): Boolean {
-        readableDatabase.rawQuery(
-            "SELECT is_work FROM calendar_days WHERE date = ?", arrayOf(date)
-        ).use { c -> if (c.moveToFirst()) return c.getInt(0) == 1 }
-        return false
-    }
-
-    fun setWorkDay(date: String, isWork: Boolean) {
-        val db = writableDatabase
-        val cv = ContentValues().apply {
-            put("is_work", if (isWork) 1 else 0)
-        }
-        // Обновляем только is_work, чтобы не стереть отметку больничного/отгула
-        if (db.update("calendar_days", cv, "date = ?", arrayOf(date)) == 0) {
-            val insert = ContentValues().apply {
-                put("date", date)
-                put("is_work", if (isWork) 1 else 0)
-                put("kind", 0)
-            }
-            db.insert("calendar_days", null, insert)
-        }
-    }
-
-    // kind: 0 — обычный день, 1 — больничный, 2 — отгул.
-    // Помеченный день остаётся плановой сменой, но исключается из недобора ЗП.
-    fun setDayKind(date: String, kind: Int) {
-        val db = writableDatabase
-        val cv = ContentValues().apply { put("kind", kind) }
-        if (db.update("calendar_days", cv, "date = ?", arrayOf(date)) == 0) {
-            val insert = ContentValues().apply {
-                put("date", date)
-                put("is_work", 1)
-                put("kind", kind)
-            }
-            db.insert("calendar_days", null, insert)
-        }
-    }
-
-    fun getDayKind(date: String): Int {
-        readableDatabase.rawQuery(
-            "SELECT kind FROM calendar_days WHERE date = ?", arrayOf(date)
-        ).use { c -> if (c.moveToFirst()) return c.getInt(0) }
-        return 0
-    }
-
-    // Даты с отметками в периоде — для исключения из расчётов на главной
-    fun markedDatesBetween(from: String, to: String): Set<String> {
-        val out = mutableSetOf<String>()
-        readableDatabase.rawQuery(
-            "SELECT date FROM calendar_days WHERE date BETWEEN ? AND ? AND kind > 0",
-            arrayOf(from, to)
-        ).use { c -> while (c.moveToNext()) out.add(c.getString(0)) }
-        return out
-    }
-
-
-
-    fun workDaysInMonth(year: Int, month: Int): Int {
-        val prefix = String.format(Locale.US, "%04d-%02d", year, month)
-        readableDatabase.rawQuery(
-            "SELECT COUNT(*) FROM calendar_days WHERE date LIKE ? AND is_work = 1",
-            arrayOf("$prefix%")
-        ).use { c -> if (c.moveToFirst()) return c.getInt(0) }
-        return 0
-    }
-
-    fun hasMonth(year: Int, month: Int): Boolean {
-        val prefix = String.format(Locale.US, "%04d-%02d", year, month)
-        readableDatabase.rawQuery(
-            "SELECT COUNT(*) FROM calendar_days WHERE date LIKE ?", arrayOf("$prefix%")
-        ).use { c -> if (c.moveToFirst()) return c.getInt(0) > 0 }
-        return false
-    }
-
-
     fun getAllDays(): List<DayRecord> {
         val list = mutableListOf<DayRecord>()
         readableDatabase.rawQuery(
@@ -414,10 +268,143 @@ class DbHelper(context: Context) :
         return list
     }
 
+    // Строка для записи дня: с датой — при вставке, без — при обновлении
+    private fun dayValues(
+        date: String?,
+        status: String,
+        note: String,
+        totalHours: Double,
+        earnings: Double,
+        overtimeHours: Double
+    ): ContentValues = ContentValues().apply {
+        if (date != null) put("date", date)
+        put("status", status)
+        put("note", note)
+        put("total_hours", totalHours)
+        put("earnings", earnings)
+        put("overtime_hours", overtimeHours)
+    }
+
+    fun saveDay(
+        date: String,
+        status: String,
+        note: String,
+        quantities: Map<Long, Double>,
+        comments: Map<Long, String> = emptyMap(),
+        totalHours: Double,
+        earnings: Double,
+        overtimeHours: Double = 0.0
+    ): Long {
+
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val existingId = readableDatabase.rawQuery(
+                "SELECT id FROM days WHERE date = ?", arrayOf(date)
+            ).use { if (it.moveToFirst()) it.getLong(0) else -1L }
+
+            val dayId: Long
+            if (existingId != -1L) {
+                db.update(
+                    "days",
+                    dayValues(null, status, note, totalHours, earnings, overtimeHours),
+                    "id = ?", arrayOf(existingId.toString())
+                )
+                db.delete("day_works", "day_id = ?", arrayOf(existingId.toString()))
+                dayId = existingId
+            } else {
+                dayId = db.insert(
+                    "days", null,
+                    dayValues(date, status, note, totalHours, earnings, overtimeHours)
+                )
+            }
+
+            quantities.forEach { (workId, qty) ->
+                if (qty > 0) {
+                    val cv = ContentValues().apply {
+                        put("day_id", dayId)
+                        put("work_id", workId)
+                        put("qty", qty)
+                        put("comment", comments[workId] ?: "")
+                    }
+                    db.insert("day_works", null, cv)
+                }
+            }
+            db.setTransactionSuccessful()
+            return dayId
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun isWorkDay(date: String): Boolean {
+        readableDatabase.rawQuery(
+            "SELECT is_work FROM calendar_days WHERE date = ?", arrayOf(date)
+        ).use { c -> if (c.moveToFirst()) return c.getInt(0) == 1 }
+        return false
+    }
+
+    // Вставка строки календаря, если день ещё не заведён
+    private fun insertCalendarDay(date: String, isWork: Boolean, kind: Int) {
+        val cv = ContentValues().apply {
+            put("date", date)
+            put("is_work", if (isWork) 1 else 0)
+            put("kind", kind)
+        }
+        writableDatabase.insert("calendar_days", null, cv)
+    }
+
+    fun setWorkDay(date: String, isWork: Boolean) {
+        val db = writableDatabase
+        val cv = ContentValues().apply {
+            put("is_work", if (isWork) 1 else 0)
+        }
+        // Обновляем только is_work, чтобы не стереть отметку больничного
+        if (db.update("calendar_days", cv, "date = ?", arrayOf(date)) == 0) {
+            insertCalendarDay(date, isWork, kind = 0)
+        }
+    }
+
+    // kind: 0 — обычный день, 1 — больничный.
+    // Помеченный день остаётся плановой сменой, но исключается из недобора ЗП.
+    fun setDayKind(date: String, kind: Int) {
+        val db = writableDatabase
+        val cv = ContentValues().apply { put("kind", kind) }
+        if (db.update("calendar_days", cv, "date = ?", arrayOf(date)) == 0) {
+            insertCalendarDay(date, isWork = true, kind = kind)
+        }
+    }
+
+    fun getDayKind(date: String): Int {
+        readableDatabase.rawQuery(
+            "SELECT kind FROM calendar_days WHERE date = ?", arrayOf(date)
+        ).use { c -> if (c.moveToFirst()) return c.getInt(0) }
+        return 0
+    }
+
+    // Даты с отметками в периоде — для исключения из расчётов на главной
+    fun markedDatesBetween(from: String, to: String): Set<String> {
+        val out = mutableSetOf<String>()
+        readableDatabase.rawQuery(
+            "SELECT date FROM calendar_days WHERE date BETWEEN ? AND ? AND kind > 0",
+            arrayOf(from, to)
+        ).use { c -> while (c.moveToNext()) out.add(c.getString(0)) }
+        return out
+    }
+
+    fun workDaysInMonth(year: Int, month: Int): Int {
+        val prefix = String.format(Locale.US, "%04d-%02d", year, month)
+        readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM calendar_days WHERE date LIKE ? AND is_work = 1",
+            arrayOf("$prefix%")
+        ).use { c -> if (c.moveToFirst()) return c.getInt(0) }
+        return 0
+    }
+
     fun getDayWorks(dayId: Long): List<DayWorkLine> {
         val list = mutableListOf<DayWorkLine>()
         readableDatabase.rawQuery(
-            """SELECT w.id, w.code, w.name, w.hours, w.is_favorite, w.sort_order, dw.qty
+            """SELECT w.id, w.code, w.name, w.hours, w.is_favorite, w.sort_order, dw.qty, dw.comment
                FROM day_works dw JOIN works w ON w.id = dw.work_id
                WHERE dw.day_id = ? ORDER BY w.sort_order ASC""",
             arrayOf(dayId.toString())
@@ -425,15 +412,9 @@ class DbHelper(context: Context) :
             while (cursor.moveToNext()) {
                 list.add(
                     DayWorkLine(
-                        work = Work(
-                            id = cursor.getLong(0),
-                            code = cursor.getString(1),
-                            name = cursor.getString(2),
-                            hours = cursor.getDouble(3),
-                            isFavorite = cursor.getInt(4) == 1,
-                            sortOrder = cursor.getInt(5)
-                        ),
-                        qty = cursor.getDouble(6)
+                        work = parseWork(cursor),
+                        qty = cursor.getDouble(6),
+                        comment = cursor.getString(7) ?: ""
                     )
                 )
             }
@@ -484,29 +465,21 @@ class DbHelper(context: Context) :
         sortOrder: Int,
         instruction: String
     ): Long {
+        // Общая часть ContentValues для вставки и обновления; код добавляется только при вставке
+        val cv = ContentValues().apply {
+            put("name", name)
+            put("hours", hours)
+            put("is_favorite", if (isFavorite) 1 else 0)
+            put("sort_order", sortOrder)
+            if (instruction.isNotBlank()) put("instruction", instruction)
+        }
         val existing = workIdByCode(code)
         return if (existing != null) {
-            val cv = ContentValues().apply {
-                put("name", name)
-                put("hours", hours)
-                put("is_favorite", if (isFavorite) 1 else 0)
-                put("sort_order", sortOrder)
-                if (instruction.isNotBlank()) put("instruction", instruction)
-            }
             writableDatabase.update("works", cv, "id = ?", arrayOf(existing.toString()))
             existing
         } else {
-            val cv = ContentValues().apply {
-                put("code", code)
-                put("name", name)
-                put("hours", hours)
-                put("is_favorite", if (isFavorite) 1 else 0)
-                put("sort_order", sortOrder)
-                if (instruction.isNotBlank()) put("instruction", instruction)
-            }
+            cv.put("code", code)
             writableDatabase.insert("works", null, cv)
         }
     }
-
-
 }

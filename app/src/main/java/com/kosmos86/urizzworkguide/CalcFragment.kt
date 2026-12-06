@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.GridLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -62,8 +63,12 @@ class CalcFragment : Fragment() {
                 .addToBackStack(null)
                 .commit()
         }
+
         rebuild()
     }
+
+    private fun color(id: Int) = ContextCompat.getColor(requireContext(), id)
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     private fun shiftMonth(delta: Int) {
         val d = LocalDate.of(year, month, 1).plusMonths(delta.toLong())
@@ -107,8 +112,8 @@ class CalcFragment : Fragment() {
         val lp = GridLayout.LayoutParams()
         lp.width = 0
         lp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
-        lp.height = (46 * resources.displayMetrics.density).toInt()
-        val m = (2 * resources.displayMetrics.density).toInt()
+        lp.height = dp(46)
+        val m = dp(2)
         lp.setMargins(m, m, m, m)
         return lp
     }
@@ -119,36 +124,33 @@ class CalcFragment : Fragment() {
         this.text = text
         textSize = 12f
         setTypeface(typeface, Typeface.BOLD)
-        setTextColor(
-            androidx.core.content.ContextCompat.getColor(
-                context, R.color.text_secondary
-            )
-        )
-
+        setTextColor(color(R.color.text_secondary))
     }
-
 
     private fun emptyCell() = View(requireContext()).apply { layoutParams = cellParams() }
 
+    // Состояние дня: 0 — не рабочий, 1 — рабочий, 2 — больничный.
+    // Цвет фона и текста берём из одного place, чтобы легенда и календарь не расходились
+    private fun dayState(key: String): Int = when {
+        db.getDayKind(key) == 1 -> 2
+        db.isWorkDay(key) -> 1
+        else -> 0
+    }
+
     private fun dayCell(date: LocalDate) = TextView(requireContext()).apply {
         val key = date.toString()
-        // Состояние дня: 0 — не рабочий, 1 — рабочий, 2 — больничный
-        val state = when {
-            db.getDayKind(key) == 1 -> 2
-            db.isWorkDay(key) -> 1
-            else -> 0
-        }
+        val state = dayState(key)
         layoutParams = cellParams()
         gravity = Gravity.CENTER
         text = date.dayOfMonth.toString()
         textSize = 14f
 
-        val accent = androidx.core.content.ContextCompat.getColor(context, R.color.accent)
-        val tile = androidx.core.content.ContextCompat.getColor(context, R.color.tile_bg)
-        val secondary = androidx.core.content.ContextCompat.getColor(context, R.color.text_secondary)
-        val primary = androidx.core.content.ContextCompat.getColor(context, R.color.text_primary)
-        val markedText = androidx.core.content.ContextCompat.getColor(context, R.color.absence_text)
-        val sick = androidx.core.content.ContextCompat.getColor(context, R.color.absence)
+        val accent = color(R.color.accent)
+        val tile = color(R.color.tile_bg)
+        val secondary = color(R.color.text_secondary)
+        val primary = color(R.color.text_primary)
+        val markedText = color(R.color.absence_text)
+        val sick = color(R.color.absence)
 
         when (state) {
             2 -> { setBackgroundColor(sick); setTextColor(markedText); setTypeface(typeface, Typeface.BOLD) }
@@ -168,8 +170,6 @@ class CalcFragment : Fragment() {
         }
     }
 
-
-
     private fun updateSummary() {
         val loc = Locale.forLanguageTag("ru")
         val p = PayCalc.paramsFor(db, prefs, year, month)
@@ -185,7 +185,6 @@ class CalcFragment : Fragment() {
                 loc, "Месяц не заполнен — используется %.0f смен по умолчанию",
                 p.shiftsPerMonth
             )
-
         }
 
         textRates.text = String.format(

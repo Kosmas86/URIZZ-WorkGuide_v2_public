@@ -13,6 +13,7 @@ sealed class Row {
     data class WorkRow(val work: Work, val qty: Double, val comment: String = "") : Row()
     data object AddWork : Row()
 }
+
 class WorkAdapter(private val listener: Listener) :
     RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
@@ -23,7 +24,6 @@ class WorkAdapter(private val listener: Listener) :
         fun onCommentClicked(workId: Long)
         fun onAddWorkClicked()
     }
-
 
     private val rows = mutableListOf<Row>()
 
@@ -58,18 +58,17 @@ class WorkAdapter(private val listener: Listener) :
         }
     }
 
-
     class HeaderHolder(view: View) : RecyclerView.ViewHolder(view) {
         fun bind(header: Row.Header) {
             (itemView as TextView).text = header.title
         }
     }
+
     class AddWorkHolder(view: View) : RecyclerView.ViewHolder(view) {
         fun bind(listener: Listener) {
             itemView.setOnClickListener { listener.onAddWorkClicked() }
         }
     }
-
 
     class WorkHolder(view: View) : RecyclerView.ViewHolder(view) {
         private val code: TextView = view.findViewById(R.id.text_code)
@@ -88,7 +87,7 @@ class WorkAdapter(private val listener: Listener) :
             star.setImageResource(
                 if (row.work.isFavorite) R.drawable.ic_star_filled else R.drawable.ic_star_empty
             )
-            qty.text = formatQty(row.qty)
+            qty.text = Fmt.qty(row.qty)
 
             // Тап по названию добавляет одну работу
             name.setOnClickListener {
@@ -102,17 +101,6 @@ class WorkAdapter(private val listener: Listener) :
             comment.visibility = if (row.qty > 0) View.VISIBLE else View.GONE
             comment.alpha = if (row.comment.isBlank()) 0.4f else 1.0f
             comment.setOnClickListener { listener.onCommentClicked(row.work.id) }
-
         }
     }
 }
-
-private fun formatQty(value: Double): String {
-    return if (value % 1.0 == 0.0) {
-        value.toInt().toString()
-    } else {
-        String.format(Locale.forLanguageTag("ru"), "%.1f", value)
-    }
-}
-
-
