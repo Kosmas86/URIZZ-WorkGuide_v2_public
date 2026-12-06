@@ -82,7 +82,8 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         val adapter = ArrayAdapter(
             requireContext(),
             R.layout.item_spinner,
-            listOf("Все работы", "Юридические лица", "Физические лица", "Производственный участок")
+            listOf("Все работы", "Юридические лица", "Физические лица",
+                "Производственный участок", "Прочее")
         )
         adapter.setDropDownViewResource(R.layout.item_spinner_dropdown)
         spinner.adapter = adapter
@@ -126,8 +127,10 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
     private fun groupName(code: String): String = when {
         code.startsWith("ЮЛ") -> "Юридические лица"
         code.startsWith("ФЛ") -> "Физические лица"
-        else -> "Производственный участок"
+        code.startsWith("ПУ") -> "Производственный участок"
+        else -> "Прочее"
     }
+
 
     private fun settingsPrefs() =
         requireActivity().getSharedPreferences(SettingsFragment.PREFS_NAME, Context.MODE_PRIVATE)
@@ -156,8 +159,13 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
             1 -> all.filter { it.code.startsWith("ЮЛ") }
             2 -> all.filter { it.code.startsWith("ФЛ") }
             3 -> all.filter { it.code.startsWith("ПУ") }
+            4 -> all.filter {
+                !it.code.startsWith("ЮЛ") && !it.code.startsWith("ФЛ") &&
+                        !it.code.startsWith("ПУ")
+            }
             else -> all
         }
+
 
         val rows = mutableListOf<Row>()
         val showFavoritesBlock = groupFilter == 0
@@ -174,7 +182,11 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
 
         val rest = if (showFavoritesBlock) filtered.filterNot { it.isFavorite } else filtered
 
-        val order = listOf("Юридические лица", "Физические лица", "Производственный участок")
+        val order = listOf(
+            "Юридические лица", "Физические лица",
+            "Производственный участок", "Прочее"
+        )
+
         val groups = rest.groupBy { groupName(it.code) }
         order.forEach { group ->
             groups[group]?.forEach { rows.add(Row.WorkRow(it, quantities[it.id] ?: 0.0, comments[it.id] ?: ""))
@@ -233,9 +245,7 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
                 else -> secondary
             }
         )
-
     }
-
 
 
     private fun formatQty(value: Double): String {

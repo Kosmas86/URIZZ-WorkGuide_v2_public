@@ -119,6 +119,15 @@
             android:background="@drawable/bg_button_ghost"
             android:text="Заполнить по графику 5/2"
             android:textColor="@color/text_primary" />
+        <Button
+            android:id="@+id/btn_add_work"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/bg_button_ghost"
+            android:text="＋ Добавить работу"
+            android:textColor="@color/text_primary" />
+
 
         <LinearLayout
             android:layout_width="match_parent"

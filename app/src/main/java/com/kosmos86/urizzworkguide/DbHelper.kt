@@ -7,7 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import java.util.Locale
 
 class DbHelper(context: Context) :
-    SQLiteOpenHelper(context, "workguide.db", null, 6) {
+    SQLiteOpenHelper(context, "workguide.db", null, 7) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -93,6 +93,19 @@ class DbHelper(context: Context) :
         if (oldVersion < 6) {
             db.execSQL("ALTER TABLE calendar_days ADD COLUMN kind INTEGER NOT NULL DEFAULT 0")
         }
+        if (oldVersion < 7) {
+            // Предзагрузка «Работа в офисе» — один раз, без дублей
+            val exists = db.rawQuery(
+                "SELECT id FROM works WHERE code = ?", arrayOf("ПР.01")
+            ).use { it.moveToFirst() }
+            if (!exists) {
+                db.execSQL(
+                    "INSERT INTO works(code, name, hours, is_favorite, sort_order) " +
+                            "VALUES ('ПР.01', 'Работа в офисе', 8.0, 0, 999)"
+                )
+            }
+        }
+
 
 
     }
@@ -138,7 +151,8 @@ class DbHelper(context: Context) :
             Triple("ПУ.06", "Выверка схемы МКД (определение потребителей, подключенных до и после ОДПУ)", 1.11),
             Triple("ПУ.07", "Монтаж шкафа учета для установки приборов учета", 2.22),
             Triple("ПУ.08", "Установка модема с антенной в щиток с подключением одного ПУ", 1.23),
-            Triple("ПУ.09", "Установка модема с антенной в щиток с подключением двух ПУ", 1.78)
+            Triple("ПУ.09", "Установка модема с антенной в щиток с подключением двух ПУ", 1.78),
+            Triple("ПР.01", "Работа в офисе", 8.0)
         )
         seed.forEachIndexed { index, (code, name, hours) ->
             val cv = ContentValues().apply {
