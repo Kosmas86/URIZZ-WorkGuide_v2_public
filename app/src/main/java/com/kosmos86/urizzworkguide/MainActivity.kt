@@ -14,6 +14,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ThemeApplier.apply(this)
         setContentView(R.layout.activity_main)
         // Отступ под статус-бар и вырез. На Android 15+ система игнорирует
         // setDecorFitsSystemWindows, поэтому применяем отступы вручную

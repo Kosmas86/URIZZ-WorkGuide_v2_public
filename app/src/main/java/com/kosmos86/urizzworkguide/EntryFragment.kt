@@ -219,7 +219,10 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         } else {
             String.format(loc, "Норма: %.2f ч", inNorm)
         }
-        textNorm.setTextColor(if (deficit > 0) 0xFFD32F2F.toInt() else 0xFF388E3C.toInt())
+        textNorm.setTextColor(
+            if (deficit > 0) color(R.color.danger) else color(R.color.accent)
+        )
+
 
         textOvertime.text = if (over > 0) {
             String.format(loc, "Переработка: %.2f ч", over)

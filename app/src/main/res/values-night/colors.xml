@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Тёмная палитра. Здесь перечислены только токены, отличающиеся
+         от светлой темы (values/colors.xml) -->
+
+    <!-- Фон экрана (themes.xml: windowBackground, statusBarColor) -->
+    <color name="screen_bg">#0E1422</color>
+
+    <!-- Фон карточек (bg_card.xml) -->
+    <color name="card_bg">#1C2438</color>
+
+    <!-- Внутренние плитки, поля ввода, серые кнопки, нерабочие дни календаря -->
+    <color name="tile_bg">#252E45</color>
+
+    <!-- Основной текст -->
+    <color name="text_primary">#F5F7FA</color>
+
+    <!-- Второстепенный текст -->
+    <color name="text_secondary">#9AA3B5</color>
+
+    <!-- Акцент: в тёмной теме зелёный светлый — читается на тёмном фоне -->
+    <color name="accent">#4ADE80</color>
+
+    <!-- Опасность -->
+    <color name="danger">#F87171</color>
+
+    <!-- Фон опасной кнопки -->
+    <color name="danger_bg">#3A2A33</color>
+
+    <!-- Звезда избранного -->
+    <color name="star_gold">#FACC15</color>
+
+    <!-- Фон нижнего бара и всплывающих списков спиннеров -->
+    <color name="bar_bg">#1C2438</color>
+</resources>

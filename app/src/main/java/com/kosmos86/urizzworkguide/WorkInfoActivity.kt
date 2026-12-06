@@ -16,6 +16,7 @@ class WorkInfoActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ThemeApplier.apply(this)
         setContentView(R.layout.activity_work_info)
         // Отступ под статус-бар, вырез и нижнюю панель жестов.
         // На Android 15+ setDecorFitsSystemWindows игнорируется, применяем отступы вручную

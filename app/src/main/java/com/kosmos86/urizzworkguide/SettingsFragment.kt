@@ -20,6 +20,8 @@ import java.util.Date
 import java.util.Locale
 import android.net.Uri
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatDelegate
+
 
 
 class SettingsFragment : Fragment() {
@@ -30,6 +32,8 @@ class SettingsFragment : Fragment() {
         const val KEY_SHIFTS = "shifts_per_month" // смен в месяце — вместо старых "часов в месяц"
         const val KEY_NDFL = "ndfl"
         const val KEY_SHIFT_HOURS = "shift_hours"
+        const val KEY_THEME = "theme"
+
     }
 
     private lateinit var prefs: SharedPreferences
@@ -60,6 +64,40 @@ class SettingsFragment : Fragment() {
         editShiftHours = view.findViewById(R.id.edit_shift_hours)
         editNdfl = view.findViewById(R.id.edit_ndfl)
         textRateInfo = view.findViewById(R.id.text_rate_info)
+        // Выбор темы: как в системе / светлая / тёмная.
+        // Пересоздаём активити, чтобы палитра применилась сразу
+        val spinnerTheme = view.findViewById<Spinner>(R.id.spinner_theme)
+        spinnerTheme.adapter = ArrayAdapter(
+            requireContext(), R.layout.item_spinner,
+            listOf("Как в системе", "Светлая", "Тёмная")
+        ).apply { setDropDownViewResource(R.layout.item_spinner_dropdown) }
+        spinnerTheme.setSelection(
+            when (prefs.getString(KEY_THEME, "system")) {
+                "light" -> 1
+                "dark" -> 2
+                else -> 0
+            }
+        )
+        spinnerTheme.onItemSelectedListener =
+            object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(
+                    parent: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long
+                ) {
+                    val value = when (pos) { 1 -> "light"; 2 -> "dark"; else -> "system" }
+                    if (value != prefs.getString(KEY_THEME, "system")) {
+                        prefs.edit().putString(KEY_THEME, value).apply()
+                        AppCompatDelegate.setDefaultNightMode(
+                            when (value) {
+                                "light" -> AppCompatDelegate.MODE_NIGHT_NO
+                                "dark" -> AppCompatDelegate.MODE_NIGHT_YES
+                                else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                            }
+                        )
+                        requireActivity().recreate()
+                    }
+                }
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+            }
 
         editSalary.setText(prefs.getString(KEY_SALARY, "28060"))
         editShiftHours.setText(prefs.getString(KEY_SHIFT_HOURS, "8"))

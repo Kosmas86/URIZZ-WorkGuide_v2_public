@@ -29,6 +29,7 @@ class DayDetailActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ThemeApplier.apply(this)
         setContentView(R.layout.activity_day_detail)
 
         // Отступ под статус-бар, вырез и нижнюю панель жестов.

@@ -1,15 +1,11 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Base.Theme.URIZZWorkGuide" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
         <item name="android:windowBackground">@color/screen_bg</item>
         <item name="android:statusBarColor">@color/screen_bg</item>
-
-
-
+        <!-- Светлый фон статус-бара → тёмные иконки в нём -->
+        <item name="android:windowLightStatusBar">true</item>
     </style>
-
     <style name="Theme.URIZZWorkGuide" parent="Base.Theme.URIZZWorkGuide" tools:targetApi="p">
         <!-- Окно никогда не заходит в зону выреза экрана -->
         <item name="android:windowLayoutInDisplayCutoutMode">never</item>
@@ -19,5 +15,5 @@
         <item name="android:layout_marginTop">4dp</item>
         <item name="android:layout_marginBottom">4dp</item>
     </style>
-
 </resources>
+
