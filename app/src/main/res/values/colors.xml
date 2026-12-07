@@ -1,36 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Базовые цвета -->
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="transparent">#00000000</color>
 
-    <!-- Фоны: мягкий серо-голубой, не бьющий по глазам -->
     <color name="screen_bg">#F8FAFC</color>
     <color name="card_bg">#FFFFFF</color>
     <color name="tile_bg">#F1F5F9</color>
     <color name="bar_bg">#FFFFFF</color>
-
-    <!-- Текст: темный графит (приятнее чистого черного) -->
     <color name="text_primary">#1E293B</color>
     <color name="text_secondary">#64748B</color>
-
-    <!-- Акцент: насыщенный синий -->
     <color name="accent">#2563EB</color>
-
-    <!-- ЕДИНЫЙ ЦВЕТ ТЕКСТА ДЛЯ ВСЕХ КНОПОК (белый) -->
     <color name="accent_text">#FFFFFF</color>
-
-    <!-- Опасность/Удаление: насыщенный красный -->
     <color name="danger">#DC2626</color>
     <color name="danger_bg">#FEE2E2</color>
-
-    <!-- Больничный: янтарный -->
     <color name="absence">#F59E0B</color>
     <color name="absence_text">#78350F</color>
-
-    <!-- Избранное -->
     <color name="star_gold">#F59E0B</color>
 
-    <color name="accent_btn">#34C98E</color>
-    <color name="card_stroke">#D9E2EF</color>
+    <!-- Палитра Indigo (по умолчанию) -->
+    <color name="indigo_primary">#2563EB</color>
+    <color name="indigo_on_primary">#FFFFFF</color>
+    <color name="indigo_surface">#FFFFFF</color>
+    <color name="indigo_on_surface">#1E293B</color>
+    <color name="indigo_bg">#F8FAFC</color>
 
+    <!-- Палитра Ocean -->
+    <color name="ocean_primary">#0D9488</color>
+    <color name="ocean_on_primary">#FFFFFF</color>
+    <color name="ocean_surface">#FFFFFF</color>
+    <color name="ocean_on_surface">#134E4A</color>
+    <color name="ocean_bg">#F0FDFA</color>
+
+    <!-- Палитра Warm -->
+    <color name="warm_primary">#D97706</color>
+    <color name="warm_on_primary">#FFFFFF</color>
+    <color name="warm_surface">#FFFFFF</color>
+    <color name="warm_on_surface">#3D3A37</color>
+    <color name="warm_bg">#FAF8F5</color>
+
+    <!-- Палитра Sage -->
+    <color name="sage_primary">#16A34A</color>
+    <color name="sage_on_primary">#FFFFFF</color>
+    <color name="sage_surface">#FFFFFF</color>
+    <color name="sage_on_surface">#1B2E1B</color>
+    <color name="sage_bg">#F3F7F4</color>
+
+    <!-- Палитра Mono -->
+    <color name="mono_primary">#000000</color>
+    <color name="mono_on_primary">#FFFFFF</color>
+    <color name="mono_surface">#FFFFFF</color>
+    <color name="mono_on_surface">#000000</color>
+    <color name="mono_bg">#F5F5F5</color>
 </resources>

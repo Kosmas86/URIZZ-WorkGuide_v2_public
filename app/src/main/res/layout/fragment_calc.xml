@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/screen_bg"
+    android:background="?android:attr/colorBackground"
     android:fillViewport="true">
 
     <LinearLayout
@@ -24,9 +24,9 @@
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.1"
                 android:text="ТЕМА"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="12sp"
-                android:textStyle="bold" />
+                 />
 
             <Spinner
                 android:id="@+id/spinner_theme"
@@ -51,7 +51,7 @@
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_button_ghost"
                 android:text="◀"
-                android:textColor="@color/accent" />
+                android:textColor="?attr/colorPrimary" />
 
             <TextView
                 android:id="@+id/text_month"
@@ -59,9 +59,9 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="center"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/colorPrimary"
                 android:textSize="18sp"
-                android:textStyle="bold" />
+                 />
 
             <Button
                 android:id="@+id/btn_next_month"
@@ -69,7 +69,7 @@
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_button_ghost"
                 android:text="▶"
-                android:textColor="@color/accent" />
+                android:textColor="?attr/colorPrimary" />
         </LinearLayout>
 
         <android.widget.GridLayout
@@ -90,14 +90,14 @@
             <View
                 android:layout_width="12dp"
                 android:layout_height="12dp"
-                android:background="@color/accent" />
+                android:background="?attr/colorPrimary" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:text="рабочий день"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="13sp" />
 
             <View
@@ -111,7 +111,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:text="больничный"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="13sp" />
 
             <View
@@ -125,7 +125,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:text="не рабочий"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="13sp" />
         </LinearLayout>
 
@@ -135,7 +135,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:text="Нажатие переключает день по кругу: рабочий → больничный → не рабочий"
-            android:textColor="@color/text_secondary"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="13sp" />
 
         <!-- ДОБАВИТЬ ЭТУ КНОПКУ -->
@@ -146,7 +146,7 @@
             android:layout_marginTop="8dp"
             android:background="@drawable/bg_button_ghost"
             android:text="Заполнить текущий год (5/2)"
-            android:textColor="@color/text_primary" />
+            android:textColor="?attr/colorOnSurface" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -160,7 +160,7 @@
                 android:id="@+id/text_shifts"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="15sp" />
 
             <TextView
@@ -168,7 +168,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="15sp" />
 
             <TextView
@@ -176,9 +176,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:textColor="@color/accent"
+                android:textColor="?attr/colorPrimary"
                 android:textSize="15sp"
-                android:textStyle="bold" />
+                 />
         </LinearLayout>
 
         <!-- Настройки расчётов и формулы: встроены под календарём, без темы -->

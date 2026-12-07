@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/screen_bg"
+    android:background="?android:attr/colorBackground"
     android:fillViewport="true">
 
     <LinearLayout
@@ -24,9 +24,9 @@
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.1"
                 android:text="ТЕМА"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="12sp"
-                android:textStyle="bold" />
+                 />
 
             <Spinner
                 android:id="@+id/spinner_theme"
@@ -36,6 +36,25 @@
                 android:background="@drawable/bg_input"
                 android:padding="12dp"
                 android:popupBackground="@color/bar_bg" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:letterSpacing="0.1"
+                android:text="ЦВЕТОВАЯ ПАЛИТРА"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/spinner_palette"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_input"
+                android:padding="12dp"
+                android:popupBackground="@drawable/bg_card" />
         </LinearLayout>
 
         <!-- 2. Навигация по месяцам -->
@@ -50,9 +69,9 @@
                 android:id="@+id/btn_prev_month"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_button_ghost"
-                android:text="◀"
-                android:textColor="@color/accent" />
+                android:background="@android:drawable/ic_media_previous"
+                android:text=""
+                android:textColor="@color/black" />
 
             <TextView
                 android:id="@+id/text_month"
@@ -60,17 +79,17 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="center"
-                android:textColor="@color/text_primary"
+                android:textColor="@color/white"
                 android:textSize="18sp"
-                android:textStyle="bold" />
+                 />
 
             <Button
                 android:id="@+id/btn_next_month"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_button_ghost"
-                android:text="▶"
-                android:textColor="@color/accent" />
+                android:background="@android:drawable/ic_media_next"
+                android:text=""
+                android:textColor="@color/black" />
         </LinearLayout>
 
         <!-- 3. Сетка календаря -->
@@ -92,14 +111,14 @@
             <View
                 android:layout_width="12dp"
                 android:layout_height="12dp"
-                android:background="@color/accent" />
+                android:background="?attr/colorPrimary" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:text="рабочий день"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="13sp" />
 
             <View
@@ -113,7 +132,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:text="больничный"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="13sp" />
 
             <View
@@ -127,7 +146,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:text="не рабочий"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="13sp" />
         </LinearLayout>
 
@@ -137,9 +156,10 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:text="Нажатие переключает день по кругу: рабочий → больничный → не рабочий"
-            android:textColor="@color/text_secondary"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="13sp" />
 
+        <!-- 6. Кнопки заполнения (месяц и год) -->
         <!-- 6. Кнопки заполнения (месяц и год) -->
         <LinearLayout
             android:layout_width="match_parent"
@@ -154,9 +174,15 @@
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_button"
-                android:text="Заполнить месяц 5/2"
-                android:textColor="@color/accent_text"
-                android:textSize="12sp" />
+                android:insetLeft="0dp"
+                android:insetRight="0dp"
+                android:maxLines="1"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
+                android:text="Заполнить месяц"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="13sp"
+                 />
 
             <Button
                 android:id="@+id/button_autofill_year"
@@ -165,9 +191,14 @@
                 android:layout_marginStart="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_button_ghost"
-                android:text="Заполнить год 5/2"
-                android:textColor="@color/text_primary"
-                android:textSize="12sp" />
+                android:text="Заполнить год"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="13sp"
+                android:maxLines="1"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
+                android:insetLeft="0dp"
+                android:insetRight="0dp" />
         </LinearLayout>
 
         <!-- 7. Сводка под календарем -->
@@ -183,7 +214,7 @@
                 android:id="@+id/text_shifts"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="15sp" />
 
             <TextView
@@ -191,7 +222,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="15sp" />
 
             <TextView
@@ -199,9 +230,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:textColor="@color/accent"
+                android:textColor="?attr/colorPrimary"
                 android:textSize="15sp"
-                android:textStyle="bold" />
+                 />
         </LinearLayout>
 
         <!-- 8. НАСТРОЙКИ (бывший fragment_settings.xml) -->
@@ -223,7 +254,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Оклад за смену, ₽"
-                    android:textColor="@color/text_secondary"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="13sp" />
 
                 <EditText
@@ -234,15 +265,15 @@
                     android:background="@drawable/bg_input"
                     android:inputType="numberDecimal"
                     android:padding="12dp"
-                    android:textColor="@color/text_primary"
-                    android:textColorHint="@color/text_secondary" />
+                    android:textColor="?attr/colorOnSurface"
+                    android:textColorHint="?attr/colorOnSurfaceVariant" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:text="Нормальная продолжительность смены, ч"
-                    android:textColor="@color/text_secondary"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="13sp" />
 
                 <EditText
@@ -253,15 +284,15 @@
                     android:background="@drawable/bg_input"
                     android:inputType="numberDecimal"
                     android:padding="12dp"
-                    android:textColor="@color/text_primary"
-                    android:textColorHint="@color/text_secondary" />
+                    android:textColor="?attr/colorOnSurface"
+                    android:textColorHint="?attr/colorOnSurfaceVariant" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:text="Налог НДФЛ, %"
-                    android:textColor="@color/text_secondary"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="13sp" />
 
                 <EditText
@@ -272,8 +303,8 @@
                     android:background="@drawable/bg_input"
                     android:inputType="numberDecimal"
                     android:padding="12dp"
-                    android:textColor="@color/text_primary"
-                    android:textColorHint="@color/text_secondary" />
+                    android:textColor="?attr/colorOnSurface"
+                    android:textColorHint="?attr/colorOnSurfaceVariant" />
 
                 <Button
                     android:id="@+id/button_save"
@@ -282,8 +313,8 @@
                     android:layout_marginTop="12dp"
                     android:background="@drawable/bg_button"
                     android:text="Сохранить настройки"
-                    android:textColor="@color/accent_text"
-                    android:textStyle="bold" />
+                    android:textColor="?attr/colorOnSurface"
+                     />
             </LinearLayout>
 
             <!-- Формула заработка -->
@@ -299,16 +330,16 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Формула заработка"
-                    android:textColor="@color/text_primary"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="18sp"
-                    android:textStyle="bold" />
+                     />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:text="Нажмите на строку, чтобы изменить операнд. Добавляйте свои надбавки и доплаты."
-                    android:textColor="@color/text_secondary"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="13sp" />
 
                 <LinearLayout
@@ -325,7 +356,7 @@
                     android:layout_marginTop="8dp"
                     android:background="@drawable/bg_button_ghost"
                     android:text="＋ Добавить операнд"
-                    android:textColor="@color/text_primary" />
+                    android:textColor="?attr/colorOnSurface" />
 
                 <Button
                     android:id="@+id/button_reset_formula"
@@ -334,7 +365,7 @@
                     android:layout_marginTop="4dp"
                     android:background="@drawable/bg_button_ghost"
                     android:text="Вернуть стандартную формулу"
-                    android:textColor="@color/text_primary" />
+                    android:textColor="?attr/colorOnSurface" />
 
                 <TextView
                     android:id="@+id/text_rate_info"
@@ -343,7 +374,7 @@
                     android:layout_marginTop="12dp"
                     android:background="@drawable/bg_card_inner"
                     android:padding="12dp"
-                    android:textColor="@color/text_primary"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="14sp" />
             </LinearLayout>
         </LinearLayout>

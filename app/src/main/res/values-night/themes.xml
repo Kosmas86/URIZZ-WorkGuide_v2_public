@@ -1,17 +1,47 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
     <style name="Base.Theme.URIZZWorkGuide" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="android:windowBackground">@color/screen_bg</item>
-        <item name="android:statusBarColor">@color/screen_bg</item>
-        <!-- Тёмный фон статус-бара → светлые иконки (значение по умолчанию) -->
-        <item name="android:windowLightStatusBar">false</item>
-    </style>
-    <style name="Theme.URIZZWorkGuide" parent="Base.Theme.URIZZWorkGuide" tools:targetApi="p">
         <item name="android:windowLayoutInDisplayCutoutMode">never</item>
     </style>
+
+    <style name="Theme.URIZZWorkGuide" parent="Base.Theme.URIZZWorkGuide">
+        <item name="colorPrimary">@color/indigo_primary</item>
+        <item name="colorOnPrimary">@color/indigo_on_primary</item>
+        <item name="colorSurface">@color/indigo_surface</item>
+        <item name="colorOnSurface">@color/indigo_on_surface</item>
+        <item name="android:colorBackground">@color/indigo_bg</item>
+    </style>
+
+    <style name="Theme.URIZZ.Indigo" parent="Theme.URIZZWorkGuide" />
+    <style name="Theme.URIZZ.Ocean" parent="Theme.URIZZWorkGuide">
+        <item name="colorPrimary">@color/ocean_primary</item>
+        <item name="colorOnPrimary">@color/ocean_on_primary</item>
+        <item name="colorSurface">@color/ocean_surface</item>
+        <item name="colorOnSurface">@color/ocean_on_surface</item>
+        <item name="android:colorBackground">@color/ocean_bg</item>
+    </style>
+    <style name="Theme.URIZZ.Warm" parent="Theme.URIZZWorkGuide">
+        <item name="colorPrimary">@color/warm_primary</item>
+        <item name="colorOnPrimary">@color/warm_on_primary</item>
+        <item name="colorSurface">@color/warm_surface</item>
+        <item name="colorOnSurface">@color/warm_on_surface</item>
+        <item name="android:colorBackground">@color/warm_bg</item>
+    </style>
+    <style name="Theme.URIZZ.Sage" parent="Theme.URIZZWorkGuide">
+        <item name="colorPrimary">@color/sage_primary</item>
+        <item name="colorOnPrimary">@color/sage_on_primary</item>
+        <item name="colorSurface">@color/sage_surface</item>
+        <item name="colorOnSurface">@color/sage_on_surface</item>
+        <item name="android:colorBackground">@color/sage_bg</item>
+    </style>
+    <style name="Theme.URIZZ.Mono" parent="Theme.URIZZWorkGuide">
+        <item name="colorPrimary">@color/mono_primary</item>
+        <item name="colorOnPrimary">@color/mono_on_primary</item>
+        <item name="colorSurface">@color/mono_surface</item>
+        <item name="colorOnSurface">@color/mono_on_surface</item>
+        <item name="android:colorBackground">@color/mono_bg</item>
+    </style>
+
     <style name="NavPill">
         <item name="android:background">@drawable/bg_card_inner</item>
-        <item name="android:layout_marginTop">4dp</item>
-        <item name="android:layout_marginBottom">4dp</item>
     </style>
 </resources>

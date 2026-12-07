@@ -15,9 +15,9 @@
         android:paddingStart="6dp"
         android:paddingEnd="10dp"
         android:text="i"
-        android:textColor="@color/accent"
+        android:textColor="?attr/colorPrimary"
         android:textSize="18sp"
-        android:textStyle="bold" />
+         />
 
     <ImageButton
         android:id="@+id/button_star"
@@ -37,7 +37,7 @@
             android:id="@+id/text_code"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/text_secondary"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="12sp" />
 
         <TextView
@@ -47,7 +47,7 @@
             android:background="?attr/selectableItemBackground"
             android:paddingTop="4dp"
             android:paddingBottom="4dp"
-            android:textColor="@color/text_primary"
+            android:textColor="?attr/colorOnSurface"
             android:textSize="15sp" />
     </LinearLayout>
 
@@ -58,7 +58,7 @@
         android:background="?attr/selectableItemBackground"
         android:gravity="center"
         android:text="−"
-        android:textColor="@color/text_secondary"
+        android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="20sp" />
 
     <TextView
@@ -67,9 +67,9 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:text="0"
-        android:textColor="@color/text_primary"
+        android:textColor="?attr/colorOnSurface"
         android:textSize="16sp"
-        android:textStyle="bold" />
+         />
 
     <TextView
         android:id="@+id/text_comment"
@@ -78,6 +78,6 @@
         android:background="?attr/selectableItemBackground"
         android:gravity="center"
         android:text="💬"
-        android:textColor="@color/text_secondary"
+        android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="18sp" />
 </LinearLayout>

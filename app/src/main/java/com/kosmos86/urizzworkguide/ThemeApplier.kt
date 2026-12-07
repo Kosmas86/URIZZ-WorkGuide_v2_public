@@ -4,13 +4,11 @@ import android.content.Context
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 
-// Применяет тему из настроек до отрисовки активити.
-// Вызывать первой строкой onCreate(), до setContentView.
 object ThemeApplier {
     fun apply(activity: AppCompatActivity) {
-        val prefs = activity.getSharedPreferences(
-            AppPrefs.PREFS_NAME, Context.MODE_PRIVATE
-        )
+        val prefs = activity.getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE)
+
+        // 1. Применяем светлую/темную/системную тему
         AppCompatDelegate.setDefaultNightMode(
             when (prefs.getString(AppPrefs.KEY_THEME, "system")) {
                 "light" -> AppCompatDelegate.MODE_NIGHT_NO
@@ -18,5 +16,17 @@ object ThemeApplier {
                 else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
             }
         )
+
+        // 2. Применяем выбранную палитру
+        val palette = prefs.getString(AppPrefs.KEY_PALETTE, "indigo")
+        val themeResId = when (palette) {
+            "ocean" -> R.style.Theme_URIZZ_Ocean
+            "warm" -> R.style.Theme_URIZZ_Warm
+            "sage" -> R.style.Theme_URIZZ_Sage
+            "mono" -> R.style.Theme_URIZZ_Mono
+            else -> R.style.Theme_URIZZ_Indigo
+        }
+        // Применяем тему к активити
+        activity.setTheme(themeResId)
     }
 }

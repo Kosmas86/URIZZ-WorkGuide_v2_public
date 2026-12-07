@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/screen_bg"
+    android:background="?android:attr/colorBackground"
     android:orientation="vertical"
     android:padding="16dp">
 
@@ -10,9 +10,9 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="История"
-        android:textColor="@color/text_primary"
+        android:textColor="?attr/colorOnSurface"
         android:textSize="22sp"
-        android:textStyle="bold" />
+         />
 
     <Button
         android:id="@+id/button_export"
@@ -21,7 +21,7 @@
         android:layout_marginTop="8dp"
         android:background="@drawable/bg_button_ghost"
         android:text="Экспорт в CSV (для Excel)"
-        android:textColor="@color/text_primary" />
+        android:textColor="?attr/colorOnSurface" />
 
     <Button
         android:id="@+id/button_backup"
@@ -30,7 +30,7 @@
         android:layout_marginTop="4dp"
         android:background="@drawable/bg_button_ghost"
         android:text="Скачать резервную копию JSON"
-        android:textColor="@color/text_primary" />
+        android:textColor="?attr/colorOnSurface" />
 
     <Button
         android:id="@+id/button_restore"
@@ -39,7 +39,7 @@
         android:layout_marginTop="4dp"
         android:background="@drawable/bg_button_ghost"
         android:text="Восстановить из файла JSON"
-        android:textColor="@color/text_primary" />
+        android:textColor="?attr/colorOnSurface" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -59,7 +59,7 @@
             android:layout_gravity="center"
             android:text="Дней пока нет.\nВнесите работы на вкладке «Работа»"
             android:gravity="center"
-            android:textColor="@color/text_secondary"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="16sp"
             android:visibility="gone" />
     </FrameLayout>

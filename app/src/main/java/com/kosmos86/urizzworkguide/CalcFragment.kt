@@ -20,11 +20,15 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import com.google.android.material.color.MaterialColors
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.util.Locale
+
+// Псевдонимы для R-классов, чтобы не было конфликтов
+import androidx.appcompat.R as AppCompatR
+import com.google.android.material.R as MaterialR
 
 class CalcFragment : Fragment() {
 
@@ -55,7 +59,6 @@ class CalcFragment : Fragment() {
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View {
-        // Убедитесь, что макет называется именно так
         return inflater.inflate(R.layout.fragment_calc_settings, container, false)
     }
 
@@ -65,7 +68,7 @@ class CalcFragment : Fragment() {
         db = DbHelper(requireContext())
         prefs = requireActivity().getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE)
 
-        // 1. ИНИЦИАЛИЗАЦИЯ ВСЕХ ЭЛЕМЕНТОВ (СТРОГО ДО ЛЮБЫХ ВЫЗОВОВ МЕТОДОВ)
+        // 1. ИНИЦИАЛИЗАЦИЯ ЭЛЕМЕНТОВ
         grid = view.findViewById(R.id.calendar_grid)
         textMonth = view.findViewById(R.id.text_month)
         textShifts = view.findViewById(R.id.text_shifts)
@@ -82,12 +85,13 @@ class CalcFragment : Fragment() {
         editShiftHours.setText(prefs.getString(AppPrefs.KEY_SHIFT_HOURS, "8"))
         editNdfl.setText(prefs.getString(AppPrefs.KEY_NDFL, "13"))
 
-        // 2. ОБРАБОТЧИКИ КНОПОК
+        // 2. ОБРАБОТЧИКИ КНОПОК КАЛЕНДАРЯ
         view.findViewById<Button>(R.id.btn_prev_month).setOnClickListener { shiftMonth(-1) }
         view.findViewById<Button>(R.id.btn_next_month).setOnClickListener { shiftMonth(1) }
         view.findViewById<Button>(R.id.btn_fill).setOnClickListener { fillMonth() }
         view.findViewById<Button>(R.id.button_autofill_year).setOnClickListener { autoFillYear() }
 
+        // 3. ОБРАБОТЧИКИ НАСТРОЕК
         view.findViewById<Button>(R.id.button_save).setOnClickListener { saveSettings() }
         view.findViewById<Button>(R.id.button_add_operand).setOnClickListener { operandDialog(null, -1) }
         view.findViewById<Button>(R.id.button_reset_formula).setOnClickListener {
@@ -104,22 +108,24 @@ class CalcFragment : Fragment() {
                 .show()
         }
 
-        // 3. НАСТРОЙКА ТЕМЫ И ОПЕРАНДОВ
+        // 4. НАСТРОЙКА СПИННЕРОВ ТЕМЫ И ПАЛИТРЫ
         setupThemeSpinner(view)
+        setupPaletteSpinner(view)
+
         refreshOperandList()
         updateRateCard()
 
-        // 4. АВТОЗАПОЛНЕНИЕ И ОТРИСОВКА (В САМОМ КОНЦЕ)
+        // 5. АВТОЗАПОЛНЕНИЕ И ОТРИСОВКА
         val today = LocalDate.now()
         if (year == today.year && month == today.monthValue && !db.hasCalendarDaysInMonth(year, month)) {
-            fillMonth() // Здесь grid уже инициализирован, падения не будет
+            fillMonth()
         } else {
             rebuild()
         }
     }
 
     // ==========================================
-    // БЛОК НАСТРОЕК
+    // БЛОК ТЕМЫ И ПАЛИТРЫ
     // ==========================================
 
     private fun setupThemeSpinner(view: View) {
@@ -156,6 +162,35 @@ class CalcFragment : Fragment() {
         }
     }
 
+    private fun setupPaletteSpinner(view: View) {
+        val spinnerPalette = view.findViewById<Spinner>(R.id.spinner_palette)
+        val palettes = listOf("indigo", "ocean", "warm", "sage", "mono")
+        val labels = listOf("Индиго (Синий)", "Океан (Бирюзовый)", "Теплая (Янтарная)", "Шалфей (Зеленый)", "Монохром (Строгий)")
+
+        spinnerPalette.adapter = ArrayAdapter(
+            requireContext(), R.layout.item_spinner, labels
+        ).apply { setDropDownViewResource(R.layout.item_spinner_dropdown) }
+
+        val currentPalette = prefs.getString(AppPrefs.KEY_PALETTE, "indigo")
+        val currentIndex = palettes.indexOf(currentPalette).coerceAtLeast(0)
+        spinnerPalette.setSelection(currentIndex)
+
+        spinnerPalette.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long) {
+                val selectedPalette = palettes[pos]
+                if (selectedPalette != prefs.getString(AppPrefs.KEY_PALETTE, "indigo")) {
+                    prefs.edit().putString(AppPrefs.KEY_PALETTE, selectedPalette).apply()
+                    requireActivity().recreate()
+                }
+            }
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+        }
+    }
+
+    // ==========================================
+    // БЛОК НАСТРОЕК (ОКЛАД, НДФЛ, ОПЕРАНДЫ)
+    // ==========================================
+
     private fun readDouble(edit: EditText, def: Double): Double =
         edit.text.toString().replace(',', '.').trim().toDoubleOrNull() ?: def
 
@@ -167,11 +202,19 @@ class CalcFragment : Fragment() {
         operands = PayCalc.readOperands(prefs)
     )
 
+    // Вспомогательная функция для получения цвета из текущей темы
+    private fun getThemeColor(attrId: Int): Int {
+        return MaterialColors.getColor(requireView(), attrId, 0)
+    }
+
     private fun refreshOperandList() {
         val container = view?.findViewById<LinearLayout>(R.id.list_operands) ?: return
         container.removeAllViews()
         val loc = Locale.forLanguageTag("ru")
         val ops = PayCalc.readOperands(prefs)
+
+        // ИСПОЛЬЗУЕМ ПСЕВДОНИМ MaterialR
+        val textColor = getThemeColor(MaterialR.attr.colorOnSurface)
 
         ops.forEachIndexed { index, op ->
             val row = LinearLayout(requireContext()).apply {
@@ -188,7 +231,7 @@ class CalcFragment : Fragment() {
                     if (op.enabled) "" else " (выкл)"
                 )
                 textSize = 15f
-                setTextColor(ContextCompat.getColor(requireContext(), R.color.text_primary))
+                setTextColor(textColor)
                 setOnClickListener { operandDialog(op, index) }
             }
             row.addView(label)
@@ -324,9 +367,6 @@ class CalcFragment : Fragment() {
     // БЛОК КАЛЕНДАРЯ
     // ==========================================
 
-    private fun color(id: Int) = ContextCompat.getColor(requireContext(), id)
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
-
     private fun shiftMonth(delta: Int) {
         val d = LocalDate.of(year, month, 1).plusMonths(delta.toLong())
         year = d.year; month = d.monthValue
@@ -373,8 +413,8 @@ class CalcFragment : Fragment() {
         val lp = GridLayout.LayoutParams()
         lp.width = 0
         lp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
-        lp.height = dp(46)
-        val m = dp(2)
+        lp.height = (46 * resources.displayMetrics.density).toInt()
+        val m = (2 * resources.displayMetrics.density).toInt()
         lp.setMargins(m, m, m, m)
         return lp
     }
@@ -385,7 +425,8 @@ class CalcFragment : Fragment() {
         this.text = text
         textSize = 12f
         setTypeface(typeface, Typeface.BOLD)
-        setTextColor(color(R.color.text_secondary))
+        // ИСПОЛЬЗУЕМ ПСЕВДОНИМ MaterialR
+        setTextColor(getThemeColor(MaterialR.attr.colorOnSurfaceVariant))
     }
 
     private fun emptyCell() = View(requireContext()).apply { layoutParams = cellParams() }
@@ -404,17 +445,20 @@ class CalcFragment : Fragment() {
         text = date.dayOfMonth.toString()
         textSize = 14f
 
-        val accent = color(R.color.accent)
-        val tile = color(R.color.tile_bg)
-        val secondary = color(R.color.text_secondary)
-        val accentText = color(R.color.accent_text)
-        val markedText = color(R.color.absence_text)
-        val sick = color(R.color.absence)
+        // ИСПОЛЬЗУЕМ ПСЕВДОНИМЫ AppCompatR и MaterialR
+        val accent = getThemeColor(AppCompatR.attr.colorPrimary)
+        val accentText = getThemeColor(MaterialR.attr.colorOnPrimary)
+        val textSecondary = getThemeColor(MaterialR.attr.colorOnSurfaceVariant)
+
+        // Статичные цвета
+        val tile = context.getColor(R.color.tile_bg)
+        val markedText = context.getColor(R.color.absence_text)
+        val sick = context.getColor(R.color.absence)
 
         when (state) {
             2 -> { setBackgroundColor(sick); setTextColor(markedText); setTypeface(typeface, Typeface.BOLD) }
             1 -> { setBackgroundColor(accent); setTextColor(accentText); setTypeface(typeface, Typeface.BOLD) }
-            else -> { setBackgroundColor(tile); setTextColor(secondary) }
+            else -> { setBackgroundColor(tile); setTextColor(textSecondary) }
         }
 
         setOnClickListener {

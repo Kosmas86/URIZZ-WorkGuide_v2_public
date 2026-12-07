@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/screen_bg"
+    android:background="?android:attr/colorBackground"
     android:orientation="vertical"
     android:padding="16dp">
 
@@ -10,9 +10,9 @@
         android:id="@+id/text_detail_date"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="@color/text_primary"
+        android:textColor="?attr/colorOnSurface"
         android:textSize="22sp"
-        android:textStyle="bold" />
+         />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -26,7 +26,7 @@
             android:id="@+id/text_detail_totals"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/text_primary"
+            android:textColor="?attr/colorOnSurface"
             android:textSize="14sp" />
     </LinearLayout>
 
@@ -53,7 +53,7 @@
             android:paddingStart="4dp"
             android:paddingEnd="4dp"
             android:text="Изменить"
-            android:textColor="@color/text_primary"
+            android:textColor="?attr/colorOnSurface"
             android:textSize="12sp" />
 
         <Button
@@ -67,9 +67,9 @@
             android:paddingStart="4dp"
             android:paddingEnd="4dp"
             android:text="Копировать отчёт"
-            android:textColor="@color/accent_text"
+            android:textColor="?attr/colorOnPrimary"
             android:textSize="12sp"
-            android:textStyle="bold" />
+             />
 
         <Button
             android:id="@+id/button_delete_day"
