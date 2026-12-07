@@ -114,13 +114,21 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         adapter.setDropDownViewResource(R.layout.item_spinner_dropdown)
         spinner.adapter = adapter
 
-        // Восстановить выбранный фильтр до привязки слушателя —
-        // иначе спиннер при старте сам дёрнет rebuild() второй раз
+        // 1. Читаем сохраненный фильтр из памяти при запуске (по умолчанию 0 - "Все работы")
+        groupFilter = settingsPrefs().getInt(AppPrefs.KEY_ENTRY_GROUP_FILTER, 0)
+
+        // 2. Восстанавливаем позицию спиннера до привязки слушателя,
+        // чтобы не было лишнего вызова rebuild() при старте
         spinner.setSelection(if (groupFilter in 0..5) groupFilter else 0)
 
+        // 3. Слушатель выбора: сохраняем новый выбор в память и перестраиваем список
         spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long) {
                 groupFilter = pos
+
+                // Сохраняем выбор в SharedPreferences
+                settingsPrefs().edit().putInt(AppPrefs.KEY_ENTRY_GROUP_FILTER, pos).apply()
+
                 rebuild()
             }
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
