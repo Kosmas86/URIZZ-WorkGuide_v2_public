@@ -165,7 +165,7 @@ class HomeFragment : Fragment() {
     }
 
     private fun settingsPrefs() =
-        requireActivity().getSharedPreferences(SettingsFragment.PREFS_NAME, Context.MODE_PRIVATE)
+        requireActivity().getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE)
 
 
     private fun pay(): PayCalc.Params =
@@ -175,8 +175,12 @@ class HomeFragment : Fragment() {
     private fun render() {
         val loc = Locale.forLanguageTag("ru")
         val (from, to) = rangeFor(mode)
-        val days = db.getAllDays().filter { it.date >= from && it.date <= to }
+
+        // ИСПОЛЬЗУЕМ НОВЫЙ БЫСТРЫЙ МЕТОД ИЗ БАЗЫ (вместо getAllDays().filter)
+        val days = db.getDaysBetween(from, to)
         textRange.text = "${ru.format(iso.parse(from)!!)} — ${ru.format(iso.parse(to)!!)}"
+
+        val p = pay() // Получаем параметры ДО проверки на пустоту
 
         if (days.isEmpty()) {
             textIncome.text = "0 ₽"
@@ -186,10 +190,12 @@ class HomeFragment : Fragment() {
             textResult.setTextColor(cSecondary())
             textOvertime.text = "0 ч"
             textDaysCount.text = "0"
+
+            // ВАЖНО: вызываем renderExtras с пустым списком, чтобы блоки "Сегодня" и "Топ" отрисовались корректно!
+            renderExtras(emptyList(), p)
             return
         }
 
-        val p = pay()
         val income = days.sumOf { it.earnings }
         val overtime = days.sumOf { (it.totalHours - p.shiftHours).coerceAtLeast(0.0) }
         val deficit = days.sumOf { (p.shiftHours - it.totalHours).coerceAtLeast(0.0) }
@@ -212,8 +218,8 @@ class HomeFragment : Fragment() {
         )
         textOvertime.text = String.format(loc, "%.2f ч", overtime)
         textDaysCount.text = days.size.toString()
-        renderExtras(days, p)
 
+        renderExtras(days, p)
     }
     // Живые блоки главной: сегодня, прогресс смен, сравнение, топ работ, лента
     private fun renderExtras(days: List<DayRecord>, p: PayCalc.Params) {

@@ -9,10 +9,10 @@ import androidx.appcompat.app.AppCompatDelegate
 object ThemeApplier {
     fun apply(activity: AppCompatActivity) {
         val prefs = activity.getSharedPreferences(
-            SettingsFragment.PREFS_NAME, Context.MODE_PRIVATE
+            AppPrefs.PREFS_NAME, Context.MODE_PRIVATE
         )
         AppCompatDelegate.setDefaultNightMode(
-            when (prefs.getString(SettingsFragment.KEY_THEME, "system")) {
+            when (prefs.getString(AppPrefs.KEY_THEME, "system")) {
                 "light" -> AppCompatDelegate.MODE_NIGHT_NO
                 "dark" -> AppCompatDelegate.MODE_NIGHT_YES
                 else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM

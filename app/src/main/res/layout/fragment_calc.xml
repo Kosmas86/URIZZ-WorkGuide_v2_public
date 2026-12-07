@@ -138,13 +138,14 @@
             android:textColor="@color/text_secondary"
             android:textSize="13sp" />
 
+        <!-- ДОБАВИТЬ ЭТУ КНОПКУ -->
         <Button
-            android:id="@+id/btn_fill"
+            android:id="@+id/button_autofill_year"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="8dp"
             android:background="@drawable/bg_button_ghost"
-            android:text="Заполнить по графику 5/2"
+            android:text="Заполнить текущий год (5/2)"
             android:textColor="@color/text_primary" />
 
         <LinearLayout

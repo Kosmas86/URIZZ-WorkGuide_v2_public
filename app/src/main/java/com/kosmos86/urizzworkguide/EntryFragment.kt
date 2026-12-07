@@ -69,8 +69,7 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
 
         setupGroupSpinner(view)
 
-        // Восстановление после поворота экрана/убийства процесса.
-        // Ставим ДО строки с arguments — явная дата из «Истории» имеет приоритет
+        // Восстановление после поворота
         savedInstanceState?.let { s ->
             s.getString("sel_date")?.let { selectedDate = it }
             groupFilter = s.getInt("group_filter", groupFilter)
@@ -82,18 +81,11 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
             comIds.forEachIndexed { i, id -> if (i < comVals.size) comments[id] = comVals[i] }
         }
 
-
+        // Вешаем обработчики ТОЛЬКО ОДИН РАЗ (удален дубль)
         view.findViewById<Button>(R.id.button_pick_date).setOnClickListener { pickDate() }
         view.findViewById<Button>(R.id.button_save_day).setOnClickListener { saveDay() }
 
-        // Пришли из «Истории» с конкретной датой — открываем её
-        arguments?.getString("edit_date")?.let { selectedDate = it }
-
-
-        view.findViewById<Button>(R.id.button_pick_date).setOnClickListener { pickDate() }
-        view.findViewById<Button>(R.id.button_save_day).setOnClickListener { saveDay() }
-
-        // Пришли из «Истории» с конкретной датой — открываем её
+        // Приоритет явной даты из аргументов (из Истории)
         arguments?.getString("edit_date")?.let { selectedDate = it }
 
         loadDay()
@@ -169,7 +161,7 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
     }
 
     private fun settingsPrefs() =
-        requireActivity().getSharedPreferences(SettingsFragment.PREFS_NAME, Context.MODE_PRIVATE)
+        requireActivity().getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE)
 
     private fun pay(): PayCalc.Params {
         val d = dateIso.parse(selectedDate)!!

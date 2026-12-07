@@ -77,12 +77,8 @@ class DayDetailActivity : AppCompatActivity() {
                 )
             }
             if (deficit > 0) {
-                totals.append(
-                    String.format(
-                        loc, "\nНедобор: %.2f ч — −%,.0f ₽",
-                        deficit, deficit * PayCalc.normHour(p)
-                    )
-                )
+                // Используем НДФЛ из настроек (p.ndfl хранится как 0.13, умножаем на 100 для вывода)
+                totals.append(String.format(loc, "\nНа руки (−%.0f%%): %,.0f ₽", p.ndfl * 100, PayCalc.net(p, day.earnings)))
             }
             totals.append(String.format(loc, "\nИтого начислено: %,.0f ₽", day.earnings))
             totals.append(String.format(loc, "\nНа руки (−%.0f%%): %,.0f ₽", p.ndfl * 100, PayCalc.net(p, day.earnings)))
@@ -146,7 +142,7 @@ class DayDetailActivity : AppCompatActivity() {
     }
 
     private fun pay(): PayCalc.Params =
-        PayCalc.fromPrefs(getSharedPreferences(SettingsFragment.PREFS_NAME, Context.MODE_PRIVATE))
+        PayCalc.fromPrefs(getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE))
 
     private fun formatHours(value: Double): String {
         val loc = Locale.forLanguageTag("ru")

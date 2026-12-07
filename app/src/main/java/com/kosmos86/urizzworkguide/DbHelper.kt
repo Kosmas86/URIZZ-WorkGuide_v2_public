@@ -10,9 +10,7 @@ import java.util.Locale
 class DbHelper(context: Context) :
     SQLiteOpenHelper(context, "workguide.db", null, 7) {
 
-    // Единый набор колонок works — источник для всех SELECT по работам
     private val workColumns = "id, code, name, hours, is_favorite, sort_order"
-
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE works (
@@ -225,6 +223,29 @@ class DbHelper(context: Context) :
         return map
     }
 
+    fun getDaysBetween(from: String, to: String): List<DayRecord> {
+        val list = mutableListOf<DayRecord>()
+        readableDatabase.rawQuery(
+            "SELECT id, date, status, note, total_hours, earnings, overtime_hours FROM days WHERE date BETWEEN ? AND ? ORDER BY date DESC",
+            arrayOf(from, to)
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                list.add(
+                    DayRecord(
+                        id = cursor.getLong(0),
+                        date = cursor.getString(1),
+                        status = cursor.getString(2),
+                        note = cursor.getString(3) ?: "",
+                        totalHours = cursor.getDouble(4),
+                        earnings = cursor.getDouble(5),
+                        overtimeHours = cursor.getDouble(6)
+                    )
+                )
+            }
+        }
+        return list
+    }
+
     fun getDay(date: String): DayRecord? {
         readableDatabase.rawQuery(
             "SELECT id, date, status, note, total_hours, earnings, overtime_hours FROM days WHERE date = ?",
@@ -399,6 +420,47 @@ class DbHelper(context: Context) :
             arrayOf("$prefix%")
         ).use { c -> if (c.moveToFirst()) return c.getInt(0) }
         return 0
+    }
+
+    // Проверяет, есть ли хоть одна запись в календаре за указанный месяц
+    fun hasCalendarDaysInMonth(year: Int, month: Int): Boolean {
+        val prefix = String.format(Locale.US, "%04d-%02d", year, month)
+        readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM calendar_days WHERE date LIKE ?",
+            arrayOf("$prefix%")
+        ).use { c -> if (c.moveToFirst()) return c.getInt(0) > 0 }
+        return false
+    }
+
+    // Заполняет весь год по графику 5/2. Всё в одной транзакции — быстро, без лагов.
+    fun autoFillYear(year: Int, holidays: Set<String>) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            for (month in 1..12) {
+                val first = java.time.LocalDate.of(year, month, 1)
+                for (d in 1..first.lengthOfMonth()) {
+                    val date = first.withDayOfMonth(d)
+                    val weekend = date.dayOfWeek == java.time.DayOfWeek.SATURDAY ||
+                            date.dayOfWeek == java.time.DayOfWeek.SUNDAY
+                    val holiday = holidays.contains(
+                        String.format(java.util.Locale.US, "%02d-%02d", month, d)
+                    )
+                    val cv = ContentValues().apply {
+                        put("date", date.toString())
+                        put("is_work", if (!(weekend || holiday)) 1 else 0)
+                        put("kind", 0)
+                    }
+                    // CONFLICT_IGNORE — не перезаписываем дни, которые уже есть в базе
+                    db.insertWithOnConflict(
+                        "calendar_days", null, cv, SQLiteDatabase.CONFLICT_IGNORE
+                    )
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
     }
 
     fun getDayWorks(dayId: Long): List<DayWorkLine> {

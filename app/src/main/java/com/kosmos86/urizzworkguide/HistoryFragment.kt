@@ -31,7 +31,7 @@ class HistoryFragment : Fragment() {
     // Настройки расчётов живут в общих prefs — бэкап читает и восстанавливает их
     private val prefs by lazy {
         requireActivity().getSharedPreferences(
-            SettingsFragment.PREFS_NAME, Context.MODE_PRIVATE
+            AppPrefs.PREFS_NAME, Context.MODE_PRIVATE
         )
     }
 
@@ -143,10 +143,10 @@ class HistoryFragment : Fragment() {
 
         // Настройки расчётов
         val settings = org.json.JSONObject()
-        settings.put("salary", prefs.getString(SettingsFragment.KEY_SALARY, "28060"))
-        settings.put("shifts_per_month", prefs.getString(SettingsFragment.KEY_SHIFTS, "21"))
-        settings.put("ndfl", prefs.getString(SettingsFragment.KEY_NDFL, "13"))
-        settings.put("shift_hours", prefs.getString(SettingsFragment.KEY_SHIFT_HOURS, "8"))
+        settings.put("salary", prefs.getString(AppPrefs.KEY_SALARY, "28060"))
+        settings.put("shifts_per_month", prefs.getString(AppPrefs.KEY_SHIFTS, "21"))
+        settings.put("ndfl", prefs.getString(AppPrefs.KEY_NDFL, "13"))
+        settings.put("shift_hours", prefs.getString(AppPrefs.KEY_SHIFT_HOURS, "8"))
         root.put("settings", settings)
 
         val worksArray = org.json.JSONArray()
@@ -247,10 +247,10 @@ class HistoryFragment : Fragment() {
             // 1. Настройки расчётов
             root.optJSONObject("settings")?.let { s ->
                 prefs.edit()
-                    .putString(SettingsFragment.KEY_SALARY, s.optString("salary", "28060"))
-                    .putString(SettingsFragment.KEY_SHIFTS, s.optString("shifts_per_month", "21"))
-                    .putString(SettingsFragment.KEY_NDFL, s.optString("ndfl", "13"))
-                    .putString(SettingsFragment.KEY_SHIFT_HOURS, s.optString("shift_hours", "8"))
+                    .putString(AppPrefs.KEY_SALARY, s.optString("salary", "28060"))
+                    .putString(AppPrefs.KEY_SHIFTS, s.optString("shifts_per_month", "21"))
+                    .putString(AppPrefs.KEY_NDFL, s.optString("ndfl", "13"))
+                    .putString(AppPrefs.KEY_SHIFT_HOURS, s.optString("shift_hours", "8"))
                     .apply()
             }
 
