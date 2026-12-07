@@ -1,32 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Тёмная тема «Мой заработок»: палитра снята с HTML-прототипа.
+     Токены совпадают со светлой темой — весь UI перекрашивается сам. -->
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <color name="screen_bg">#0B1220</color>
+    <color name="card_bg">#121E32</color>
+    <color name="card_stroke">#1F2C44</color>
+    <color name="tile_bg">#1B2A44</color>
+    <color name="bar_bg">#0E1826</color>
 
-    <!-- Фоны: глубокий темно-синий (не чисто черный, чтобы глаза меньше уставали) -->
-    <color name="screen_bg">#0F172A</color>
-    <color name="card_bg">#1E293B</color>
-    <color name="tile_bg">#334155</color>
-    <color name="bar_bg">#1E293B</color>
+    <color name="text_primary">#E8EEF7</color>
+    <color name="text_secondary">#8FA1B9</color>
 
-    <!-- Текст: очень светлый серо-голубой -->
-    <color name="text_primary">#F8FAFC</color>
-    <color name="text_secondary">#94A3B8</color>
+    <color name="accent">#2DD4BF</color>
+    <color name="accent_text">#0B1220</color>
+    <color name="accent_btn">#6EE7B7</color>
 
-    <!-- Акцент: чуть более светлый синий для темного фона -->
-    <color name="accent">#3B82F6</color>
+    <color name="danger">#F87171</color>
+    <color name="danger_bg">#3B1D2A</color>
 
-    <!-- ЕДИНЫЙ ЦВЕТ ТЕКСТА ДЛЯ ВСЕХ КНОПОК (белый) -->
-    <color name="accent_text">#FFFFFF</color>
-
-    <!-- Опасность/Удаление -->
-    <color name="danger">#EF4444</color>
-    <color name="danger_bg">#450A0A</color>
-
-    <!-- Больничный -->
     <color name="absence">#F59E0B</color>
-    <color name="absence_text">#FEF3C7</color>
+    <color name="absence_text">#241A05</color>
 
-    <!-- Избранное -->
     <color name="star_gold">#FBBF24</color>
 </resources>

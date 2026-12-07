@@ -29,4 +29,8 @@
 
     <!-- Избранное -->
     <color name="star_gold">#F59E0B</color>
+
+    <color name="accent_btn">#34C98E</color>
+    <color name="card_stroke">#D9E2EF</color>
+
 </resources>
