@@ -53,4 +53,11 @@
     <color name="mono_surface">#FFFFFF</color>
     <color name="mono_on_surface">#000000</color>
     <color name="mono_bg">#F5F5F5</color>
+
+    <!-- Цвета для внутренних карточек (Surface Variant) -->
+    <color name="indigo_surface_variant">#E2E8F0</color>
+    <color name="ocean_surface_variant">#CCFBF1</color>
+    <color name="warm_surface_variant">#F2ECE4</color>
+    <color name="sage_surface_variant">#E8F0EA</color>
+    <color name="mono_surface_variant">#EBEBEB</color>
 </resources>

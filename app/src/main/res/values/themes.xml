@@ -8,6 +8,7 @@
         <item name="colorOnPrimary">@color/indigo_on_primary</item>
         <item name="colorSurface">@color/indigo_surface</item>
         <item name="colorOnSurface">@color/indigo_on_surface</item>
+        <item name="colorSurfaceVariant">@color/indigo_surface_variant</item>
         <item name="android:colorBackground">@color/indigo_bg</item>
     </style>
 
@@ -17,6 +18,7 @@
         <item name="colorOnPrimary">@color/ocean_on_primary</item>
         <item name="colorSurface">@color/ocean_surface</item>
         <item name="colorOnSurface">@color/ocean_on_surface</item>
+        <item name="colorSurfaceVariant">@color/indigo_surface_variant</item>
         <item name="android:colorBackground">@color/ocean_bg</item>
     </style>
     <style name="Theme.URIZZ.Warm" parent="Theme.URIZZWorkGuide">
@@ -24,6 +26,7 @@
         <item name="colorOnPrimary">@color/warm_on_primary</item>
         <item name="colorSurface">@color/warm_surface</item>
         <item name="colorOnSurface">@color/warm_on_surface</item>
+        <item name="colorSurfaceVariant">@color/indigo_surface_variant</item>
         <item name="android:colorBackground">@color/warm_bg</item>
     </style>
     <style name="Theme.URIZZ.Sage" parent="Theme.URIZZWorkGuide">
@@ -31,6 +34,7 @@
         <item name="colorOnPrimary">@color/sage_on_primary</item>
         <item name="colorSurface">@color/sage_surface</item>
         <item name="colorOnSurface">@color/sage_on_surface</item>
+        <item name="colorSurfaceVariant">@color/indigo_surface_variant</item>
         <item name="android:colorBackground">@color/sage_bg</item>
     </style>
     <style name="Theme.URIZZ.Mono" parent="Theme.URIZZWorkGuide">
@@ -38,6 +42,7 @@
         <item name="colorOnPrimary">@color/mono_on_primary</item>
         <item name="colorSurface">@color/mono_surface</item>
         <item name="colorOnSurface">@color/mono_on_surface</item>
+        <item name="colorSurfaceVariant">@color/indigo_surface_variant</item>
         <item name="android:colorBackground">@color/mono_bg</item>
     </style>
 
