@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?android:attr/colorBackground"
@@ -11,378 +12,269 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Сегодня -->
-        <LinearLayout
+        <!-- 1. ГЛАВНАЯ КАРТОЧКА (Доход + Сегодня) -->
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="20dp">
-
-            <TextView
-                android:id="@+id/text_today"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Сегодня"
-                android:textColor="?attr/colorOnSurface"
-                android:textSize="17sp"
-                 />
-
-            <TextView
-                android:id="@+id/text_today_sub"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="—"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="13sp" />
-        </LinearLayout>
-
-        <!-- Доход за период -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="20dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:letterSpacing="0.08"
-                android:text="ДОХОД ЗА ВЫБРАННЫЙ ПЕРИОД"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/text_income"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="0 ₽"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="34sp"
-                 />
-
-            <TextView
-                android:id="@+id/text_compare"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textSize="13sp"
-
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/text_range"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="—"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="13sp" />
+            app:cardBackgroundColor="?attr/colorSurfaceVariant"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="vertical"
+                android:padding="20dp">
 
                 <TextView
+                    android:id="@+id/text_today"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:letterSpacing="0.08"
-                    android:text="ПЕРИОД"
+                    android:text="Сегодня"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/text_today_sub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="—"
                     android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="12sp" />
+                    android:textSize="13sp" />
 
-                <Space
-                    android:layout_width="0dp"
+                <View
+                    android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:layout_weight="1" />
-
-                <Spinner
-                    android:id="@+id/spinner_period"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minWidth="170dp"
-                    android:popupBackground="@color/bar_bg" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/layout_custom"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="vertical"
-                android:visibility="gone">
+                    android:layout_marginTop="12dp"
+                    android:layout_marginBottom="12dp"
+                    android:background="?attr/colorOutline" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
 
+                    <!-- Текст прижат влево (занимает всё свободное место) -->
                     <TextView
-                        android:id="@+id/text_from"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_card_inner"
-                        android:padding="12dp"
-                        android:text="С: —"
-                        android:textColor="?attr/colorOnSurface"
-                        android:textSize="14sp" />
+                        android:gravity="start|center_vertical"
+                        android:text="ДОХОД ЗА ПЕРИОД"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="12sp"
+                        android:letterSpacing="0.05" />
 
-                    <TextView
-                        android:id="@+id/text_to"
-                        android:layout_width="0dp"
+                    <!-- Спиннер прижат вправо -->
+                    <Spinner
+                        android:id="@+id/spinner_period"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_card_inner"
-                        android:padding="12dp"
-                        android:text="По: —"
-                        android:textColor="?attr/colorOnSurface"
-                        android:textSize="14sp" />
+                        android:minWidth="140dp"
+                        android:background="@drawable/bg_input"
+                        android:padding="6dp"
+                        android:popupBackground="@drawable/bg_spinner_popup" />
+
                 </LinearLayout>
 
-                <Button
-                    android:id="@+id/button_show_period"
+                <TextView
+                    android:id="@+id/text_income"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0 ₽"
+                    android:textColor="?attr/colorPrimary"
+                    android:textSize="40sp"
+                    android:textStyle="bold"
+                    android:layout_marginTop="4dp"/>
+
+                <!-- Сравнение с прошлым месяцем -->
+                <TextView
+                    android:id="@+id/text_compare"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="+0%"
+                    android:textColor="?attr/colorPrimary"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/text_range"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="—"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="13sp"
+                    android:layout_marginTop="2dp"/>
+
+                <!-- Прогресс смен -->
+                <TextView
+                    android:id="@+id/text_progress"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="13sp"
+                    android:layout_marginTop="12dp"
+                    android:visibility="gone" />
+
+                <ProgressBar
+                    android:id="@+id/progress_shifts"
+                    style="?android:attr/progressBarStyleHorizontal"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="Показать" />
+                    android:layout_marginTop="4dp"
+                    android:progressTint="?attr/colorPrimary"
+                    android:progressBackgroundTint="?attr/colorSurface"
+                    android:visibility="gone" />
             </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
-            <TextView
-                android:id="@+id/text_progress"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:textColor="?attr/colorOnSurface"
-                android:textSize="13sp"
-                android:visibility="gone" />
-
-            <ProgressBar
-                android:id="@+id/progress_shifts"
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:max="21"
-                android:progressTint="?attr/colorPrimary"
-                android:progressBackgroundTint="@color/tile_bg"
-                android:visibility="gone" />
-        </LinearLayout>
-
-        <!-- Плитки 2×2 + ряд -->
+        <!-- Кастомный период (скрыт по умолчанию) -->
         <LinearLayout
+            android:id="@+id/layout_custom"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <TextView
+                    android:id="@+id/text_from"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_card_inner"
+                    android:padding="12dp"
+                    android:text="С: —"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="14sp" />
+                <TextView
+                    android:id="@+id/text_to"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_card_inner"
+                    android:padding="12dp"
+                    android:text="По: —"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="14sp" />
+            </LinearLayout>
+            <Button
+                android:id="@+id/button_show_period"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Показать" />
+        </LinearLayout>
+
+        <!-- 2. БЫСТРЫЕ МЕТРИКИ (3 плитки в ряд) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
             android:orientation="horizontal">
 
+            <!-- Дней -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_card"
-                android:orientation="vertical"
-                android:padding="14dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:letterSpacing="0.08"
-                    android:text="ПЕРЕРАБОТКА"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="12sp" />
-
-                <TextView
-                    android:id="@+id/text_overtime"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="0 ч"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="18sp"
-                     />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_card_inner"
                 android:orientation="vertical"
-                android:padding="14dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:letterSpacing="0.08"
-                    android:text="ДНЕЙ"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="12sp" />
-
+                android:padding="12dp"
+                android:gravity="center">
                 <TextView
                     android:id="@+id/text_days_count"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
                     android:text="0"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="18sp"
-                     />
+                    android:textStyle="bold" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Дней"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="11sp" />
             </LinearLayout>
-        </LinearLayout>
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:orientation="horizontal">
-
+            <!-- Переработка -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_card_inner"
                 android:orientation="vertical"
-                android:padding="14dp">
-
+                android:padding="12dp"
+                android:gravity="center">
                 <TextView
+                    android:id="@+id/text_overtime"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:letterSpacing="0.08"
-                    android:text="НЕДОБОР"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="12sp" />
-
-                <TextView
-                    android:id="@+id/text_loss"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="0 ₽"
-                    android:textColor="?attr/colorOnSurface"
+                    android:text="0 ч"
+                    android:textColor="?attr/colorPrimary"
                     android:textSize="18sp"
-                     />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_card_inner"
-                android:orientation="vertical"
-                android:padding="14dp">
-
+                    android:textStyle="bold" />
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:letterSpacing="0.08"
-                    android:text="РЕЗУЛЬТАТ"
+                    android:text="Переработка"
                     android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="12sp" />
+                    android:textSize="11sp" />
+            </LinearLayout>
 
+            <!-- Результат -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_card_inner"
+                android:orientation="vertical"
+                android:padding="12dp"
+                android:gravity="center">
                 <TextView
                     android:id="@+id/text_result"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
                     android:text="0 ₽"
-                    android:textColor="?attr/colorOnSurface"
+                    android:textColor="?attr/colorPrimary"
                     android:textSize="18sp"
-                     />
+                    android:textStyle="bold" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Результат"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="11sp" />
             </LinearLayout>
         </LinearLayout>
 
+        <!-- 3. ДЕТАЛИ (Топ работ и Последние дни) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:orientation="horizontal">
+            android:layout_marginTop="16dp"
+            android:orientation="vertical">
 
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_card_inner"
-                android:orientation="vertical"
-                android:padding="14dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:letterSpacing="0.08"
-                    android:text="БАНК ПЕРЕРАБОТОК"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="12sp" />
-
-                <TextView
-                    android:id="@+id/text_bank_ot"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="0 ч"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="16sp"
-                     />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_card_inner"
-                android:orientation="vertical"
-                android:padding="14dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:letterSpacing="0.08"
-                    android:text="СРЕДНИЙ ДЕНЬ"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="12sp" />
-
-                <TextView
-                    android:id="@+id/text_avg"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="—"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="16sp"
-                     />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Топ работ -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="20dp">
-
+            <!-- Топ работ -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:letterSpacing="0.08"
-                android:text="ТОП РАБОТ ПЕРИОДА"
+                android:text="ТОП РАБОТ"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="12sp" />
+                android:textSize="12sp"
+                android:letterSpacing="0.05" />
 
             <TextView
                 android:id="@+id/text_top_works"
@@ -391,58 +283,24 @@
                 android:layout_marginTop="8dp"
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="14sp" />
-        </LinearLayout>
 
-        <!-- Последние дни -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="20dp">
-
+            <!-- Последние дни -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:letterSpacing="0.08"
                 android:text="ПОСЛЕДНИЕ ДНИ"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="12sp" />
+                android:textSize="12sp"
+                android:layout_marginTop="16dp"
+                android:letterSpacing="0.05" />
 
             <LinearLayout
                 android:id="@+id/container_recent"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="8dp"
                 android:orientation="vertical" />
         </LinearLayout>
 
-        <!-- Ставки -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:layout_marginBottom="4dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="20dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:letterSpacing="0.08"
-                android:text="СТАВКИ"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/text_rates_line"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:textColor="?attr/colorOnSurface"
-                android:textSize="14sp" />
-        </LinearLayout>
     </LinearLayout>
 </ScrollView>

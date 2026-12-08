@@ -138,7 +138,7 @@ class HistoryFragment : Fragment() {
     private fun exportBackup() {
         val root = org.json.JSONObject()
         root.put("app", "URIZZ WorkGuide")
-        root.put("version", 4)
+        root.put("version", 5) // Подняли версию, так как изменили структуру
         root.put("created", SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date()))
 
         // Настройки расчётов
@@ -147,6 +147,8 @@ class HistoryFragment : Fragment() {
         settings.put("shifts_per_month", prefs.getString(AppPrefs.KEY_SHIFTS, "21"))
         settings.put("ndfl", prefs.getString(AppPrefs.KEY_NDFL, "13"))
         settings.put("shift_hours", prefs.getString(AppPrefs.KEY_SHIFT_HOURS, "8"))
+        // ДОБАВЛЕНО: сохраняем выбранный фильтр работ
+        settings.put("entry_group_filter", prefs.getInt(AppPrefs.KEY_ENTRY_GROUP_FILTER, 0))
         root.put("settings", settings)
 
         val worksArray = org.json.JSONArray()
@@ -155,7 +157,8 @@ class HistoryFragment : Fragment() {
             w.put("code", work.code)
             w.put("name", work.name)
             w.put("hours", work.hours)
-            w.put("is_favorite", work.isFavorite)
+            // ИСПРАВЛЕНО: сохраняем как 1 или 0, а не true/false
+            w.put("is_favorite", if (work.isFavorite) 1 else 0)
             w.put("sort_order", work.sortOrder)
             w.put("instruction", db.getInstruction(work.id) ?: "")
             worksArray.put(w)
@@ -251,6 +254,8 @@ class HistoryFragment : Fragment() {
                     .putString(AppPrefs.KEY_SHIFTS, s.optString("shifts_per_month", "21"))
                     .putString(AppPrefs.KEY_NDFL, s.optString("ndfl", "13"))
                     .putString(AppPrefs.KEY_SHIFT_HOURS, s.optString("shift_hours", "8"))
+                    // ДОБАВЛЕНО: восстанавливаем фильтр работ
+                    .putInt(AppPrefs.KEY_ENTRY_GROUP_FILTER, s.optInt("entry_group_filter", 0))
                     .apply()
             }
 
@@ -262,7 +267,8 @@ class HistoryFragment : Fragment() {
                         code = w.getString("code"),
                         name = w.getString("name"),
                         hours = w.getDouble("hours"),
-                        isFavorite = w.optInt("is_favorite", 0) == 1,
+                        // ИСПРАВЛЕНО: поддержка как нового формата (1/0), так и старого (true/false)
+                        isFavorite = w.optInt("is_favorite", 0) == 1 || w.optBoolean("is_favorite", false),
                         sortOrder = w.optInt("sort_order", 0),
                         instruction = w.optString("instruction", "")
                     )
@@ -306,13 +312,12 @@ class HistoryFragment : Fragment() {
             }
 
             Toast.makeText(requireContext(), "Восстановление завершено", Toast.LENGTH_LONG).show()
-            // 5. Обновить список истории; настройки на вкладке «Настройки» перечитаются при открытии
+            // 5. Обновить список истории
             load()
         } catch (e: Exception) {
             Toast.makeText(requireContext(), "Ошибка восстановления: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
-}
 
 class DayAdapter(private val onClick: (DayRecord) -> Unit) :
     RecyclerView.Adapter<DayAdapter.DayHolder>() {
@@ -351,4 +356,5 @@ class DayAdapter(private val onClick: (DayRecord) -> Unit) :
         holder.earnings.text = String.format(loc, "%,.0f ₽", day.earnings)
         holder.itemView.setOnClickListener { onClick(day) }
     }
+}
 }

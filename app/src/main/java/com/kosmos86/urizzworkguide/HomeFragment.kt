@@ -1,16 +1,13 @@
 package com.kosmos86.urizzworkguide
 
+// ИМПОРТЫ (сокращены для краткости).
 import android.app.DatePickerDialog
 import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.Spinner
-import android.widget.TextView
+import android.widget.*
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import java.text.SimpleDateFormat
@@ -19,49 +16,48 @@ import java.util.Locale
 import android.content.Intent
 import android.widget.ProgressBar
 
-
+// CLASS HomeFragment
+// Зачем: главный экран, показывающий статистику (доход, переработки, топ работ).
 class HomeFragment : Fragment() {
 
     private lateinit var db: DbHelper
 
-    private lateinit var textIncome: TextView
-    private lateinit var textRange: TextView
-    private lateinit var textLoss: TextView
-    private lateinit var textResult: TextView
-    private lateinit var textOvertime: TextView
-    private lateinit var textDaysCount: TextView
-    private lateinit var layoutCustom: LinearLayout
-    private lateinit var textFrom: TextView
-    private lateinit var textTo: TextView
-    private lateinit var textToday: TextView
-    private lateinit var textTodaySub: TextView
-    private lateinit var textCompare: TextView
-    private lateinit var textProgress: TextView
-    private lateinit var progressShifts: ProgressBar
-    private lateinit var textBankOt: TextView
-    private lateinit var textAvg: TextView
-    private lateinit var textTopWorks: TextView
-    private lateinit var containerRecent: LinearLayout
-    private lateinit var textRatesLine: TextView
+    // Ссылки на элементы интерфейса.
+    private lateinit var textIncome: TextView      // Главная сумма дохода.
+    private lateinit var textRange: TextView       // Период ("01.12.2026 - 07.12.2026").
+    private lateinit var textResult: TextView      // Итоговый результат (+/-).
+    private lateinit var textOvertime: TextView    // Переработка в часах.
+    private lateinit var textDaysCount: TextView   // Количество дней.
+    private lateinit var layoutCustom: LinearLayout // Контейнер для выбора произвольного периода.
+    private lateinit var textFrom: TextView        // Дата "С".
+    private lateinit var textTo: TextView          // Дата "По".
+    private lateinit var textToday: TextView       // Статус на сегодня.
+    private lateinit var textTodaySub: TextView    // Расшифровка статуса.
+    private lateinit var textCompare: TextView     // Сравнение с прошлым месяцем.
+    private lateinit var textProgress: TextView    // Текст прогресса смен.
+    private lateinit var progressShifts: ProgressBar // Полоска прогресса.
+    private lateinit var textTopWorks: TextView    // Топ работ.
+    private lateinit var containerRecent: LinearLayout // Лента последних дней.
 
+    // Форматтеры дат.
+    private val iso = SimpleDateFormat("yyyy-MM-dd", Locale.US) // Для базы.
+    private val ru = SimpleDateFormat("dd.MM.yyyy", Locale.forLanguageTag("ru")) // Для UI.
 
-    private val iso = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-    private val ru = SimpleDateFormat("dd.MM.yyyy", Locale.forLanguageTag("ru"))
+    // Режим периода: 0 - текущий месяц, 1 - прошлый, 2 - произвольный.
+    private var mode = 0
 
-    private var mode = 0 // 0 — текущий месяц, 1 — прошлый, 2 — произвольный
+    // Переменные для произвольного периода.
     private var customFrom = iso.format(Calendar.getInstance().time)
     private var customTo = customFrom
 
-    // Цвета из токенов colors.xml
+    // Вспомогательные функции для получения цветов из ресурсов.
     private fun cPrimary() = ContextCompat.getColor(requireContext(), R.color.text_primary)
     private fun cSecondary() = ContextCompat.getColor(requireContext(), R.color.text_secondary)
     private fun cAccent() = ContextCompat.getColor(requireContext(), R.color.accent)
     private fun cDanger() = ContextCompat.getColor(requireContext(), R.color.danger)
 
     override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
+        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View {
         return inflater.inflate(R.layout.fragment_home, container, false)
     }
@@ -70,9 +66,9 @@ class HomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         db = DbHelper(requireContext())
 
+        // Инициализация элементов.
         textIncome = view.findViewById(R.id.text_income)
         textRange = view.findViewById(R.id.text_range)
-        textLoss = view.findViewById(R.id.text_loss)
         textResult = view.findViewById(R.id.text_result)
         textOvertime = view.findViewById(R.id.text_overtime)
         textDaysCount = view.findViewById(R.id.text_days_count)
@@ -84,25 +80,22 @@ class HomeFragment : Fragment() {
         textCompare = view.findViewById(R.id.text_compare)
         textProgress = view.findViewById(R.id.text_progress)
         progressShifts = view.findViewById(R.id.progress_shifts)
-        textBankOt = view.findViewById(R.id.text_bank_ot)
-        textAvg = view.findViewById(R.id.text_avg)
         textTopWorks = view.findViewById(R.id.text_top_works)
         containerRecent = view.findViewById(R.id.container_recent)
-        textRatesLine = view.findViewById(R.id.text_rates_line)
 
-
+        // Настройка спиннера периода.
         val spinner = view.findViewById<Spinner>(R.id.spinner_period)
         val periodAdapter = ArrayAdapter(
-            requireContext(),
-            R.layout.item_spinner,
-            listOf("Текущий месяц", "Прошлый месяц", "Произвольный период")
+            requireContext(), R.layout.item_spinner,
+            listOf("Текущий месяц", "Прошлый месяц", "Период с .. по ..")
         )
         periodAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown)
         spinner.adapter = periodAdapter
 
-        spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long) {
+        spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, v: View?, pos: Int, id: Long) {
                 mode = pos
+                // Если выбран произвольный период — показываем выбор дат.
                 if (mode == 2) {
                     val cal = Calendar.getInstance()
                     customTo = iso.format(cal.time)
@@ -113,7 +106,7 @@ class HomeFragment : Fragment() {
                 layoutCustom.visibility = if (mode == 2) View.VISIBLE else View.GONE
                 render()
             }
-            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
 
         textFrom.setOnClickListener { pickDate(true) }
@@ -123,9 +116,11 @@ class HomeFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        render()
+        render() // Обновляем экран каждый раз, когда возвращаемся на него.
     }
 
+    // FUN pickDate
+    // Зачем: показать выбор даты для "С" или "По".
     private fun pickDate(isFrom: Boolean) {
         val current = iso.parse(if (isFrom) customFrom else customTo)
         val cal = Calendar.getInstance()
@@ -138,25 +133,26 @@ class HomeFragment : Fragment() {
         }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
     }
 
+    // FUN updateCustomLabels
+    // Зачем: обновить текст на кнопках "С" и "По".
     private fun updateCustomLabels() {
         textFrom.text = ru.format(iso.parse(customFrom)!!)
         textTo.text = ru.format(iso.parse(customTo)!!)
     }
 
+    // FUN rangeFor
+    // Зачем: вернуть начальную и конечную дату для выбранного режима.
     private fun rangeFor(mode: Int): Pair<String, String> {
         val cal = Calendar.getInstance()
         return when (mode) {
-            1 -> {
+            1 -> { // Прошлый месяц.
                 cal.add(Calendar.MONTH, -1)
                 val lastDay = cal.clone() as Calendar
                 lastDay.set(Calendar.DAY_OF_MONTH, lastDay.getActualMaximum(Calendar.DAY_OF_MONTH))
-                Pair(
-                    iso.format(cal.time).substring(0, 8) + "01",
-                    iso.format(lastDay.time)
-                )
+                Pair(iso.format(cal.time).substring(0, 8) + "01", iso.format(lastDay.time))
             }
-            2 -> Pair(customFrom, customTo)
-            else -> {
+            2 -> Pair(customFrom, customTo) // Произвольный.
+            else -> { // Текущий месяц.
                 val from = iso.format(cal.time).substring(0, 8) + "01"
                 val to = iso.format(cal.time)
                 Pair(from, to)
@@ -164,51 +160,41 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private fun settingsPrefs() =
-        requireActivity().getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE)
+    private fun settingsPrefs() = requireActivity().getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE)
 
+    private fun pay(): PayCalc.Params = PayCalc.fromPrefs(settingsPrefs())
 
-    private fun pay(): PayCalc.Params =
-        PayCalc.fromPrefs(settingsPrefs())
-
-
+    // FUN render
+    // Зачем: главная функция отрисовки статистики.
     private fun render() {
         val loc = Locale.forLanguageTag("ru")
         val (from, to) = rangeFor(mode)
 
-        // ИСПОЛЬЗУЕМ НОВЫЙ БЫСТРЫЙ МЕТОД ИЗ БАЗЫ (вместо getAllDays().filter)
-        val days = db.getDaysBetween(from, to)
+        val p = pay()
+        val days = db.getDaysBetween(from, to) // Загружаем дни из базы.
         textRange.text = "${ru.format(iso.parse(from)!!)} — ${ru.format(iso.parse(to)!!)}"
 
-        val p = pay() // Получаем параметры ДО проверки на пустоту
-
+        // Если дней нет — показываем нули.
         if (days.isEmpty()) {
             textIncome.text = "0 ₽"
-            textLoss.text = "0 ₽"
-            textLoss.setTextColor(cSecondary())
             textResult.text = "+0 ₽"
             textResult.setTextColor(cSecondary())
             textOvertime.text = "0 ч"
             textDaysCount.text = "0"
-
-            // ВАЖНО: вызываем renderExtras с пустым списком, чтобы блоки "Сегодня" и "Топ" отрисовались корректно!
             renderExtras(emptyList(), p)
             return
         }
 
+        // Считаем статистику.
         val income = days.sumOf { it.earnings }
         val overtime = days.sumOf { (it.totalHours - p.shiftHours).coerceAtLeast(0.0) }
         val deficit = days.sumOf { (p.shiftHours - it.totalHours).coerceAtLeast(0.0) }
         val loss = deficit * PayCalc.normHour(p)
         val result = income - days.size * p.shiftHours * PayCalc.normHour(p)
 
+        // Обновляем UI.
         textIncome.text = String.format(loc, "%,.0f ₽", income)
-        textLoss.text = String.format(loc, "%,.0f ₽", loss)
-        textLoss.setTextColor(if (loss > 0) cDanger() else cSecondary())
-        textResult.text = String.format(
-            loc, "%s%,.0f ₽",
-            if (result >= 0) "+" else "−", kotlin.math.abs(result)
-        )
+        textResult.text = String.format(loc, "%s%,.0f ₽", if (result >= 0) "+" else "−", kotlin.math.abs(result))
         textResult.setTextColor(
             when {
                 result > 0 -> cAccent()
@@ -218,15 +204,16 @@ class HomeFragment : Fragment() {
         )
         textOvertime.text = String.format(loc, "%.2f ч", overtime)
         textDaysCount.text = days.size.toString()
-
-        renderExtras(days, p)
+        renderExtras(days, p) // Отрисовываем остальные блоки.
     }
-    // Живые блоки главной: сегодня, прогресс смен, сравнение, топ работ, лента
+
+    // FUN renderExtras
+    // Зачем: отрисовать дополнительные блоки (Сегодня, Прогресс, Топ работ, Лента).
     private fun renderExtras(days: List<DayRecord>, p: PayCalc.Params) {
         val loc = Locale.forLanguageTag("ru")
         val today = iso.format(Calendar.getInstance().time)
 
-        // Блок «Сегодня»
+        // Блок "Сегодня".
         val todayDay = db.getDay(today)
         textToday.text = when {
             todayDay != null -> "Сегодня день внесён"
@@ -236,26 +223,19 @@ class HomeFragment : Fragment() {
         }
 
         textTodaySub.text = when {
-            todayDay != null -> String.format(
-                loc, "Часы: %.2f · Начислено: %,.0f ₽",
-                todayDay.totalHours, todayDay.earnings
-            )
+            todayDay != null -> String.format(loc, "Часы: %.2f · Начислено: %,.0f ₽", todayDay.totalHours, todayDay.earnings)
             db.isWorkDay(today) -> "Смена: ${formatHours(p.shiftHours)} ч — день ещё не внесён"
             else -> "Можно отдохнуть — или внести день заранее"
         }
 
-        // Прогресс смен (только для текущего месяца)
+        // Прогресс смен (только для текущего месяца).
         if (mode == 0) {
             val cal = Calendar.getInstance()
-            val planned = db.workDaysInMonth(
-                cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1
-            )
+            val planned = db.workDaysInMonth(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1)
             if (planned > 0) {
                 progressShifts.max = planned
                 progressShifts.progress = days.size
-                textProgress.text = String.format(
-                    loc, "Смен отработано: %d из %d", days.size, planned
-                )
+                textProgress.text = String.format(loc, "Смен отработано: %d из %d", days.size, planned)
                 progressShifts.visibility = View.VISIBLE
                 textProgress.visibility = View.VISIBLE
             } else {
@@ -267,27 +247,18 @@ class HomeFragment : Fragment() {
             textProgress.visibility = View.GONE
         }
 
-        // Сравнение с прошлым месяцем (только для текущего месяца)
+        // Сравнение с прошлым месяцем.
         if (mode == 0) {
             val prev = Calendar.getInstance().apply { add(Calendar.MONTH, -1) }
-            val prefix = String.format(
-                Locale.US, "%04d-%02d",
-                prev.get(Calendar.YEAR), prev.get(Calendar.MONTH) + 1
-            )
+            val prefix = String.format(Locale.US, "%04d-%02d", prev.get(Calendar.YEAR), prev.get(Calendar.MONTH) + 1)
             val prevDays = db.getAllDays().filter { it.date.startsWith(prefix) }
             if (prevDays.isNotEmpty()) {
                 val cur = days.sumOf { it.earnings }
                 val old = prevDays.sumOf { it.earnings }
                 val diff = cur - old
                 val pct = if (old > 0) diff / old * 100 else 0.0
-                textCompare.text = String.format(
-                    loc, "%s%,.0f ₽ · %s%.0f%% к прошлому месяцу",
-                    if (diff >= 0) "+" else "−", kotlin.math.abs(diff),
-                    if (pct >= 0) "+" else "−", kotlin.math.abs(pct)
-                )
-                textCompare.setTextColor(
-                    if (diff >= 0) cAccent() else cDanger()
-                )
+                textCompare.text = String.format(loc, "%s%,.0f ₽ · %s%.0f%% к прошлому месяцу", if (diff >= 0) "+" else "−", kotlin.math.abs(diff), if (pct >= 0) "+" else "−", kotlin.math.abs(pct))
+                textCompare.setTextColor(if (diff >= 0) cAccent() else cDanger())
                 textCompare.visibility = View.VISIBLE
             } else {
                 textCompare.visibility = View.GONE
@@ -296,22 +267,7 @@ class HomeFragment : Fragment() {
             textCompare.visibility = View.GONE
         }
 
-        // Банк переработок и средний день
-        val overtime = days.sumOf {
-            (it.totalHours - p.shiftHours).coerceAtLeast(0.0)
-        }
-        textBankOt.text = String.format(
-            loc, "%.1f ч = %,.0f ₽", overtime, overtime * PayCalc.overHour(p)
-        )
-        if (days.isNotEmpty()) {
-            val avgH = days.sumOf { it.totalHours } / days.size
-            val avgM = days.sumOf { it.earnings } / days.size
-            textAvg.text = String.format(loc, "%.1f ч · %,.0f ₽", avgH, avgM)
-        } else {
-            textAvg.text = "—"
-        }
-
-        // Топ работ периода: 5 самых частых по количеству
+        // Топ работ (считаем суммы по всем дням).
         val totals = mutableMapOf<Long, Double>()
         days.forEach { d ->
             db.getDayWorks(d.id).forEach { line ->
@@ -322,22 +278,15 @@ class HomeFragment : Fragment() {
         textTopWorks.text = if (top.isEmpty()) "В периоде ещё нет работ"
         else top.joinToString("\n") { (id, qty) ->
             val w = db.getWorkById(id)
-            String.format(
-                loc, "%s  %s   ×%s",
-                w?.code ?: "?",
-                w?.name ?: "",
-                formatQty(qty)
-            )
+            String.format(loc, "%s  %s   ×%s", w?.code ?: "?", w?.name ?: "", formatQty(qty))
         }
 
-        // Лента последних 3 дней с переходом в детали
+        // Лента последних 3 дней.
         containerRecent.removeAllViews()
-        db.getAllDays().take(3).forEach { day ->
+        val recentDays = db.getAllDays().take(3)
+        recentDays.forEach { day ->
             val row = TextView(requireContext()).apply {
-                text = String.format(
-                    loc, "%s   %.2f ч   %,.0f ₽",
-                    day.date, day.totalHours, day.earnings
-                )
+                text = String.format(loc, "%s   %.2f ч   %,.0f ₽", day.date, day.totalHours, day.earnings)
                 textSize = 15f
                 setTextColor(cPrimary())
                 setPadding(0, 14, 0, 14)
@@ -349,7 +298,7 @@ class HomeFragment : Fragment() {
             }
             containerRecent.addView(row)
         }
-        if (db.getAllDays().isEmpty()) {
+        if (recentDays.isEmpty()) {
             containerRecent.addView(TextView(requireContext()).apply {
                 text = "Дней пока нет"
                 textSize = 14f
@@ -357,14 +306,9 @@ class HomeFragment : Fragment() {
                 setPadding(0, 14, 0, 14)
             })
         }
-
-        // Ставки одной строкой
-        textRatesLine.text = String.format(
-            loc, "Норма: %,.2f ₽/ч · переработка: %,.2f ₽/ч",
-            PayCalc.normHour(p), PayCalc.overHour(p)
-        )
     }
 
+    // Вспомогательные функции форматирования.
     private fun formatHours(value: Double): String {
         val loc = Locale.forLanguageTag("ru")
         return if (value % 1.0 == 0.0) value.toInt().toString()
@@ -376,6 +320,4 @@ class HomeFragment : Fragment() {
         return if (value % 1.0 == 0.0) value.toInt().toString()
         else String.format(loc, "%.1f", value)
     }
-
-
 }

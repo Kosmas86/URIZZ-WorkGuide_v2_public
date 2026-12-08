@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Цвет фона берем из текущей темы (он будет меняться от палитры) -->
+    <solid android:color="?attr/colorSurface" />
+    <!-- Закругляем углы на 16dp -->
+    <corners android:radius="16dp" />
+    <!-- Добавляем небольшие отступы, чтобы текст не прилипал к краям -->
+    <padding
+        android:bottom="8dp"
+        android:left="0dp"
+        android:right="0dp"
+        android:top="8dp" />
+</shape>
