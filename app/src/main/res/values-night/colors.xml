@@ -60,4 +60,28 @@
     <color name="warm_surface_variant">#44403C</color>
     <color name="sage_surface_variant">#273627</color>
     <color name="mono_surface_variant">#2C2C2C</color>
+
+    <!-- Палитра Coffee (Night) -->
+    <color name="coffee_primary">#D7A86E</color>
+    <color name="coffee_on_primary">#1E1B18</color>
+    <color name="coffee_surface">#2D2824</color>
+    <color name="coffee_on_surface">#F5EFE6</color>
+    <color name="coffee_surface_variant">#3D3631</color>
+    <color name="coffee_bg">#1E1B18</color>
+
+    <!-- Палитра Terracotta (Night) -->
+    <color name="terra_primary">#E08866</color>
+    <color name="terra_on_primary">#1C1513</color>
+    <color name="terra_surface">#2A201D</color>
+    <color name="terra_on_surface">#FDF8F5</color>
+    <color name="terra_surface_variant">#3B2E29</color>
+    <color name="terra_bg">#1C1513</color>
+
+    <!-- Палитра Sandstone (Night) -->
+    <color name="sand_primary">#D4B97B</color>
+    <color name="sand_on_primary">#18160F</color>
+    <color name="sand_surface">#27241B</color>
+    <color name="sand_on_surface">#FAF8F2</color>
+    <color name="sand_surface_variant">#363226</color>
+    <color name="sand_bg">#18160F</color>
 </resources>

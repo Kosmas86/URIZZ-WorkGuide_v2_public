@@ -216,7 +216,7 @@ class HomeFragment : Fragment() {
         // Блок "Сегодня".
         val todayDay = db.getDay(today)
         textToday.text = when {
-            todayDay != null -> "Сегодня день внесён"
+            todayDay != null -> "Сегодня"
             db.getDayKind(today) == 1 -> "Сегодня больничный — ЗП не минусуется"
             db.isWorkDay(today) -> "Сегодня рабочий день"
             else -> "Сегодня смены нет"

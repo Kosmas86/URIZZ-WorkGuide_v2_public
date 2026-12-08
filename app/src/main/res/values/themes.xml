@@ -49,4 +49,30 @@
     <style name="NavPill">
         <item name="android:background">@drawable/bg_card_inner</item>
     </style>
+    <style name="Theme.URIZZ.Coffee" parent="Theme.URIZZWorkGuide">
+        <item name="colorPrimary">@color/coffee_primary</item>
+        <item name="colorOnPrimary">@color/coffee_on_primary</item>
+        <item name="colorSurface">@color/coffee_surface</item>
+        <item name="colorOnSurface">@color/coffee_on_surface</item>
+        <item name="colorSurfaceVariant">@color/coffee_surface_variant</item>
+        <item name="android:colorBackground">@color/coffee_bg</item>
+    </style>
+
+    <style name="Theme.URIZZ.Terracotta" parent="Theme.URIZZWorkGuide">
+        <item name="colorPrimary">@color/terra_primary</item>
+        <item name="colorOnPrimary">@color/terra_on_primary</item>
+        <item name="colorSurface">@color/terra_surface</item>
+        <item name="colorOnSurface">@color/terra_on_surface</item>
+        <item name="colorSurfaceVariant">@color/terra_surface_variant</item>
+        <item name="android:colorBackground">@color/terra_bg</item>
+    </style>
+
+    <style name="Theme.URIZZ.Sandstone" parent="Theme.URIZZWorkGuide">
+        <item name="colorPrimary">@color/sand_primary</item>
+        <item name="colorOnPrimary">@color/sand_on_primary</item>
+        <item name="colorSurface">@color/sand_surface</item>
+        <item name="colorOnSurface">@color/sand_on_surface</item>
+        <item name="colorSurfaceVariant">@color/sand_surface_variant</item>
+        <item name="android:colorBackground">@color/sand_bg</item>
+    </style>
 </resources>

@@ -24,6 +24,9 @@ object ThemeApplier {
             "warm" -> R.style.Theme_URIZZ_Warm
             "sage" -> R.style.Theme_URIZZ_Sage
             "mono" -> R.style.Theme_URIZZ_Mono
+            "coffee" -> R.style.Theme_URIZZ_Coffee
+            "terracotta" -> R.style.Theme_URIZZ_Terracotta
+            "sandstone" -> R.style.Theme_URIZZ_Sandstone
             else -> R.style.Theme_URIZZ_Indigo
         }
         // Применяем тему к активити

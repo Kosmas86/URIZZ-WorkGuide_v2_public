@@ -118,8 +118,19 @@ class CalcFragment : Fragment() {
 
     private fun setupPaletteSpinner(view: View) {
         val spinnerPalette = view.findViewById<Spinner>(R.id.spinner_palette)
-        val palettes = listOf("indigo", "ocean", "warm", "sage", "mono")
-        val labels = listOf("Индиго (Синий)", "Океан (Бирюзовый)", "Теплая (Янтарная)", "Шалфей (Зеленый)", "Монохром (Строгий)")
+        val palettes = listOf("indigo", "ocean", "warm", "sage",
+            "mono", "coffee", "terracotta", "sandstone"
+        )
+        val labels = listOf(
+            "Индиго (Синий)",
+            "Океан (Бирюзовый)",
+            "Теплая (Янтарная)",
+            "Шалфей (Зеленый)",
+            "Монохром (Строгий)",
+            "Кофе с молоком (Уютный)", // <-- НОВОЕ
+            "Терракота (Осенний)",      // <-- НОВОЕ
+            "Песчаник (Золотистый)"     // <-- НОВОЕ
+        )
         spinnerPalette.adapter = ArrayAdapter(requireContext(), R.layout.item_spinner, labels).apply { setDropDownViewResource(R.layout.item_spinner_dropdown) }
         spinnerPalette.setSelection(palettes.indexOf(prefs.getString(AppPrefs.KEY_PALETTE, "indigo")).coerceAtLeast(0))
         spinnerPalette.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
@@ -221,14 +232,24 @@ class CalcFragment : Fragment() {
     private fun updateRateCard() {
         val loc = Locale.forLanguageTag("ru")
         val p = params()
+        val monthGross = PayCalc.monthGross(p) // Начислено за месяц (грязными)
+
         val info = StringBuilder()
         info.append("РАСЧЁТ\n")
-        p.operands.filter { it.enabled }.forEach { op -> info.append(String.format(loc, "%s: %.0f%% от %s\n", op.name, op.percent, PayCalc.baseName(op.base))) }
+        p.operands.filter { it.enabled }.forEach { op ->
+            info.append(String.format(loc, "%s: %.0f%% от %s\n", op.name, op.percent, PayCalc.baseName(op.base)))
+        }
         info.append(String.format(loc, "Оклад за смену: %,.2f ₽\n", PayCalc.dayOklad(p)))
         info.append(String.format(loc, "Час оклада: %,.2f ₽/ч\n", PayCalc.okladHour(p)))
         info.append(String.format(loc, "Час нормы: %,.2f ₽/ч\n", PayCalc.normHour(p)))
         info.append(String.format(loc, "Час переработки: %,.2f ₽/ч\n", PayCalc.overHour(p)))
-        info.append(String.format(loc, "Месяц без отклонений: %,.0f ₽ начислено", PayCalc.monthGross(p)))
+
+        // 1. Начислено за месяц
+        info.append(String.format(loc, "Месяц без отклонений: %,.0f ₽ начислено\n", monthGross))
+
+        // 2. ДОБАВЛЕНА ПРОПУЩЕННАЯ СТРОКА: На руки (после НДФЛ)
+        info.append(String.format(loc, "На руки (−%.0f%%): %,.0f ₽\n", p.ndfl * 100, PayCalc.net(p, monthGross)))
+
         textRateInfo.text = info.toString()
     }
 
