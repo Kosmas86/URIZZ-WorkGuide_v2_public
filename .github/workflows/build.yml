@@ -32,8 +32,16 @@ jobs:
         run: |
           APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
           DISK_PATH="disk:/URIZZ/app/URIZZ_ProfUchet.apk"
-          HREF=$(curl -s -G "https://cloud-api.yandex.net/v1/disk/resources/upload" \
+          RESPONSE=$(curl -s -G "https://cloud-api.yandex.net/v1/disk/resources/upload" \
             --header "Authorization: OAuth $YADISK_TOKEN" \
             --data-urlencode "path=$DISK_PATH" \
-            --data-urlencode "overwrite=true" | grep -o '"href":"[^"]*' | cut -d'"' -f4)
+            --data-urlencode "overwrite=true")
+          echo "Ответ API: $RESPONSE"
+          HREF=$(echo "$RESPONSE" | jq -r '.href // empty')
+          if [ -z "$HREF" ]; then
+            echo "Ссылка не получена — проверьте токен и путь"
+            exit 1
+          fi
           curl -s -X PUT "$HREF" --upload-file "$APK_PATH"
+          echo "APK загружен на Диск: $DISK_PATH"
+
