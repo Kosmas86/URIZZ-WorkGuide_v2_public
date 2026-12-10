@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:attr/colorBackground"
+    android:background="@color/card_bg"
     android:orientation="vertical"
     android:padding="16dp">
 
@@ -18,7 +19,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:background="@drawable/bg_card"
+        android:background="@drawable/bg_button"
         android:orientation="vertical"
         android:padding="16dp">
 
@@ -37,51 +38,75 @@
         android:layout_marginTop="8dp"
         android:layout_weight="1" />
 
-    <LinearLayout
+    <!-- Родительский контейнер (обратите внимание на layout_height="wrap_content") -->
+    <!-- Заменяем LinearLayout на ConstraintLayout для идеального выравнивания -->
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:orientation="horizontal">
+        android:layout_marginTop="8dp">
 
-        <Button
+        <!-- Левая кнопка: высота 0dp (заполнить по констрейнтам) -->
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/button_edit_day"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="0dp"
             android:layout_marginEnd="4dp"
-            android:layout_weight="1"
             android:background="@drawable/bg_button_ghost"
+            android:gravity="center"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             android:paddingStart="4dp"
             android:paddingEnd="4dp"
             android:text="Изменить"
             android:textColor="?attr/colorOnSurface"
-            android:textSize="12sp" />
+            android:textSize="16sp"
+            app:cornerRadius="14dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@+id/button_copy_report"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
-        <Button
+        <!-- Средняя кнопка: высота wrap_content (диктует высоту всем) -->
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/button_copy_report"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
             android:layout_marginEnd="4dp"
-            android:layout_weight="1"
             android:background="@drawable/bg_button"
+            android:gravity="center"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             android:paddingStart="4dp"
             android:paddingEnd="4dp"
             android:text="Копировать отчёт"
-            android:textColor="?attr/colorOnPrimary"
-            android:textSize="12sp"
-             />
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="16sp"
+            app:cornerRadius="14dp"
+            app:layout_constraintEnd_toStartOf="@+id/button_delete_day"
+            app:layout_constraintStart_toEndOf="@+id/button_edit_day"
+            app:layout_constraintTop_toTopOf="parent" />
 
-        <Button
+        <!-- Правая кнопка: высота 0dp (заполнить по констрейнтам) -->
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/button_delete_day"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="0dp"
             android:layout_marginStart="4dp"
-            android:layout_weight="1"
             android:background="@drawable/bg_button_danger"
+            android:gravity="center"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             android:paddingStart="4dp"
             android:paddingEnd="4dp"
             android:text="Удалить"
             android:textColor="@color/danger"
-            android:textSize="12sp" />
-    </LinearLayout>
+            android:textSize="16sp"
+            app:cornerRadius="14dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toEndOf="@+id/button_copy_report"
+            app:layout_constraintTop_toTopOf="parent" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
 </LinearLayout>

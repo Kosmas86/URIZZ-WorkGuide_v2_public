@@ -8,6 +8,8 @@
     android:paddingEnd="14dp"
     android:paddingTop="10dp"
     android:paddingBottom="10dp"
-    android:text="＋ Добавить работу"
+    android:text="＋ Типовую операцию"
     android:textColor="?attr/colorOnSurfaceVariant"
-    android:textSize="15sp" />
+    android:textSize="18sp"
+    android:textStyle="bold"
+    />

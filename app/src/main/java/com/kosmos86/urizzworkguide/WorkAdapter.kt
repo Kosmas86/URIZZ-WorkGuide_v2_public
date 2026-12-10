@@ -98,8 +98,8 @@ class WorkAdapter(private val listener: Listener) :
             }
             info.setOnClickListener { listener.onInfoClicked(row.work.id) }
             star.setOnClickListener { listener.onFavoriteClicked(row.work.id) }
-            comment.visibility = if (row.qty > 0) View.VISIBLE else View.GONE
-            comment.alpha = if (row.comment.isBlank()) 0.4f else 1.0f
+//            comment.visibility = if (row.qty > 0) View.VISIBLE else View.GONE
+//            comment.alpha = if (row.comment.isBlank()) 0.4f else 1.0f
             comment.setOnClickListener { listener.onCommentClicked(row.work.id) }
         }
     }

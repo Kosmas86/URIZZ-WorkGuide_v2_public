@@ -9,61 +9,58 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
+        android:background="@drawable/bg_card"
         android:padding="16dp">
 
-        <!-- 1. Тема -->
+        <!-- 1. ТЕМА И ПАЛИТРА -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_card"
+            android:background="@drawable/bg_card_inner"
             android:orientation="vertical"
             android:padding="16dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:letterSpacing="0.1"
                 android:text="ТЕМА"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="12sp"
-                 />
+                android:textSize="16sp" />
 
             <Spinner
                 android:id="@+id/spinner_theme"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="38dp"
                 android:layout_marginTop="8dp"
-                android:background="@drawable/bg_input"
-                android:padding="12dp"
+                android:background="@drawable/bg_card"
+                android:padding="8dp"
                 android:popupBackground="@drawable/bg_spinner_popup" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:letterSpacing="0.1"
                 android:text="ЦВЕТОВАЯ ПАЛИТРА"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:textSize="16sp" />
 
             <Spinner
                 android:id="@+id/spinner_palette"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="38dp"
                 android:layout_marginTop="8dp"
-                android:background="@drawable/bg_input"
-                android:padding="12dp"
+                android:background="@drawable/bg_card"
+                android:padding="8dp"
                 android:popupBackground="@drawable/bg_spinner_popup" />
         </LinearLayout>
 
-        <!-- 2. Навигация по месяцам -->
-        <!-- Навигация по месяцам -->
+        <!-- 2. НАВИГАЦИЯ ПО МЕСЯЦАМ -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:gravity="center_vertical"
+            android:background="@drawable/bg_card"
             android:orientation="horizontal">
 
             <ImageButton
@@ -74,10 +71,6 @@
                 android:contentDescription="Предыдущий месяц"
                 android:src="@drawable/ic_chevron_left" />
 
-            <!--
-            layout_width="0dp" и layout_weight="1" заставляют текст занимать всё
-            свободное пространство между кнопками. maxLines="1" запрещает перенос строк.
-            -->
             <TextView
                 android:id="@+id/text_month"
                 android:layout_width="0dp"
@@ -97,10 +90,9 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Следующий месяц"
                 android:src="@drawable/ic_chevron_right" />
-
         </LinearLayout>
 
-        <!-- 3. Сетка календаря -->
+        <!-- 3. СЕТКА КАЛЕНДАРЯ -->
         <android.widget.GridLayout
             android:id="@+id/calendar_grid"
             android:layout_width="match_parent"
@@ -108,7 +100,7 @@
             android:layout_marginTop="8dp"
             android:columnCount="7" />
 
-        <!-- 4. Легенда календаря -->
+        <!-- 4. ЛЕГЕНДА -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -158,7 +150,7 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
-        <!-- 5. Подсказка -->
+        <!-- 5. ПОДСКАЗКА -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -167,8 +159,7 @@
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="13sp" />
 
-        <!-- 6. Кнопки заполнения (месяц и год) -->
-        <!-- 6. Кнопки заполнения (месяц и год) -->
+        <!-- 6. КНОПКИ ЗАПОЛНЕНИЯ -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -189,8 +180,7 @@
                 android:paddingEnd="0dp"
                 android:text="Заполнить месяц"
                 android:textColor="?attr/colorOnSurface"
-                android:textSize="13sp"
-                 />
+                android:textSize="13sp" />
 
             <Button
                 android:id="@+id/button_autofill_year"
@@ -199,17 +189,17 @@
                 android:layout_marginStart="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_button_ghost"
-                android:text="Заполнить год"
-                android:textColor="?attr/colorOnSurface"
-                android:textSize="13sp"
+                android:insetLeft="0dp"
+                android:insetRight="0dp"
                 android:maxLines="1"
                 android:paddingStart="0dp"
                 android:paddingEnd="0dp"
-                android:insetLeft="0dp"
-                android:insetRight="0dp" />
+                android:text="Заполнить год"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="13sp" />
         </LinearLayout>
 
-        <!-- 7. Сводка под календарем -->
+        <!-- 7. СВОДКА ПОД КАЛЕНДАРЕМ -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -240,151 +230,144 @@
                 android:layout_marginTop="6dp"
                 android:textColor="?attr/colorPrimary"
                 android:textSize="15sp"
-                 />
+                android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- 8. НАСТРОЙКИ (бывший fragment_settings.xml) -->
+        <!-- 8. НАСТРОЙКИ (Оклад, часы, НДФЛ) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:orientation="vertical">
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
 
-            <!-- Оклад и смена -->
-            <LinearLayout
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Оклад за смену, ₽"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="13sp" />
+
+            <EditText
+                android:id="@+id/edit_salary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_card"
-                android:orientation="vertical"
-                android:padding="16dp">
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_input"
+                android:inputType="numberDecimal"
+                android:padding="12dp"
+                android:textColor="?attr/colorOnSurface"
+                android:textColorHint="?attr/colorOnSurfaceVariant" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Оклад за смену, ₽"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="13sp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Нормальная продолжительность смены, ч"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="13sp" />
 
-                <EditText
-                    android:id="@+id/edit_salary"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:background="@drawable/bg_input"
-                    android:inputType="numberDecimal"
-                    android:padding="12dp"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textColorHint="?attr/colorOnSurfaceVariant" />
+            <EditText
+                android:id="@+id/edit_shift_hours"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_input"
+                android:inputType="numberDecimal"
+                android:padding="12dp"
+                android:textColor="?attr/colorOnSurface"
+                android:textColorHint="?attr/colorOnSurfaceVariant" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="Нормальная продолжительность смены, ч"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="13sp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Налог НДФЛ, %"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="13sp" />
 
-                <EditText
-                    android:id="@+id/edit_shift_hours"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:background="@drawable/bg_input"
-                    android:inputType="numberDecimal"
-                    android:padding="12dp"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textColorHint="?attr/colorOnSurfaceVariant" />
+            <EditText
+                android:id="@+id/edit_ndfl"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_input"
+                android:inputType="numberDecimal"
+                android:padding="12dp"
+                android:textColor="?attr/colorOnSurface"
+                android:textColorHint="?attr/colorOnSurfaceVariant" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="Налог НДФЛ, %"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="13sp" />
+            <Button
+                android:id="@+id/button_save"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_button"
+                android:text="Сохранить настройки"
+                android:textColor="?attr/colorOnSurface" />
+        </LinearLayout>
 
-                <EditText
-                    android:id="@+id/edit_ndfl"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:background="@drawable/bg_input"
-                    android:inputType="numberDecimal"
-                    android:padding="12dp"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textColorHint="?attr/colorOnSurfaceVariant" />
+        <!-- 9. ФОРМУЛА ЗАРАБОТКА -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
 
-                <Button
-                    android:id="@+id/button_save"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_button"
-                    android:text="Сохранить настройки"
-                    android:textColor="?attr/colorOnSurface"
-                     />
-            </LinearLayout>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Формула заработка"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="18sp"
+                android:textStyle="bold" />
 
-            <!-- Формула заработка -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Нажмите на строку, чтобы изменить операнд. Добавляйте свои надбавки и доплаты."
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="13sp" />
+
             <LinearLayout
+                android:id="@+id/list_operands"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:background="@drawable/bg_card"
-                android:orientation="vertical"
-                android:padding="16dp">
+                android:orientation="vertical" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Формула заработка"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="18sp"
-                     />
+            <Button
+                android:id="@+id/button_add_operand"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_button_ghost"
+                android:text="＋ Добавить операнд"
+                android:textColor="?attr/colorOnSurface" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="Нажмите на строку, чтобы изменить операнд. Добавляйте свои надбавки и доплаты."
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="13sp" />
+            <Button
+                android:id="@+id/button_reset_formula"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_button_ghost"
+                android:text="Вернуть стандартную формулу"
+                android:textColor="?attr/colorOnSurface" />
 
-                <LinearLayout
-                    android:id="@+id/list_operands"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="vertical" />
-
-                <Button
-                    android:id="@+id/button_add_operand"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_button_ghost"
-                    android:text="＋ Добавить операнд"
-                    android:textColor="?attr/colorOnSurface" />
-
-                <Button
-                    android:id="@+id/button_reset_formula"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:background="@drawable/bg_button_ghost"
-                    android:text="Вернуть стандартную формулу"
-                    android:textColor="?attr/colorOnSurface" />
-
-                <TextView
-                    android:id="@+id/text_rate_info"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_card_inner"
-                    android:padding="12dp"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="14sp" />
-            </LinearLayout>
+            <TextView
+                android:id="@+id/text_rate_info"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_card_inner"
+                android:padding="12dp"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="14sp" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>
