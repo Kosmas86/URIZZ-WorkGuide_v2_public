@@ -87,7 +87,7 @@ class HistoryFragment : Fragment() {
 
         val loc = Locale.forLanguageTag("ru")
         val sb = StringBuilder()
-        sb.append("\uFEFF")
+        sb.append("\uFEFF") // BOM для Excel
         sb.append("Отчёт URIZZ-WorkGuide\r\n\r\n")
         sb.append("Дата;Часы;Переработка ч;Заработок;Примечание\r\n")
         days.forEach { day ->
@@ -216,8 +216,13 @@ class HistoryFragment : Fragment() {
 
     private fun importBackup(uri: Uri) {
         try {
-            val text = requireContext().contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() }
-            val root = org.json.JSONObject(text)
+            val text = requireContext().contentResolver
+                .openInputStream(uri)!!.bufferedReader().use { it.readText() }
+
+            // Удаляем BOM, если он есть
+            val cleanText = text.removePrefix("\uFEFF")
+            val root = org.json.JSONObject(cleanText)
+
             if (root.optString("app") != "URIZZ WorkGuide") {
                 Toast.makeText(requireContext(), "Это не файл бэкапа URIZZ", Toast.LENGTH_LONG).show()
                 return
@@ -235,66 +240,83 @@ class HistoryFragment : Fragment() {
 
     private fun applyRestore(root: org.json.JSONObject) {
         try {
-            root.optJSONObject("settings")?.let { s ->
-                prefs.edit()
-                    .putString(AppPrefs.KEY_SALARY, s.optString("salary", "28060"))
-                    .putString(AppPrefs.KEY_SHIFTS, s.optString("shifts_per_month", "21"))
-                    .putString(AppPrefs.KEY_NDFL, s.optString("ndfl", "13"))
-                    .putString(AppPrefs.KEY_SHIFT_HOURS, s.optString("shift_hours", "8"))
-                    .putInt(AppPrefs.KEY_ENTRY_GROUP_FILTER, s.optInt("entry_group_filter", 0))
-                    .apply()
-            }
+            // Включаем транзакцию для ускорения и атомарности (всё или ничего)
+            val writableDb = db.writableDatabase
+            writableDb.beginTransaction()
 
-            root.optJSONArray("works")?.let { arr ->
-                for (i in 0 until arr.length()) {
-                    val w = arr.getJSONObject(i)
-                    db.upsertWorkByCode(
-                        code = w.getString("code"),
-                        name = w.getString("name"),
-                        hours = w.getDouble("hours"),
-                        isFavorite = w.optInt("is_favorite", 0) == 1 || w.optBoolean("is_favorite", false),
-                        sortOrder = w.optInt("sort_order", 0),
-                        instruction = w.optString("instruction", "")
-                    )
+            try {
+                // 1. Настройки
+                root.optJSONObject("settings")?.let { s ->
+                    prefs.edit()
+                        .putString(AppPrefs.KEY_SALARY, s.optString("salary", "28060"))
+                        .putString(AppPrefs.KEY_SHIFTS, s.optString("shifts_per_month", "21"))
+                        .putString(AppPrefs.KEY_NDFL, s.optString("ndfl", "13"))
+                        .putString(AppPrefs.KEY_SHIFT_HOURS, s.optString("shift_hours", "8"))
+                        .putInt(AppPrefs.KEY_ENTRY_GROUP_FILTER, s.optInt("entry_group_filter", 0))
+                        .apply()
                 }
-            }
 
-            root.optJSONArray("days")?.let { arr ->
-                for (i in 0 until arr.length()) {
-                    val d = arr.getJSONObject(i)
-                    val quantities = mutableMapOf<Long, Double>()
-                    val comments = mutableMapOf<Long, String>()
-                    d.optJSONArray("works")?.let { lines ->
-                        for (j in 0 until lines.length()) {
-                            val l = lines.getJSONObject(j)
-                            val workId = db.workIdByCode(l.getString("code")) ?: continue
-                            quantities[workId] = l.getDouble("qty")
-                            val c = l.optString("comment", "")
-                            if (c.isNotBlank()) comments[workId] = c
-                        }
+                // 2. Работы
+                root.optJSONArray("works")?.let { arr ->
+                    for (i in 0 until arr.length()) {
+                        val w = arr.getJSONObject(i)
+                        db.upsertWorkByCode(
+                            code = w.getString("code"),
+                            name = w.optString("name", "Без названия"),
+                            hours = w.optDouble("hours", 0.0),
+                            isFavorite = w.optInt("is_favorite", 0) == 1 || w.optBoolean("is_favorite", false),
+                            sortOrder = w.optInt("sort_order", 0),
+                            instruction = w.optString("instruction", "")
+                        )
                     }
-                    db.saveDay(
-                        date = d.getString("date"),
-                        status = "",
-                        note = d.optString("note", ""),
-                        quantities = quantities,
-                        comments = comments,
-                        totalHours = d.getDouble("total_hours"),
-                        earnings = d.getDouble("earnings"),
-                        overtimeHours = d.getDouble("overtime_hours")
-                    )
                 }
-            }
 
-            root.optJSONArray("calendar")?.let { arr ->
-                for (i in 0 until arr.length()) {
-                    val c = arr.getJSONObject(i)
-                    db.setWorkDay(c.getString("date"), c.optBoolean("is_work", false))
+                // 3. Дни
+                root.optJSONArray("days")?.let { arr ->
+                    for (i in 0 until arr.length()) {
+                        val d = arr.getJSONObject(i)
+                        val quantities = mutableMapOf<Long, Double>()
+                        val comments = mutableMapOf<Long, String>()
+                        d.optJSONArray("works")?.let { lines ->
+                            for (j in 0 until lines.length()) {
+                                val l = lines.getJSONObject(j)
+                                val workId = db.workIdByCode(l.getString("code")) ?: continue
+                                quantities[workId] = l.optDouble("qty", 0.0)
+                                val c = l.optString("comment", "")
+                                if (c.isNotBlank()) comments[workId] = c
+                            }
+                        }
+                        db.saveDay(
+                            date = d.getString("date"),
+                            status = "",
+                            note = d.optString("note", ""),
+                            quantities = quantities,
+                            comments = comments,
+                            totalHours = d.optDouble("total_hours", 0.0),
+                            earnings = d.optDouble("earnings", 0.0),
+                            overtimeHours = d.optDouble("overtime_hours", 0.0)
+                        )
+                    }
                 }
+
+                // 4. Календарь
+                root.optJSONArray("calendar")?.let { arr ->
+                    for (i in 0 until arr.length()) {
+                        val c = arr.getJSONObject(i)
+                        db.setWorkDay(c.getString("date"), c.optBoolean("is_work", false))
+                    }
+                }
+
+                writableDb.setTransactionSuccessful()
+            } finally {
+                writableDb.endTransaction()
             }
 
             Toast.makeText(requireContext(), "Восстановление завершено", Toast.LENGTH_LONG).show()
-            load()
+
+            // ПЕРЕЗАПУСКАЕМ АКТИВНОСТЬ, ЧТОБЫ ВСЕ ЭКРАНЫ ОБНОВИЛИСЬ СРАЗУ
+            requireActivity().recreate()
+
         } catch (e: Exception) {
             Toast.makeText(requireContext(), "Ошибка восстановления: ${e.message}", Toast.LENGTH_LONG).show()
         }
