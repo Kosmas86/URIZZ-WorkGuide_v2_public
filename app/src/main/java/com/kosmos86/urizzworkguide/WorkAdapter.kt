@@ -95,6 +95,7 @@ class WorkAdapter(private val listener: Listener) : RecyclerView.Adapter<Recycle
             binding.textInfo.setOnClickListener { listener.onInfoClicked(row.work.id) }
             binding.buttonStar.setOnClickListener { listener.onFavoriteClicked(row.work.id) }
 
+            // проверка на видимость комментария к работе
             // binding.textComment.visibility = if (row.qty > 0) View.VISIBLE else View.GONE
             // binding.textComment.alpha = if (row.comment.isBlank()) 0.4f else 1.0f
             binding.textComment.setOnClickListener { listener.onCommentClicked(row.work.id) }
