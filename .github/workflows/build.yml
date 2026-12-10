@@ -1,0 +1,39 @@
+name: Build and Publish APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build APK
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload APK to Yandex Disk
+        env:
+          YADISK_TOKEN: ${{ secrets.YANDEX_DISK_TOKEN }}
+        run: |
+          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          DISK_PATH="disk:/URIZZ/app/URIZZ_ProfUchet.apk"
+          HREF=$(curl -s -G "https://cloud-api.yandex.net/v1/disk/resources/upload" \
+            --header "Authorization: OAuth $YADISK_TOKEN" \
+            --data-urlencode "path=$DISK_PATH" \
+            --data-urlencode "overwrite=true" | grep -o '"href":"[^"]*' | cut -d'"' -f4)
+          curl -s -X PUT "$HREF" --upload-file "$APK_PATH"
