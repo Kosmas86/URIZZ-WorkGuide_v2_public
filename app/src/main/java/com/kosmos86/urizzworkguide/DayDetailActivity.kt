@@ -8,18 +8,16 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
-import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import java.util.Locale
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-
-
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.kosmos86.urizzworkguide.databinding.ActivityDayDetailBinding
+import com.kosmos86.urizzworkguide.databinding.ItemDayWorkBinding
+import java.util.Locale
 
 class DayDetailActivity : AppCompatActivity() {
 
@@ -27,13 +25,16 @@ class DayDetailActivity : AppCompatActivity() {
         const val EXTRA_DATE = "date"
     }
 
+    private lateinit var binding: ActivityDayDetailBinding
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ThemeApplier.apply(this)
-        setContentView(R.layout.activity_day_detail)
 
-        // Отступ под статус-бар, вырез и нижнюю панель жестов.
-        // На Android 15+ setDecorFitsSystemWindows игнорируется, применяем отступы вручную
+        binding = ActivityDayDetailBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        // Отступ под статус-бар, вырез и нижнюю панель жестов
         val content = findViewById<View>(android.R.id.content)
         ViewCompat.setOnApplyWindowInsetsListener(content) { v, insets ->
             val bars = insets.getInsets(
@@ -45,13 +46,12 @@ class DayDetailActivity : AppCompatActivity() {
             insets
         }
 
-
         setTitle("День")
 
         val date = intent.getStringExtra(EXTRA_DATE) ?: ""
         val db = DbHelper(this)
         val day = db.getDay(date)
-        findViewById<TextView>(R.id.text_detail_date).text = date
+        binding.textDetailDate.text = date
 
         if (day != null) {
             val p = pay()
@@ -77,21 +77,24 @@ class DayDetailActivity : AppCompatActivity() {
                 )
             }
             if (deficit > 0) {
-                // Используем НДФЛ из настроек (p.ndfl хранится как 0.13, умножаем на 100 для вывода)
-                totals.append(String.format(loc, "\nНа руки (−%.0f%%): %,.0f ₽", p.ndfl * 100, PayCalc.net(p, day.earnings)))
+                totals.append(
+                    String.format(
+                        loc, "\nНедобор: %.2f ч — −%,.0f ₽",
+                        deficit, deficit * PayCalc.normHour(p)
+                    )
+                )
             }
             totals.append(String.format(loc, "\nИтого начислено: %,.0f ₽", day.earnings))
             totals.append(String.format(loc, "\nНа руки (−%.0f%%): %,.0f ₽", p.ndfl * 100, PayCalc.net(p, day.earnings)))
-            findViewById<TextView>(R.id.text_detail_totals).text = totals.toString()
-
+            binding.textDetailTotals.text = totals.toString()
         }
 
         val lines = if (day != null) db.getDayWorks(day.id) else emptyList()
-        val recycler = findViewById<RecyclerView>(R.id.recycler_detail)
-        recycler.layoutManager = LinearLayoutManager(this)
-        recycler.adapter = LinesAdapter(lines)
 
-        findViewById<Button>(R.id.button_edit_day).setOnClickListener {
+        binding.recyclerDetail.layoutManager = LinearLayoutManager(this)
+        binding.recyclerDetail.adapter = LinesAdapter(lines)
+
+        binding.buttonEditDay.setOnClickListener {
             val intent = Intent(this, MainActivity::class.java)
             intent.putExtra("edit_date", date)
             intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -99,7 +102,7 @@ class DayDetailActivity : AppCompatActivity() {
             finish()
         }
 
-        findViewById<Button>(R.id.button_copy_report).setOnClickListener {
+        binding.buttonCopyReport.setOnClickListener {
             if (lines.isEmpty()) {
                 Toast.makeText(this, "В дне нет работ", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
@@ -113,7 +116,7 @@ class DayDetailActivity : AppCompatActivity() {
                     .append(line.work.name)
                     .append(" — ")
                     .append(formatQty(line.qty))
-                    .append(if (line.qty % 1.0 == 0.0) " шт." else " вып.")
+                    .append(if (line.qty % 1.0 == 0.0) "  " else "  ")
                 if (line.comment.isNotBlank()) {
                     sb.append("\n   Комментарий: ").append(line.comment)
                 }
@@ -125,9 +128,7 @@ class DayDetailActivity : AppCompatActivity() {
             Toast.makeText(this, "Отчёт скопирован", Toast.LENGTH_SHORT).show()
         }
 
-
-
-        findViewById<Button>(R.id.button_delete_day).setOnClickListener {
+        binding.buttonDeleteDay.setOnClickListener {
             AlertDialog.Builder(this)
                 .setTitle("Удалить день")
                 .setMessage("Удалить все записи за $date?")
@@ -156,20 +157,15 @@ class DayDetailActivity : AppCompatActivity() {
         else String.format(loc, "%.1f", value)
     }
 
+    // Обновленный адаптер под ViewBinding
     class LinesAdapter(private val items: List<DayWorkLine>) :
         RecyclerView.Adapter<LinesAdapter.LineHolder>() {
 
-        class LineHolder(view: View) : RecyclerView.ViewHolder(view) {
-            val code: TextView = view.findViewById(R.id.text_line_code)
-            val name: TextView = view.findViewById(R.id.text_line_name)
-            val comment: TextView = view.findViewById(R.id.text_line_comment)
-            val result: TextView = view.findViewById(R.id.text_line_result)
-        }
+        class LineHolder(val binding: ItemDayWorkBinding) : RecyclerView.ViewHolder(binding.root)
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): LineHolder {
-            val view = LayoutInflater.from(parent.context)
-                .inflate(R.layout.item_day_work, parent, false)
-            return LineHolder(view)
+            val binding = ItemDayWorkBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+            return LineHolder(binding)
         }
 
         override fun getItemCount() = items.size
@@ -177,21 +173,21 @@ class DayDetailActivity : AppCompatActivity() {
         override fun onBindViewHolder(holder: LineHolder, position: Int) {
             val item = items[position]
             val loc = Locale.forLanguageTag("ru")
-            holder.code.text = item.work.code
-            holder.name.text = item.work.name
-            holder.result.text = String.format(
-                loc, "×%s = %.2f ч",
+
+            holder.binding.textLineCode.text = item.work.code
+            holder.binding.textLineName.text = item.work.name
+            holder.binding.textLineResult.text = String.format(
+                loc, "×%s  =  %.2f ч",
                 if (item.qty % 1.0 == 0.0) item.qty.toInt().toString()
                 else String.format(loc, "%.1f", item.qty),
                 item.work.hours * item.qty
             )
             if (item.comment.isNotBlank()) {
-                holder.comment.visibility = View.VISIBLE
-                holder.comment.text = item.comment
+                holder.binding.textLineComment.visibility = View.VISIBLE
+                holder.binding.textLineComment.text = item.comment
             } else {
-                holder.comment.visibility = View.GONE
+                holder.binding.textLineComment.visibility = View.GONE
             }
-
         }
     }
 }

@@ -3,11 +3,13 @@ package com.kosmos86.urizzworkguide
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageButton
-import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import com.kosmos86.urizzworkguide.databinding.ItemAddWorkBinding
+import com.kosmos86.urizzworkguide.databinding.ItemGroupHeaderBinding
+import com.kosmos86.urizzworkguide.databinding.ItemWorkBinding
 import java.util.Locale
 
+// Модель строки списка (без изменений)
 sealed class Row {
     data class Header(val title: String) : Row()
     data class WorkRow(val work: Work, val qty: Double, val comment: String = "") : Row()
@@ -42,9 +44,9 @@ class WorkAdapter(private val listener: Listener) :
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
         return when (viewType) {
-            0 -> HeaderHolder(inflater.inflate(R.layout.item_group_header, parent, false))
-            1 -> WorkHolder(inflater.inflate(R.layout.item_work, parent, false))
-            else -> AddWorkHolder(inflater.inflate(R.layout.item_add_work, parent, false))
+            0 -> HeaderHolder(ItemGroupHeaderBinding.inflate(inflater, parent, false))
+            1 -> WorkHolder(ItemWorkBinding.inflate(inflater, parent, false))
+            else -> AddWorkHolder(ItemAddWorkBinding.inflate(inflater, parent, false))
         }
     }
 
@@ -58,49 +60,48 @@ class WorkAdapter(private val listener: Listener) :
         }
     }
 
-    class HeaderHolder(view: View) : RecyclerView.ViewHolder(view) {
+    // Холдер для заголовка группы (★ ИЗБРАННЫЕ, Юридические лица и т.д.)
+    class HeaderHolder(val binding: ItemGroupHeaderBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(header: Row.Header) {
-            (itemView as TextView).text = header.title
+            // В item_group_header.xml корневой элемент — TextView
+            (binding.root as android.widget.TextView).text = header.title
         }
     }
 
-    class AddWorkHolder(view: View) : RecyclerView.ViewHolder(view) {
+    // Холдер для кнопки "Добавить работу"
+    class AddWorkHolder(val binding: ItemAddWorkBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(listener: Listener) {
-            itemView.setOnClickListener { listener.onAddWorkClicked() }
+            // В item_add_work.xml корневой элемент — TextView
+            binding.root.setOnClickListener { listener.onAddWorkClicked() }
         }
     }
 
-    class WorkHolder(view: View) : RecyclerView.ViewHolder(view) {
-        private val code: TextView = view.findViewById(R.id.text_code)
-        private val name: TextView = view.findViewById(R.id.text_work_name)
-        private val star: ImageButton = view.findViewById(R.id.button_star)
-        private val qty: TextView = view.findViewById(R.id.text_qty)
-        private val info: TextView = view.findViewById(R.id.text_info)
-        private val minus: TextView = view.findViewById(R.id.text_minus)
-        private val comment: TextView = view.findViewById(R.id.text_comment)
-
+    // Холдер для самой строки работы
+    class WorkHolder(val binding: ItemWorkBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(row: Row.WorkRow, listener: Listener) {
-            code.text = String.format(
+            binding.textCode.text = String.format(
                 Locale.forLanguageTag("ru"), "%s · %.2f ч", row.work.code, row.work.hours
             )
-            name.text = row.work.name
-            star.setImageResource(
+            binding.textWorkName.text = row.work.name
+            binding.buttonStar.setImageResource(
                 if (row.work.isFavorite) R.drawable.ic_star_filled else R.drawable.ic_star_empty
             )
-            qty.text = Fmt.qty(row.qty)
+            binding.textQty.text = Fmt.qty(row.qty)
 
-            // Тап по названию добавляет одну работу
-            name.setOnClickListener {
+            // Обработчики нажатий
+            binding.textWorkName.setOnClickListener {
                 listener.onQtyClicked(row.work.id, +1)
             }
-            minus.setOnClickListener {
+            binding.textMinus.setOnClickListener {
                 listener.onQtyClicked(row.work.id, -1)
             }
-            info.setOnClickListener { listener.onInfoClicked(row.work.id) }
-            star.setOnClickListener { listener.onFavoriteClicked(row.work.id) }
-//            comment.visibility = if (row.qty > 0) View.VISIBLE else View.GONE
-//            comment.alpha = if (row.comment.isBlank()) 0.4f else 1.0f
-            comment.setOnClickListener { listener.onCommentClicked(row.work.id) }
+            binding.textInfo.setOnClickListener { listener.onInfoClicked(row.work.id) }
+            binding.buttonStar.setOnClickListener { listener.onFavoriteClicked(row.work.id) }
+
+            // Управление видимостью и прозрачностью иконки комментария
+            // binding.textComment.visibility = if (row.qty > 0) View.VISIBLE else View.GONE
+            // binding.textComment.alpha = if (row.comment.isBlank()) 0.4f else 1.0f
+            binding.textComment.setOnClickListener { listener.onCommentClicked(row.work.id) }
         }
     }
 }

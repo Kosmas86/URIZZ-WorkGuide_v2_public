@@ -3,58 +3,53 @@ package com.kosmos86.urizzworkguide
 import android.app.DatePickerDialog
 import android.content.Context
 import android.content.Intent
-import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
-import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.*
+import android.widget.ArrayAdapter
+import android.widget.EditText
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
+import com.kosmos86.urizzworkguide.databinding.DialogAddWorkBinding
+import com.kosmos86.urizzworkguide.databinding.FragmentEntryBinding
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
 class EntryFragment : Fragment(), WorkAdapter.Listener {
 
+    private var _binding: FragmentEntryBinding? = null
+    private val binding get() = _binding!!
+
     private lateinit var db: DbHelper
     private lateinit var adapter: WorkAdapter
-    private lateinit var textDate: TextView
-    private lateinit var textNorm: TextView
-    private lateinit var textOvertime: TextView
-    private lateinit var textDayBalance: TextView
-    private lateinit var textTotalHours: TextView
 
     private val dateIso = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     private val dateRu = SimpleDateFormat("d MMMM yyyy", Locale.forLanguageTag("ru"))
+
     private var selectedDate: String = dateIso.format(Calendar.getInstance().time)
     private var groupFilter = 0
     private val quantities = mutableMapOf<Long, Double>()
     private val comments = mutableMapOf<Long, String>()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        return inflater.inflate(R.layout.fragment_entry, container, false)
+        _binding = FragmentEntryBinding.inflate(inflater, container, false)
+        return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         db = DbHelper(requireContext())
-        textDate = view.findViewById(R.id.text_date)
-        textTotalHours = view.findViewById(R.id.text_total_hours)
-        textNorm = view.findViewById(R.id.text_norm)
-        textOvertime = view.findViewById(R.id.text_overtime)
-        textDayBalance = view.findViewById(R.id.text_day_balance)
 
-        val recycler = view.findViewById<RecyclerView>(R.id.recycler_works)
         adapter = WorkAdapter(this)
-        recycler.layoutManager = LinearLayoutManager(requireContext())
-        recycler.adapter = adapter
+        binding.recyclerWorks.layoutManager = LinearLayoutManager(requireContext())
+        binding.recyclerWorks.adapter = adapter
 
-        setupGroupSpinner(view)
+        setupGroupSpinner()
 
         savedInstanceState?.let { s ->
             s.getString("sel_date")?.let { selectedDate = it }
@@ -67,12 +62,17 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
             comIds.forEachIndexed { i, id -> if (i < comVals.size) comments[id] = comVals[i] }
         }
 
-        view.findViewById<Button>(R.id.button_pick_date).setOnClickListener { pickDate() }
-        view.findViewById<Button>(R.id.button_save_day).setOnClickListener { saveDay() }
+        binding.buttonPickDate.setOnClickListener { pickDate() }
+        binding.buttonSaveDay.setOnClickListener { saveDay() }
         arguments?.getString("edit_date")?.let { selectedDate = it }
 
         loadDay()
         rebuild()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -85,20 +85,24 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         outState.putStringArrayList("com_vals", ArrayList(comments.values))
     }
 
-    private fun setupGroupSpinner(view: View) {
-        val spinner = view.findViewById<Spinner>(R.id.spinner_group)
-        val adapter = ArrayAdapter(requireContext(), R.layout.item_spinner, listOf("Все работы", "Юридические лица", "Физические лица", "Производственный участок", "Прочее", "Избранное"))
+    private fun setupGroupSpinner() {
+        val adapter = ArrayAdapter(
+            requireContext(), R.layout.item_spinner,
+            listOf("Все работы", "Юридические лица", "Физические лица", "Производственный участок", "Прочее", "Избранное")
+        )
         adapter.setDropDownViewResource(R.layout.item_spinner_dropdown)
-        spinner.adapter = adapter
+        binding.spinnerGroup.adapter = adapter
+
         groupFilter = settingsPrefs().getInt(AppPrefs.KEY_ENTRY_GROUP_FILTER, 0)
-        spinner.setSelection(if (groupFilter in 0..5) groupFilter else 0)
-        spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, v: View?, pos: Int, id: Long) {
+        binding.spinnerGroup.setSelection(if (groupFilter in 0..5) groupFilter else 0)
+
+        binding.spinnerGroup.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long) {
                 groupFilter = pos
                 settingsPrefs().edit().putInt(AppPrefs.KEY_ENTRY_GROUP_FILTER, pos).apply()
                 rebuild()
             }
-            override fun onNothingSelected(parent: AdapterView<*>?) {}
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
         }
     }
 
@@ -106,20 +110,25 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         val cal = Calendar.getInstance()
         cal.time = dateIso.parse(selectedDate) ?: return
         DatePickerDialog(requireContext(), { _, y, m, d ->
-            cal.set(y, m, d); selectedDate = dateIso.format(cal.time); loadDay(); rebuild()
+            cal.set(y, m, d)
+            selectedDate = dateIso.format(cal.time)
+            loadDay()
+            rebuild()
         }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
     }
 
     private fun loadDay() {
-        quantities.clear(); quantities.putAll(db.getDayQuantities(selectedDate))
-        comments.clear(); comments.putAll(db.getDayComments(selectedDate))
+        quantities.clear()
+        quantities.putAll(db.getDayQuantities(selectedDate))
+        comments.clear()
+        comments.putAll(db.getDayComments(selectedDate))
         updateDateLabel()
     }
 
     private fun updateDateLabel() {
         val today = dateIso.format(Calendar.getInstance().time)
         val label = dateRu.format(dateIso.parse(selectedDate)!!)
-        textDate.text = if (selectedDate == today) "Сегодня, $label" else label
+        binding.textDate.text = if (selectedDate == today) "Сегодня, $label" else label
     }
 
     private fun groupName(code: String): String = when {
@@ -129,21 +138,31 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         else -> "Прочее"
     }
 
-    private fun settingsPrefs() = requireActivity().getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE)
+    private fun settingsPrefs() =
+        requireActivity().getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE)
 
     private fun pay(): PayCalc.Params {
         val d = dateIso.parse(selectedDate)!!
         val cal = Calendar.getInstance().apply { time = d }
-        return PayCalc.paramsFor(db, settingsPrefs(), cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1)
+        return PayCalc.paramsFor(
+            db, settingsPrefs(),
+            cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1
+        )
     }
 
     private fun totalHours(): Double {
         var total = 0.0
-        db.getAllWorks().forEach { work -> total += work.hours * (quantities[work.id] ?: 0.0) }
+        db.getAllWorks().forEach { work ->
+            total += work.hours * (quantities[work.id] ?: 0.0)
+        }
         return total
     }
 
-    private fun rowFor(work: Work) = Row.WorkRow(work, quantities[work.id] ?: 0.0, comments[work.id] ?: "")
+    private fun rowFor(work: Work) = Row.WorkRow(
+        work = work,
+        qty = quantities[work.id] ?: 0.0,
+        comment = comments[work.id] ?: ""
+    )
 
     private fun rebuild() {
         val all = db.getAllWorks()
@@ -151,7 +170,9 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
             1 -> all.filter { it.code.startsWith("ЮЛ") }
             2 -> all.filter { it.code.startsWith("ФЛ") }
             3 -> all.filter { it.code.startsWith("ПУ") }
-            4 -> all.filter { !it.code.startsWith("ЮЛ") && !it.code.startsWith("ФЛ") && !it.code.startsWith("ПУ") }
+            4 -> all.filter {
+                !it.code.startsWith("ЮЛ") && !it.code.startsWith("ФЛ") && !it.code.startsWith("ПУ")
+            }
             5 -> all.filter { it.isFavorite }
             else -> all
         }
@@ -174,7 +195,7 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         rows.add(Row.AddWork)
 
         adapter.submit(rows)
-        view?.findViewById<TextView>(R.id.text_empty)?.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
+        binding.textEmpty.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
         updateTotals()
     }
 
@@ -186,17 +207,17 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         val over = (total - p.shiftHours).coerceAtLeast(0.0)
         val deficit = (p.shiftHours - total).coerceAtLeast(0.0)
 
-        textTotalHours.text = String.format(loc, "Часы: %.2f", total)
-        textNorm.text = if (deficit > 0) String.format(loc, "Норма: %.2f ч (недобор %.2f ч)", inNorm, deficit) else String.format(loc, "Норма: %.2f ч", inNorm)
-        textNorm.setTextColor(if (deficit > 0) color(R.color.danger) else color(R.color.accent))
+        binding.textTotalHours.text = String.format(loc, "Часы: %.2f", total)
+        binding.textNorm.text = if (deficit > 0) String.format(loc, "Норма: %.2f ч (недобор %.2f ч)", inNorm, deficit) else String.format(loc, "Норма: %.2f ч", inNorm)
+        binding.textNorm.setTextColor(if (deficit > 0) color(R.color.danger) else color(R.color.accent))
 
-        textOvertime.text = if (over > 0) String.format(loc, "Переработка: %.2f ч", over) else "Переработка: нет"
+        binding.textOvertime.text = if (over > 0) String.format(loc, "Переработка: %.2f ч", over) else "Переработка: нет"
         val accent = color(R.color.accent); val danger = color(R.color.danger); val secondary = color(R.color.text_secondary)
-        textOvertime.setTextColor(if (over > 0) accent else secondary)
+        binding.textOvertime.setTextColor(if (over > 0) accent else secondary)
 
         val balance = over - deficit
-        textDayBalance.text = String.format(loc, "Итог дня: %s%.2f ч", if (balance >= 0) "+" else "−", kotlin.math.abs(balance))
-        textDayBalance.setTextColor(when { balance > 0 -> accent; balance < 0 -> danger; else -> secondary })
+        binding.textDayBalance.text = String.format(loc, "Итог дня: %s%.2f ч", if (balance >= 0) "+" else "−", kotlin.math.abs(balance))
+        binding.textDayBalance.setTextColor(when { balance > 0 -> accent; balance < 0 -> danger; else -> secondary })
     }
 
     private fun color(id: Int) = ContextCompat.getColor(requireContext(), id)
@@ -228,39 +249,27 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
 
     private fun addWorkDialog() {
         val ctx = requireContext()
-        val pad = (16 * resources.displayMetrics.density).toInt()
         val categories = listOf("ЮЛ", "ФЛ", "ПУ", "ПР")
-        val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad / 2, pad, 0) }
+        val dialogBinding = DialogAddWorkBinding.inflate(LayoutInflater.from(ctx))
 
-        fun addLabel(text: String) { box.addView(TextView(ctx).apply { this.text = text; setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary)) }) }
-        fun addEdit(hint: String, inputType: Int): EditText = EditText(ctx).apply {
-            this.hint = hint; this.inputType = inputType; setTextColor(ContextCompat.getColor(ctx, R.color.text_primary)); setHintTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
-            box.addView(this, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = pad / 2 })
+        dialogBinding.dialogCategorySpinner.adapter = ArrayAdapter(ctx, R.layout.item_spinner, categories).apply {
+            setDropDownViewResource(R.layout.item_spinner_dropdown)
         }
+        dialogBinding.dialogCategorySpinner.setPopupBackgroundDrawable(ContextCompat.getDrawable(ctx, R.drawable.bg_spinner_popup))
 
-        addLabel("Категория")
-        val catSpinner = Spinner(ctx).apply {
-            adapter = ArrayAdapter(ctx, R.layout.item_spinner, categories).apply { setDropDownViewResource(R.layout.item_spinner_dropdown) }
-            background = ContextCompat.getDrawable(ctx, R.drawable.bg_input)
-            setPopupBackgroundDrawable(ContextCompat.getDrawable(ctx, R.drawable.bg_spinner_popup))
-            box.addView(this, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = pad / 2 })
-        }
-        addLabel("Код работы"); val editCode = addEdit("Например: 10", InputType.TYPE_CLASS_TEXT)
-        addLabel("Название работы"); val editName = addEdit("Что за работа", InputType.TYPE_CLASS_TEXT)
-        addLabel("Нормо-часы"); val editHours = addEdit("Например: 0,5", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
-        addLabel("Инструкция"); val editInstruction = addEdit("Порядок выполнения", InputType.TYPE_CLASS_TEXT)
-
-        AlertDialog.Builder(ctx).setTitle("Новая работа").setView(box)
+        AlertDialog.Builder(ctx).setTitle("Новая работа").setView(dialogBinding.root)
             .setPositiveButton("Добавить") { _, _ ->
-                val catIndex = catSpinner.selectedItemPosition
-                val raw = editCode.text.toString().trim(); val name = editName.text.toString().trim()
-                val hours = editHours.text.toString().replace(',', '.').trim().toDoubleOrNull()
+                val catIndex = dialogBinding.dialogCategorySpinner.selectedItemPosition
+                val raw = dialogBinding.dialogCodeInput.text.toString().trim()
+                val name = dialogBinding.dialogNameInput.text.toString().trim()
+                val hours = dialogBinding.dialogHoursInput.text.toString().replace(',', '.').trim().toDoubleOrNull()
+
                 if (raw.isBlank() || name.isBlank() || hours == null || hours <= 0.0) {
                     Toast.makeText(ctx, "Заполните все поля корректно", Toast.LENGTH_LONG).show(); return@setPositiveButton
                 }
                 val code = "${categories[catIndex]}.$raw"
                 val replaces = db.workIdByCode(code) != null
-                db.upsertWorkByCode(code, name, hours, false, db.getAllWorks().maxOfOrNull { it.sortOrder }?.plus(1) ?: 0, editInstruction.text.toString().trim())
+                db.upsertWorkByCode(code, name, hours, false, db.getAllWorks().maxOfOrNull { it.sortOrder }?.plus(1) ?: 0, dialogBinding.dialogInstructionInput.text.toString().trim())
                 Toast.makeText(ctx, if (replaces) "Работа обновлена" else "Работа добавлена", Toast.LENGTH_LONG).show()
                 rebuild()
             }.setNegativeButton("Отмена", null).show()

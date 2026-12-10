@@ -1,25 +1,27 @@
 package com.kosmos86.urizzworkguide
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
-import androidx.fragment.app.Fragment
-import com.google.android.material.bottomnavigation.BottomNavigationView
-import android.view.View
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-
+import androidx.fragment.app.Fragment
+import com.kosmos86.urizzworkguide.databinding.ActivityMainBinding
 
 class MainActivity : AppCompatActivity() {
+
+    private lateinit var binding: ActivityMainBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ThemeApplier.apply(this)
-        setContentView(R.layout.activity_main)
+
+        // Инициализация ViewBinding
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
         // Отступ под статус-бар и вырез. На Android 15+ система игнорирует
         // setDecorFitsSystemWindows, поэтому применяем отступы вручную
-        val container = findViewById<View>(R.id.fragment_container)
-        ViewCompat.setOnApplyWindowInsetsListener(container) { v, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(binding.fragmentContainer) { v, insets ->
             val top = insets.getInsets(
                 WindowInsetsCompat.Type.statusBars()
                         or WindowInsetsCompat.Type.displayCutout()
@@ -28,15 +30,11 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-
-
-        val nav = findViewById<BottomNavigationView>(R.id.bottom_nav)
-
         if (savedInstanceState == null) {
             val editDate = intent.getStringExtra("edit_date")
             if (editDate != null) {
                 // Редактирование дня из истории: открываем «Внести» на нужной дате
-                nav.selectedItemId = R.id.nav_entry
+                binding.bottomNav.selectedItemId = R.id.nav_entry
                 val fragment = EntryFragment()
                 fragment.arguments = Bundle().apply { putString("edit_date", editDate) }
                 replaceFragment(fragment)
@@ -45,12 +43,12 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        nav.setOnItemSelectedListener { item ->
+        binding.bottomNav.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.nav_home -> { replaceFragment(HomeFragment()); true }
                 R.id.nav_entry -> { replaceFragment(EntryFragment()); true }
                 R.id.nav_history -> { replaceFragment(HistoryFragment()); true }
-                R.id.nav_settings -> { replaceFragment(CalcFragment()); true } // <-- Должно быть так
+                R.id.nav_settings -> { replaceFragment(CalcFragment()); true }
                 else -> false
             }
         }

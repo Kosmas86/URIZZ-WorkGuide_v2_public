@@ -7,15 +7,78 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import java.util.Locale
 
-class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", null, 7) {
+class DbHelper(context: Context) :
+// ВЕРСИЯ БАЗЫ ПОДНЯТА ДО 9
+    SQLiteOpenHelper(context, "workguide.db", null, 9) {
 
     private val workColumns = "id, code, name, hours, is_favorite, sort_order"
 
+    // ============================================================
+    // СОЗДАНИЕ ТАБЛИЦ
+    // ============================================================
+
+    private fun createWorksTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE works (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, 
+                code TEXT NOT NULL, 
+                name TEXT NOT NULL, 
+                hours REAL NOT NULL, 
+                is_favorite INTEGER NOT NULL DEFAULT 0, 
+                sort_order INTEGER NOT NULL DEFAULT 0, 
+                instruction TEXT
+            )"""
+        )
+    }
+
+    private fun createDaysTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE days (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, 
+                date TEXT NOT NULL UNIQUE, 
+                status TEXT NOT NULL, 
+                note TEXT, 
+                total_hours REAL NOT NULL DEFAULT 0, 
+                earnings REAL NOT NULL DEFAULT 0, 
+                overtime_hours REAL NOT NULL DEFAULT 0
+            )"""
+        )
+    }
+
+    private fun createDayWorksTable(db: SQLiteDatabase) {
+        // Убран ошибочный XML-комментарий. SQL-запрос чистый.
+        db.execSQL(
+            """CREATE TABLE day_works (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, 
+                day_id INTEGER NOT NULL, 
+                work_id INTEGER NOT NULL, 
+                qty REAL NOT NULL DEFAULT 0, 
+                comment TEXT DEFAULT '', 
+                FOREIGN KEY(day_id) REFERENCES days(id), 
+                FOREIGN KEY(work_id) REFERENCES works(id)
+            )"""
+        )
+    }
+
+    private fun createCalendarDaysTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS calendar_days(
+                date TEXT PRIMARY KEY, 
+                is_work INTEGER NOT NULL DEFAULT 0, 
+                kind INTEGER NOT NULL DEFAULT 0
+            )"""
+        )
+    }
+
+    // ============================================================
+    // ЖИЗНЕННЫЙ ЦИКЛ БАЗЫ ДАННЫХ
+    // ============================================================
+
     override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL("""CREATE TABLE works (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL, name TEXT NOT NULL, hours REAL NOT NULL, is_favorite INTEGER NOT NULL DEFAULT 0, sort_order INTEGER NOT NULL DEFAULT 0, instruction TEXT)""")
-        db.execSQL("""CREATE TABLE days (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL UNIQUE, status TEXT NOT NULL, note TEXT, total_hours REAL NOT NULL DEFAULT 0, earnings REAL NOT NULL DEFAULT 0, overtime_hours REAL NOT NULL DEFAULT 0)""")
-        db.execSQL("""CREATE TABLE day_works (id INTEGER PRIMARY KEY AUTOINCREMENT, day_id INTEGER NOT NULL, work_id INTEGER NOT NULL, qty REAL NOT NULL DEFAULT 0, FOREIGN KEY(day_id) REFERENCES days(id), FOREIGN KEY(work_id) REFERENCES works(id))""")
-        db.execSQL("""CREATE TABLE IF NOT EXISTS calendar_days(date TEXT PRIMARY KEY, is_work INTEGER NOT NULL DEFAULT 0, kind INTEGER NOT NULL DEFAULT 0)""")
+        createWorksTable(db)
+        createDaysTable(db)
+        createDayWorksTable(db)
+        createCalendarDaysTable(db)
         seedWorks(db)
     }
 
@@ -27,28 +90,68 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", nul
             onCreate(db)
             return
         }
-        if (oldVersion < 3) db.execSQL("ALTER TABLE works ADD COLUMN instruction TEXT")
-        if (oldVersion < 4) db.execSQL("ALTER TABLE days ADD COLUMN overtime_hours REAL NOT NULL DEFAULT 0")
+
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE works ADD COLUMN instruction TEXT")
+        }
+
+        if (oldVersion < 4) {
+            db.execSQL("ALTER TABLE days ADD COLUMN overtime_hours REAL NOT NULL DEFAULT 0")
+        }
+
         if (oldVersion < 5) {
             db.execSQL("ALTER TABLE day_works ADD COLUMN comment TEXT DEFAULT ''")
-            db.execSQL("""CREATE TABLE IF NOT EXISTS calendar_days(date TEXT PRIMARY KEY, is_work INTEGER NOT NULL DEFAULT 0)""")
+            createCalendarDaysTable(db)
         }
-        if (oldVersion < 6) db.execSQL("ALTER TABLE calendar_days ADD COLUMN kind INTEGER NOT NULL DEFAULT 0")
+
+        if (oldVersion < 6) {
+            db.execSQL("ALTER TABLE calendar_days ADD COLUMN kind INTEGER NOT NULL DEFAULT 0")
+        }
+
         if (oldVersion < 7) {
             val exists = db.rawQuery("SELECT id FROM works WHERE code = ?", arrayOf("ПР.01")).use { it.moveToFirst() }
-            if (!exists) db.execSQL("INSERT INTO works(code, name, hours, is_favorite, sort_order) VALUES ('ПР.01', 'Работа в офисе', 8.0, 0, 999)")
+            if (!exists) {
+                db.execSQL("INSERT INTO works(code, name, hours, is_favorite, sort_order) VALUES ('ПР.01', 'Работа в офисе', 8.0, 0, 999)")
+            }
+        }
+
+        if (oldVersion < 8) {
+            WorkSeed.works.forEachIndexed { index, seedWork ->
+                val cv = ContentValues().apply {
+                    put("name", seedWork.name)
+                    put("hours", seedWork.hours)
+                }
+                val rowsUpdated = db.update("works", cv, "code = ?", arrayOf(seedWork.code))
+                if (rowsUpdated == 0) {
+                    cv.put("code", seedWork.code)
+                    cv.put("is_favorite", 0)
+                    cv.put("sort_order", index)
+                    db.insert("works", null, cv)
+                }
+            }
+        }
+
+        // НОВЫЙ БЛОК ДЛЯ ВЕРСИИ 9: Принудительно добавляем колонку, если её вдруг нет
+        if (oldVersion < 9) {
+            try {
+                db.execSQL("ALTER TABLE day_works ADD COLUMN comment TEXT DEFAULT ''")
+            } catch (e: Exception) {
+                // Если колонка уже существует, SQLite выдаст ошибку. Мы её просто игнорируем.
+            }
         }
     }
 
+    // ============================================================
+    // ВНУТРЕННИЕ МЕТОДЫ
+    // ============================================================
+
     private fun seedWorks(db: SQLiteDatabase) {
-        val seed = listOf(
-            Triple("ЮЛ.01", "Экспресс проверка ПУ", 0.52),
-            Triple("ПР.01", "Работа в офисе", 8.0)
-            // Остальные работы добавьте сюда...
-        )
-        seed.forEachIndexed { index, (code, name, hours) ->
+        WorkSeed.works.forEachIndexed { index, work ->
             val cv = ContentValues().apply {
-                put("code", code); put("name", name); put("hours", hours); put("sort_order", index)
+                put("code", work.code)
+                put("name", work.name)
+                put("hours", work.hours)
+                put("sort_order", index)
             }
             db.insert("works", null, cv)
         }
@@ -58,6 +161,10 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", nul
         id = c.getLong(0), code = c.getString(1), name = c.getString(2), hours = c.getDouble(3),
         isFavorite = c.getInt(4) == 1, sortOrder = c.getInt(5)
     )
+
+    // ============================================================
+    // РАБОТА С РАБОТАМИ
+    // ============================================================
 
     fun getAllWorks(): List<Work> {
         val list = mutableListOf<Work>()
@@ -86,6 +193,30 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", nul
         return null
     }
 
+    fun workIdByCode(code: String): Long? {
+        readableDatabase.rawQuery("SELECT id FROM works WHERE code = ?", arrayOf(code)).use { c -> if (c.moveToFirst()) return c.getLong(0) }
+        return null
+    }
+
+    fun upsertWorkByCode(code: String, name: String, hours: Double, isFavorite: Boolean, sortOrder: Int, instruction: String): Long {
+        val cv = ContentValues().apply {
+            put("name", name); put("hours", hours); put("is_favorite", if (isFavorite) 1 else 0); put("sort_order", sortOrder)
+            if (instruction.isNotBlank()) put("instruction", instruction)
+        }
+        val existing = workIdByCode(code)
+        return if (existing != null) {
+            writableDatabase.update("works", cv, "id = ?", arrayOf(existing.toString()))
+            existing
+        } else {
+            cv.put("code", code)
+            writableDatabase.insert("works", null, cv)
+        }
+    }
+
+    // ============================================================
+    // РАБОТА С ДНЯМИ И ЗАПИСЯМИ
+    // ============================================================
+
     fun getDayComments(date: String): Map<Long, String> {
         val map = mutableMapOf<Long, String>()
         readableDatabase.rawQuery("SELECT dw.work_id, dw.comment FROM day_works dw JOIN days d ON d.id = dw.day_id WHERE d.date = ?", arrayOf(date)).use { c ->
@@ -105,14 +236,6 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", nul
         return map
     }
 
-    fun getDaysBetween(from: String, to: String): List<DayRecord> {
-        val list = mutableListOf<DayRecord>()
-        readableDatabase.rawQuery("SELECT id, date, status, note, total_hours, earnings, overtime_hours FROM days WHERE date BETWEEN ? AND ? ORDER BY date DESC", arrayOf(from, to)).use { cursor ->
-            while (cursor.moveToNext()) list.add(DayRecord(cursor.getLong(0), cursor.getString(1), cursor.getString(2), cursor.getString(3) ?: "", cursor.getDouble(4), cursor.getDouble(5), cursor.getDouble(6)))
-        }
-        return list
-    }
-
     fun getDay(date: String): DayRecord? {
         readableDatabase.rawQuery("SELECT id, date, status, note, total_hours, earnings, overtime_hours FROM days WHERE date = ?", arrayOf(date)).use { cursor ->
             if (cursor.moveToFirst()) return DayRecord(cursor.getLong(0), cursor.getString(1), cursor.getString(2), cursor.getString(3) ?: "", cursor.getDouble(4), cursor.getDouble(5), cursor.getDouble(6))
@@ -124,6 +247,22 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", nul
         val list = mutableListOf<DayRecord>()
         readableDatabase.rawQuery("SELECT id, date, status, note, total_hours, earnings, overtime_hours FROM days ORDER BY date DESC", null).use { cursor ->
             while (cursor.moveToNext()) list.add(DayRecord(cursor.getLong(0), cursor.getString(1), cursor.getString(2), cursor.getString(3) ?: "", cursor.getDouble(4), cursor.getDouble(5), cursor.getDouble(6)))
+        }
+        return list
+    }
+
+    fun getDaysBetween(from: String, to: String): List<DayRecord> {
+        val list = mutableListOf<DayRecord>()
+        readableDatabase.rawQuery("SELECT id, date, status, note, total_hours, earnings, overtime_hours FROM days WHERE date BETWEEN ? AND ? ORDER BY date DESC", arrayOf(from, to)).use { cursor ->
+            while (cursor.moveToNext()) list.add(DayRecord(cursor.getLong(0), cursor.getString(1), cursor.getString(2), cursor.getString(3) ?: "", cursor.getDouble(4), cursor.getDouble(5), cursor.getDouble(6)))
+        }
+        return list
+    }
+
+    fun getDayWorks(dayId: Long): List<DayWorkLine> {
+        val list = mutableListOf<DayWorkLine>()
+        readableDatabase.rawQuery("""SELECT w.id, w.code, w.name, w.hours, w.is_favorite, w.sort_order, dw.qty, dw.comment FROM day_works dw JOIN works w ON w.id = dw.work_id WHERE dw.day_id = ? ORDER BY w.sort_order ASC""", arrayOf(dayId.toString())).use { cursor ->
+            while (cursor.moveToNext()) list.add(DayWorkLine(parseWork(cursor), cursor.getDouble(6), cursor.getString(7) ?: ""))
         }
         return list
     }
@@ -153,6 +292,23 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", nul
             return dayId
         } finally { db.endTransaction() }
     }
+
+    fun deleteDay(date: String) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val id = readableDatabase.rawQuery("SELECT id FROM days WHERE date = ?", arrayOf(date)).use { if (it.moveToFirst()) it.getLong(0) else -1L }
+            if (id != -1L) {
+                db.delete("day_works", "day_id = ?", arrayOf(id.toString()))
+                db.delete("days", "id = ?", arrayOf(id.toString()))
+            }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+    }
+
+    // ============================================================
+    // РАБОТА С КАЛЕНДАРЕМ
+    // ============================================================
 
     fun isWorkDay(date: String): Boolean {
         readableDatabase.rawQuery("SELECT is_work FROM calendar_days WHERE date = ?", arrayOf(date)).use { c -> if (c.moveToFirst()) return c.getInt(0) == 1 }
@@ -191,6 +347,12 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", nul
         return false
     }
 
+    fun getAllCalendarDays(): Map<String, Boolean> {
+        val map = mutableMapOf<String, Boolean>()
+        readableDatabase.rawQuery("SELECT date, is_work FROM calendar_days", null).use { c -> while (c.moveToNext()) map[c.getString(0)] = c.getInt(1) == 1 }
+        return map
+    }
+
     fun autoFillYear(year: Int, holidays: Set<String>) {
         val db = writableDatabase
         db.beginTransaction()
@@ -207,52 +369,5 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", nul
             }
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
-    }
-
-    fun getDayWorks(dayId: Long): List<DayWorkLine> {
-        val list = mutableListOf<DayWorkLine>()
-        readableDatabase.rawQuery("""SELECT w.id, w.code, w.name, w.hours, w.is_favorite, w.sort_order, dw.qty, dw.comment FROM day_works dw JOIN works w ON w.id = dw.work_id WHERE dw.day_id = ? ORDER BY w.sort_order ASC""", arrayOf(dayId.toString())).use { cursor ->
-            while (cursor.moveToNext()) list.add(DayWorkLine(parseWork(cursor), cursor.getDouble(6), cursor.getString(7) ?: ""))
-        }
-        return list
-    }
-
-    fun deleteDay(date: String) {
-        val db = writableDatabase
-        db.beginTransaction()
-        try {
-            val id = readableDatabase.rawQuery("SELECT id FROM days WHERE date = ?", arrayOf(date)).use { if (it.moveToFirst()) it.getLong(0) else -1L }
-            if (id != -1L) {
-                db.delete("day_works", "day_id = ?", arrayOf(id.toString()))
-                db.delete("days", "id = ?", arrayOf(id.toString()))
-            }
-            db.setTransactionSuccessful()
-        } finally { db.endTransaction() }
-    }
-
-    fun getAllCalendarDays(): Map<String, Boolean> {
-        val map = mutableMapOf<String, Boolean>()
-        readableDatabase.rawQuery("SELECT date, is_work FROM calendar_days", null).use { c -> while (c.moveToNext()) map[c.getString(0)] = c.getInt(1) == 1 }
-        return map
-    }
-
-    fun workIdByCode(code: String): Long? {
-        readableDatabase.rawQuery("SELECT id FROM works WHERE code = ?", arrayOf(code)).use { c -> if (c.moveToFirst()) return c.getLong(0) }
-        return null
-    }
-
-    fun upsertWorkByCode(code: String, name: String, hours: Double, isFavorite: Boolean, sortOrder: Int, instruction: String): Long {
-        val cv = ContentValues().apply {
-            put("name", name); put("hours", hours); put("is_favorite", if (isFavorite) 1 else 0); put("sort_order", sortOrder)
-            if (instruction.isNotBlank()) put("instruction", instruction)
-        }
-        val existing = workIdByCode(code)
-        return if (existing != null) {
-            writableDatabase.update("works", cv, "id = ?", arrayOf(existing.toString()))
-            existing
-        } else {
-            cv.put("code", code)
-            writableDatabase.insert("works", null, cv)
-        }
     }
 }

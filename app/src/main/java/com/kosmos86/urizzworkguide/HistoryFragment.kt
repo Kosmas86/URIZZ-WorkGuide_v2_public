@@ -10,14 +10,14 @@ import android.provider.MediaStore
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.kosmos86.urizzworkguide.databinding.FragmentHistoryBinding
+import com.kosmos86.urizzworkguide.databinding.ItemDayBinding
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -25,46 +25,41 @@ import java.util.Locale
 
 class HistoryFragment : Fragment() {
 
+    private var _binding: FragmentHistoryBinding? = null
+    private val binding get() = _binding!!
+
     private lateinit var db: DbHelper
     private lateinit var adapter: DayAdapter
 
-    // Настройки расчётов живут в общих prefs — бэкап читает и восстанавливает их
     private val prefs by lazy {
-        requireActivity().getSharedPreferences(
-            AppPrefs.PREFS_NAME, Context.MODE_PRIVATE
-        )
+        requireActivity().getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE)
     }
 
-    // Выбор JSON-файла для восстановления
     private val pickBackup =
         registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
             if (uri != null) importBackup(uri)
         }
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        return inflater.inflate(R.layout.fragment_history, container, false)
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        _binding = FragmentHistoryBinding.inflate(inflater, container, false)
+        return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         db = DbHelper(requireContext())
 
-        val recycler = view.findViewById<RecyclerView>(R.id.recycler_days)
         adapter = DayAdapter { day ->
             val intent = Intent(requireContext(), DayDetailActivity::class.java)
             intent.putExtra(DayDetailActivity.EXTRA_DATE, day.date)
             startActivity(intent)
         }
-        recycler.layoutManager = LinearLayoutManager(requireContext())
-        recycler.adapter = adapter
+        binding.recyclerDays.layoutManager = LinearLayoutManager(requireContext())
+        binding.recyclerDays.adapter = adapter
 
-        view.findViewById<Button>(R.id.button_export).setOnClickListener { exportCsv() }
-        view.findViewById<Button>(R.id.button_backup).setOnClickListener { exportBackup() }
-        view.findViewById<Button>(R.id.button_restore).setOnClickListener { pickBackup.launch("*/*") }
+        binding.buttonExport.setOnClickListener { exportCsv() }
+        binding.buttonBackup.setOnClickListener { exportBackup() }
+        binding.buttonRestore.setOnClickListener { pickBackup.launch("*/*") }
     }
 
     override fun onResume() {
@@ -72,11 +67,15 @@ class HistoryFragment : Fragment() {
         load()
     }
 
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+
     private fun load() {
         val days = db.getAllDays()
         adapter.submit(days)
-        view?.findViewById<TextView>(R.id.text_empty)?.visibility =
-            if (days.isEmpty()) View.VISIBLE else View.GONE
+        binding.textEmpty.visibility = if (days.isEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun exportCsv() {
@@ -88,7 +87,7 @@ class HistoryFragment : Fragment() {
 
         val loc = Locale.forLanguageTag("ru")
         val sb = StringBuilder()
-        sb.append("\uFEFF") // BOM: чтобы Excel понял кириллицу
+        sb.append("\uFEFF")
         sb.append("Отчёт URIZZ-WorkGuide\r\n\r\n")
         sb.append("Дата;Часы;Переработка ч;Заработок;Примечание\r\n")
         days.forEach { day ->
@@ -105,7 +104,6 @@ class HistoryFragment : Fragment() {
                 sb.append(line.comment.replace(";", ",").replace("\n", " "))
                 sb.append("\r\n")
             }
-
             sb.append("\r\n")
         }
 
@@ -117,8 +115,7 @@ class HistoryFragment : Fragment() {
                     put(MediaStore.Downloads.DISPLAY_NAME, fileName)
                     put(MediaStore.Downloads.MIME_TYPE, "text/csv")
                 }
-                val uri = requireContext().contentResolver
-                    .insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                val uri = requireContext().contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
                     ?: throw IllegalStateException("Не удалось создать файл")
                 requireContext().contentResolver.openOutputStream(uri)!!.use { out ->
                     out.write(sb.toString().toByteArray(Charsets.UTF_8))
@@ -138,16 +135,14 @@ class HistoryFragment : Fragment() {
     private fun exportBackup() {
         val root = org.json.JSONObject()
         root.put("app", "URIZZ WorkGuide")
-        root.put("version", 5) // Подняли версию, так как изменили структуру
+        root.put("version", 5)
         root.put("created", SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date()))
 
-        // Настройки расчётов
         val settings = org.json.JSONObject()
         settings.put("salary", prefs.getString(AppPrefs.KEY_SALARY, "28060"))
         settings.put("shifts_per_month", prefs.getString(AppPrefs.KEY_SHIFTS, "21"))
         settings.put("ndfl", prefs.getString(AppPrefs.KEY_NDFL, "13"))
         settings.put("shift_hours", prefs.getString(AppPrefs.KEY_SHIFT_HOURS, "8"))
-        // ДОБАВЛЕНО: сохраняем выбранный фильтр работ
         settings.put("entry_group_filter", prefs.getInt(AppPrefs.KEY_ENTRY_GROUP_FILTER, 0))
         root.put("settings", settings)
 
@@ -157,7 +152,6 @@ class HistoryFragment : Fragment() {
             w.put("code", work.code)
             w.put("name", work.name)
             w.put("hours", work.hours)
-            // ИСПРАВЛЕНО: сохраняем как 1 или 0, а не true/false
             w.put("is_favorite", if (work.isFavorite) 1 else 0)
             w.put("sort_order", work.sortOrder)
             w.put("instruction", db.getInstruction(work.id) ?: "")
@@ -203,8 +197,7 @@ class HistoryFragment : Fragment() {
                     put(MediaStore.Downloads.DISPLAY_NAME, fileName)
                     put(MediaStore.Downloads.MIME_TYPE, "application/json")
                 }
-                val uri = requireContext().contentResolver
-                    .insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                val uri = requireContext().contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
                     ?: throw IllegalStateException("Не удалось создать файл")
                 requireContext().contentResolver.openOutputStream(uri)!!.use { out ->
                     out.write(root.toString(2).toByteArray(Charsets.UTF_8))
@@ -223,8 +216,7 @@ class HistoryFragment : Fragment() {
 
     private fun importBackup(uri: Uri) {
         try {
-            val text = requireContext().contentResolver
-                .openInputStream(uri)!!.bufferedReader().use { it.readText() }
+            val text = requireContext().contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() }
             val root = org.json.JSONObject(text)
             if (root.optString("app") != "URIZZ WorkGuide") {
                 Toast.makeText(requireContext(), "Это не файл бэкапа URIZZ", Toast.LENGTH_LONG).show()
@@ -233,13 +225,9 @@ class HistoryFragment : Fragment() {
             val daysCount = root.optJSONArray("days")?.length() ?: 0
             AlertDialog.Builder(requireContext())
                 .setTitle("Восстановление")
-                .setMessage(
-                    "Бэкап от ${root.optString("created")}, дней в файле: $daysCount.\n\n" +
-                            "Дни с совпадающими датами будут перезаписаны. Продолжить?"
-                )
+                .setMessage("Бэкап от ${root.optString("created")}, дней в файле: $daysCount.\n\nДни с совпадающими датами будут перезаписаны. Продолжить?")
                 .setPositiveButton("Восстановить") { _, _ -> applyRestore(root) }
-                .setNegativeButton("Отмена", null)
-                .show()
+                .setNegativeButton("Отмена", null).show()
         } catch (e: Exception) {
             Toast.makeText(requireContext(), "Не удалось прочитать файл: ${e.message}", Toast.LENGTH_LONG).show()
         }
@@ -247,19 +235,16 @@ class HistoryFragment : Fragment() {
 
     private fun applyRestore(root: org.json.JSONObject) {
         try {
-            // 1. Настройки расчётов
             root.optJSONObject("settings")?.let { s ->
                 prefs.edit()
                     .putString(AppPrefs.KEY_SALARY, s.optString("salary", "28060"))
                     .putString(AppPrefs.KEY_SHIFTS, s.optString("shifts_per_month", "21"))
                     .putString(AppPrefs.KEY_NDFL, s.optString("ndfl", "13"))
                     .putString(AppPrefs.KEY_SHIFT_HOURS, s.optString("shift_hours", "8"))
-                    // ДОБАВЛЕНО: восстанавливаем фильтр работ
                     .putInt(AppPrefs.KEY_ENTRY_GROUP_FILTER, s.optInt("entry_group_filter", 0))
                     .apply()
             }
 
-            // 2. Работы: обновление по коду или добавление новых
             root.optJSONArray("works")?.let { arr ->
                 for (i in 0 until arr.length()) {
                     val w = arr.getJSONObject(i)
@@ -267,7 +252,6 @@ class HistoryFragment : Fragment() {
                         code = w.getString("code"),
                         name = w.getString("name"),
                         hours = w.getDouble("hours"),
-                        // ИСПРАВЛЕНО: поддержка как нового формата (1/0), так и старого (true/false)
                         isFavorite = w.optInt("is_favorite", 0) == 1 || w.optBoolean("is_favorite", false),
                         sortOrder = w.optInt("sort_order", 0),
                         instruction = w.optString("instruction", "")
@@ -275,7 +259,6 @@ class HistoryFragment : Fragment() {
                 }
             }
 
-            // 3. Дни: перезапись по дате, коды работ переводим в id
             root.optJSONArray("days")?.let { arr ->
                 for (i in 0 until arr.length()) {
                     val d = arr.getJSONObject(i)
@@ -303,7 +286,6 @@ class HistoryFragment : Fragment() {
                 }
             }
 
-            // 4. Календарь
             root.optJSONArray("calendar")?.let { arr ->
                 for (i in 0 until arr.length()) {
                     val c = arr.getJSONObject(i)
@@ -312,15 +294,14 @@ class HistoryFragment : Fragment() {
             }
 
             Toast.makeText(requireContext(), "Восстановление завершено", Toast.LENGTH_LONG).show()
-            // 5. Обновить список истории
             load()
         } catch (e: Exception) {
             Toast.makeText(requireContext(), "Ошибка восстановления: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
+}
 
-class DayAdapter(private val onClick: (DayRecord) -> Unit) :
-    RecyclerView.Adapter<DayAdapter.DayHolder>() {
+class DayAdapter(private val onClick: (DayRecord) -> Unit) : RecyclerView.Adapter<DayAdapter.DayHolder>() {
 
     private val items = mutableListOf<DayRecord>()
 
@@ -330,16 +311,11 @@ class DayAdapter(private val onClick: (DayRecord) -> Unit) :
         notifyDataSetChanged()
     }
 
-    class DayHolder(view: View) : RecyclerView.ViewHolder(view) {
-        val date: TextView = view.findViewById(R.id.text_day_date)
-        val summary: TextView = view.findViewById(R.id.text_day_summary)
-        val earnings: TextView = view.findViewById(R.id.text_day_earnings)
-    }
+    class DayHolder(val binding: ItemDayBinding) : RecyclerView.ViewHolder(binding.root)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): DayHolder {
-        val view = LayoutInflater.from(parent.context)
-            .inflate(R.layout.item_day, parent, false)
-        return DayHolder(view)
+        val binding = ItemDayBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        return DayHolder(binding)
     }
 
     override fun getItemCount() = items.size
@@ -347,14 +323,13 @@ class DayAdapter(private val onClick: (DayRecord) -> Unit) :
     override fun onBindViewHolder(holder: DayHolder, position: Int) {
         val day = items[position]
         val loc = Locale.forLanguageTag("ru")
-        holder.date.text = day.date
-        holder.summary.text = if (day.overtimeHours > 0) {
+        holder.binding.textDayDate.text = day.date
+        holder.binding.textDaySummary.text = if (day.overtimeHours > 0) {
             String.format(loc, "Часы: %.2f · Переработка: %.2f ч", day.totalHours, day.overtimeHours)
         } else {
             String.format(loc, "Часы: %.2f", day.totalHours)
         }
-        holder.earnings.text = String.format(loc, "%,.0f ₽", day.earnings)
-        holder.itemView.setOnClickListener { onClick(day) }
+        holder.binding.textDayEarnings.text = String.format(loc, "%,.0f ₽", day.earnings)
+        holder.binding.root.setOnClickListener { onClick(day) }
     }
-}
 }
