@@ -21,7 +21,8 @@
         android:layout_marginTop="8dp"
         android:background="@drawable/bg_button_ghost"
         android:text="Экспорт в CSV (для Excel)"
-        android:textColor="?attr/colorOnSurface" />
+        android:textColor="?attr/colorOnSurface"
+        android:textSize="16sp"/>
 
     <Button
         android:id="@+id/button_backup"
@@ -30,7 +31,8 @@
         android:layout_marginTop="4dp"
         android:background="@drawable/bg_button_ghost"
         android:text="Создать резервную копию JSON"
-        android:textColor="?attr/colorOnSurface" />
+        android:textColor="?attr/colorOnSurface"
+        android:textSize="16sp"/>
 
     <Button
         android:id="@+id/button_restore"
@@ -39,7 +41,8 @@
         android:layout_marginTop="4dp"
         android:background="@drawable/bg_button_ghost"
         android:text="Восстановить из файла JSON"
-        android:textColor="?attr/colorOnSurface" />
+        android:textColor="?attr/colorOnSurface"
+        android:textSize="16sp"/>
 
     <FrameLayout
         android:layout_width="match_parent"

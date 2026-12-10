@@ -180,7 +180,7 @@
                 android:paddingEnd="0dp"
                 android:text="Заполнить месяц"
                 android:textColor="?attr/colorOnSurface"
-                android:textSize="13sp" />
+                android:textSize="16sp" />
 
             <Button
                 android:id="@+id/button_autofill_year"
@@ -196,7 +196,7 @@
                 android:paddingEnd="0dp"
                 android:text="Заполнить год"
                 android:textColor="?attr/colorOnSurface"
-                android:textSize="13sp" />
+                android:textSize="16sp" />
         </LinearLayout>
 
         <!-- 7. СВОДКА ПОД КАЛЕНДАРЕМ -->
@@ -305,7 +305,8 @@
                 android:layout_marginTop="12dp"
                 android:background="@drawable/bg_button"
                 android:text="Сохранить настройки"
-                android:textColor="?attr/colorOnSurface" />
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="16sp"/>
         </LinearLayout>
 
         <!-- 9. ФОРМУЛА ЗАРАБОТКА -->
@@ -348,7 +349,8 @@
                 android:layout_marginTop="8dp"
                 android:background="@drawable/bg_button_ghost"
                 android:text="＋ Добавить операнд"
-                android:textColor="?attr/colorOnSurface" />
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="16sp"/>
 
             <Button
                 android:id="@+id/button_reset_formula"
@@ -357,7 +359,8 @@
                 android:layout_marginTop="4dp"
                 android:background="@drawable/bg_button_ghost"
                 android:text="Вернуть стандартную формулу"
-                android:textColor="?attr/colorOnSurface" />
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="16sp"/>
 
             <TextView
                 android:id="@+id/text_rate_info"
