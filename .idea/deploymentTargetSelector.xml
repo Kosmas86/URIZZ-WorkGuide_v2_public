@@ -8,10 +8,10 @@
       </SelectionState>
       <SelectionState runConfigName="main">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-12-10T17:36:53.212644643Z">
+        <DropdownSelection timestamp="2026-12-10T17:53:29.250772740Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="LocalEmulator" identifier="path=/home/kosmos86/.android/avd/Pixel_5.avd" />
+              <DeviceId pluginId="PhysicalDevice" identifier="serial=KBOR8HKFAAQ8ZHPJ" />
             </handle>
           </Target>
         </DropdownSelection>
