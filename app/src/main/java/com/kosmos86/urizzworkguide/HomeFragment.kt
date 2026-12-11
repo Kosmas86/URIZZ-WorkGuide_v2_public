@@ -155,6 +155,9 @@ class HomeFragment : Fragment() {
         val loc = Locale.forLanguageTag("ru")
         val today = iso.format(Calendar.getInstance().time)
 
+        // ==========================================
+        // 1. БЛОК "СЕГОДНЯ"
+        // ==========================================
         val todayDay = db.getDay(today)
         binding.textToday.text = when {
             todayDay != null -> "Сегодня день внесён"
@@ -169,6 +172,9 @@ class HomeFragment : Fragment() {
             else -> "Можно отдохнуть — или внести день заранее"
         }
 
+        // ==========================================
+        // 2. ПРОГРЕСС СМЕН (Только для текущего месяца)
+        // ==========================================
         if (mode == 0) {
             val cal = Calendar.getInstance()
             val planned = db.workDaysInMonth(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1)
@@ -187,16 +193,25 @@ class HomeFragment : Fragment() {
             binding.textProgress.visibility = View.GONE
         }
 
+        // ==========================================
+        // 3. СРАВНЕНИЕ С ПРОШЛЫМ МЕСЯЦЕМ (Только для текущего)
+        // ==========================================
         if (mode == 0) {
             val prev = Calendar.getInstance().apply { add(Calendar.MONTH, -1) }
             val prefix = String.format(Locale.US, "%04d-%02d", prev.get(Calendar.YEAR), prev.get(Calendar.MONTH) + 1)
             val prevDays = db.getAllDays().filter { it.date.startsWith(prefix) }
+
             if (prevDays.isNotEmpty()) {
                 val cur = days.sumOf { it.earnings }
                 val old = prevDays.sumOf { it.earnings }
                 val diff = cur - old
                 val pct = if (old > 0) diff / old * 100 else 0.0
-                binding.textCompare.text = String.format(loc, "%s%,.0f ₽ · %s%.0f%% к прошлому месяцу", if (diff >= 0) "+" else "−", kotlin.math.abs(diff), if (pct >= 0) "+" else "−", kotlin.math.abs(pct))
+
+                binding.textCompare.text = String.format(
+                    loc, "%s%,.0f ₽ · %s%.0f%% к прошлому месяцу",
+                    if (diff >= 0) "+" else "−", kotlin.math.abs(diff),
+                    if (pct >= 0) "+" else "−", kotlin.math.abs(pct)
+                )
                 binding.textCompare.setTextColor(if (diff >= 0) cAccent() else cDanger())
                 binding.textCompare.visibility = View.VISIBLE
             } else {
@@ -206,6 +221,57 @@ class HomeFragment : Fragment() {
             binding.textCompare.visibility = View.GONE
         }
 
+        // ==========================================
+        // 4. МЕТРИКИ (Дней, Переработка, Недобор, Результат)
+        // ==========================================
+        binding.textDaysCount.text = days.size.toString()
+
+        // Переработка (считается всегда)
+        val overtimeHours = days.sumOf { (it.totalHours - p.shiftHours).coerceAtLeast(0.0) }
+        binding.textOvertime.text = String.format(loc, "%.2f ч", overtimeHours)
+        binding.textOvertime.setTextColor(if (overtimeHours > 0) cAccent() else cSecondary())
+
+        // Недобор (по часам)
+        val deficitHours = days.sumOf { (p.shiftHours - it.totalHours).coerceAtLeast(0.0) }
+
+        if (deficitHours > 0) {
+            binding.cardDeficit.visibility = View.VISIBLE
+            binding.textDeficit.text = String.format(loc, "%.1f ч", deficitHours)
+
+            if (p.calcMode == CalcMode.ACTUAL) {
+                // Режим "По факту" — недобор бьет по карману
+                binding.textDeficitLabel.text = "НЕДОБОР (В ЗП)"
+                binding.textDeficit.setTextColor(cDanger())
+                binding.textDeficitLabel.setTextColor(cDanger())
+            } else {
+                // Режим "Полная смена" — недобор справочный
+                binding.textDeficitLabel.text = "НЕДОБОР (СПРАВОЧНО)"
+                binding.textDeficit.setTextColor(cSecondary())
+                binding.textDeficitLabel.setTextColor(cSecondary())
+            }
+        } else {
+            binding.cardDeficit.visibility = View.GONE
+        }
+
+        // Результат (разница между фактическим доходом и идеальным)
+        val expected = days.size * p.shiftHours * PayCalc.normHour(p)
+        val result = days.sumOf { it.earnings } - expected
+
+        binding.textResult.text = String.format(
+            loc, "%s%,.0f ₽",
+            if (result >= 0) "+" else "−", kotlin.math.abs(result)
+        )
+        binding.textResult.setTextColor(
+            when {
+                result > 0 -> cAccent()
+                result < 0 -> cDanger()
+                else -> cSecondary()
+            }
+        )
+
+        // ==========================================
+        // 5. ТОП РАБОТ
+        // ==========================================
         val totals = mutableMapOf<Long, Double>()
         days.forEach { d ->
             db.getDayWorks(d.id).forEach { line ->
@@ -213,39 +279,42 @@ class HomeFragment : Fragment() {
             }
         }
         val top = totals.entries.sortedByDescending { it.value }.take(5)
-        binding.textTopWorks.text = if (top.isEmpty()) "В периоде ещё нет работ"
-        else top.joinToString("\n") { (id, qty) ->
-            val w = db.getWorkById(id)
-            String.format(loc, "%s  %s   ×%s", w?.code ?: "?", w?.name ?: "", formatQty(qty))
+
+        if (top.isEmpty()) {
+            binding.cardTopWorks.visibility = View.GONE
+        } else {
+            binding.cardTopWorks.visibility = View.VISIBLE
+            binding.textTopWorks.text = top.joinToString("\n") { (id, qty) ->
+                val w = db.getWorkById(id)
+                String.format(loc, "%s  %s   ×%s", w?.code ?: "?", w?.name ?: "", formatQty(qty))
+            }
         }
 
+        // ==========================================
+        // 6. ПОСЛЕДНИЕ ДНИ
+        // ==========================================
         binding.containerRecent.removeAllViews()
         val recentDays = db.getAllDays().take(3)
-        recentDays.forEach { day ->
-            val row = TextView(requireContext()).apply {
-                text = String.format(loc, "%s   %.2f ч   %,.0f ₽", day.date, day.totalHours, day.earnings)
-                textSize = 15f
-                setTextColor(cPrimary())
-                setPadding(0, 14, 0, 14)
-                setOnClickListener {
-                    val i = Intent(requireContext(), DayDetailActivity::class.java)
-                    i.putExtra(DayDetailActivity.EXTRA_DATE, day.date)
-                    startActivity(i)
-                }
-            }
-            binding.containerRecent.addView(row)
-        }
+
         if (recentDays.isEmpty()) {
-            binding.containerRecent.addView(TextView(requireContext()).apply {
-                text = "Дней пока нет"
-                textSize = 14f
-                setTextColor(cSecondary())
-                setPadding(0, 14, 0, 14)
-            })
+            binding.cardRecent.visibility = View.GONE
+        } else {
+            binding.cardRecent.visibility = View.VISIBLE
+            recentDays.forEach { day ->
+                val row = TextView(requireContext()).apply {
+                    text = String.format(loc, "%s   %.2f ч   %,.0f ₽", day.date, day.totalHours, day.earnings)
+                    textSize = 15f
+                    setTextColor(cPrimary())
+                    setPadding(0, 14, 0, 14)
+                    setOnClickListener {
+                        val i = Intent(requireContext(), DayDetailActivity::class.java)
+                        i.putExtra(DayDetailActivity.EXTRA_DATE, day.date)
+                        startActivity(i)
+                    }
+                }
+                binding.containerRecent.addView(row)
+            }
         }
-        // Скрываем карточки, если данных нет
-        binding.cardTopWorks.visibility = if (top.isEmpty()) View.GONE else View.VISIBLE
-        binding.cardRecent.visibility = if (recentDays.isEmpty()) View.GONE else View.VISIBLE
     }
 
     private fun formatHours(value: Double): String {

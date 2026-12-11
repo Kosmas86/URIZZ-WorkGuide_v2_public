@@ -206,21 +206,60 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         val loc = Locale.forLanguageTag("ru")
         val p = pay()
         val total = totalHours()
-        val inNorm = minOf(total, p.shiftHours)
+        val isWork = db.isWorkDay(selectedDate)
+
+        val inNorm = if (p.calcMode == CalcMode.FULL_SHIFT && isWork) p.shiftHours else minOf(total, p.shiftHours)
         val over = (total - p.shiftHours).coerceAtLeast(0.0)
-        val deficit = (p.shiftHours - total).coerceAtLeast(0.0)
+        val deficit = PayCalc.deficitHours(p, total, isWork)
+        val deficitMoney = PayCalc.deficitEarnings(p, total, isWork)
 
         binding.textTotalHours.text = String.format(loc, "Часы: %.2f", total)
-        binding.textNorm.text = if (deficit > 0) String.format(loc, "Норма: %.2f ч (недобор %.2f ч)", inNorm, deficit) else String.format(loc, "Норма: %.2f ч", inNorm)
-        binding.textNorm.setTextColor(if (deficit > 0) color(R.color.danger) else color(R.color.accent))
 
-        binding.textOvertime.text = if (over > 0) String.format(loc, "Переработка: %.2f ч", over) else "Переработка: нет"
-        val accent = color(R.color.accent); val danger = color(R.color.danger); val secondary = color(R.color.text_secondary)
-        binding.textOvertime.setTextColor(if (over > 0) accent else secondary)
+        // Норма
+        if (deficit > 0) {
+            if (p.calcMode == CalcMode.FULL_SHIFT) {
+                binding.textNorm.text = String.format(loc, "Норма: %.2f ч (оплачена)", p.shiftHours)
+                binding.textNorm.setTextColor(color(R.color.accent))
+            } else {
+                binding.textNorm.text = String.format(loc, "Норма: %.2f ч (недобор %.2f ч)", inNorm, deficit)
+                binding.textNorm.setTextColor(color(R.color.danger))
+            }
+        } else {
+            binding.textNorm.text = String.format(loc, "Норма: %.2f ч", p.shiftHours)
+            binding.textNorm.setTextColor(color(R.color.accent))
+        }
 
-        val balance = over - deficit
-        binding.textDayBalance.text = String.format(loc, "Итог дня: %s%.2f ч", if (balance >= 0) "+" else "−", kotlin.math.abs(balance))
-        binding.textDayBalance.setTextColor(when { balance > 0 -> accent; balance < 0 -> danger; else -> secondary })
+        // Переработка (всегда)
+        val accent = color(R.color.accent)
+        val danger = color(R.color.danger)
+        val secondary = color(R.color.text_secondary)
+
+        if (over > 0) {
+            binding.textOvertime.text = String.format(loc, "Переработка: %.2f ч", over)
+            binding.textOvertime.setTextColor(accent)
+            // Если есть переработка, баланс дня положительный
+            binding.textDayBalance.text = String.format(loc, "Итог дня: +%.2f ч", over)
+            binding.textDayBalance.setTextColor(accent)
+        } else {
+            binding.textOvertime.text = "Переработка: нет"
+            binding.textOvertime.setTextColor(secondary)
+
+            if (deficit > 0) {
+                if (p.calcMode == CalcMode.FULL_SHIFT) {
+                    // Показываем, что смена оплачена, но есть справочный недобор
+                    binding.textDayBalance.text = String.format(loc, "Недобор: %.2f ч (−%,.0f ₽)", deficit, deficitMoney)
+                    binding.textDayBalance.setTextColor(secondary)
+                } else {
+                    // Показываем минус
+                    binding.textDayBalance.text = String.format(loc, "Итог дня: −%.2f ч", deficit)
+                    binding.textDayBalance.setTextColor(danger)
+                }
+            } else {
+                // Полная норма
+                binding.textDayBalance.text = "Итог дня: +0.00 ч"
+                binding.textDayBalance.setTextColor(secondary)
+            }
+        }
     }
 
     private fun color(id: Int) = ContextCompat.getColor(requireContext(), id)
@@ -354,9 +393,21 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
     }
 
     private fun saveDay() {
-        if (!quantities.values.any { it > 0.0 }) { Toast.makeText(requireContext(), "Отметьте хотя бы одну работу", Toast.LENGTH_SHORT).show(); return }
-        val p = pay(); val hours = totalHours()
-        db.saveDay(selectedDate, "", "", quantities, comments, hours, PayCalc.dayGross(p, hours), (hours - p.shiftHours).coerceAtLeast(0.0))
-        Toast.makeText(requireContext(), "День сохранён", Toast.LENGTH_SHORT).show()
-    }
+        if (!quantities.values.any { it > 0.0 }) { Toast.makeText(requireContext(),
+            "Отметьте хотя бы одну работу", Toast.LENGTH_SHORT).show(); return }
+        val p = pay()
+        val hours = totalHours()
+        val isWork = db.isWorkDay(selectedDate) // Проверяем календарь
+
+        db.saveDay(
+            date = selectedDate,
+            status = "",
+            note = "",
+            quantities = quantities,
+            comments = comments,
+            totalHours = hours,
+            earnings = PayCalc.dayGross(p, hours, isWork), // Передаем isWork
+            overtimeHours = (hours - p.shiftHours).coerceAtLeast(0.0)
+        )
+}
 }

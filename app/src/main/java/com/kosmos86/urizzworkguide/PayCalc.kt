@@ -11,13 +11,21 @@ data class Operand(
     val enabled: Boolean = true
 )
 
+// Режимы расчета зарплаты за день
+enum class CalcMode {
+    ACTUAL, // По фактическим часам (Текущий)
+    FULL_SHIFT // Полная смена (Новый)
+}
+
 object PayCalc {
+
     data class Params(
         val salary: Double,
         val shiftsPerMonth: Double,
         val ndfl: Double,
         val shiftHours: Double,
-        val operands: List<Operand>
+        val operands: List<Operand>,
+        val calcMode: CalcMode = CalcMode.ACTUAL // По умолчанию текущий режим
     )
 
     fun paramsFor(db: DbHelper, prefs: SharedPreferences, year: Int, month: Int): Params {
@@ -29,12 +37,18 @@ object PayCalc {
     fun fromPrefs(prefs: SharedPreferences): Params {
         fun d(key: String, def: Double): Double =
             prefs.getString(key, def.toString())?.replace(',', '.')?.toDoubleOrNull() ?: def
+
+        // Читаем режим (0 - ACTUAL, 1 - FULL_SHIFT)
+        val modeInt = prefs.getInt(AppPrefs.KEY_CALC_MODE, 0)
+        val mode = if (modeInt == 1) CalcMode.FULL_SHIFT else CalcMode.ACTUAL
+
         return Params(
             salary = d("salary", 28060.0),
             shiftsPerMonth = d("shifts_per_month", 21.0),
             ndfl = d("ndfl", 13.0) / 100.0,
             shiftHours = d("shift_hours", 8.0),
-            operands = readOperands(prefs)
+            operands = readOperands(prefs),
+            calcMode = mode
         )
     }
 
@@ -94,11 +108,43 @@ object PayCalc {
 
     fun overHour(p: Params): Double = okladHour(p) * (1 + sumOf(p, 1) + sumOf(p, 2))
 
-    fun dayGross(p: Params, hours: Double): Double {
-        val inNorm = minOf(hours, p.shiftHours)
-        val over = (hours - p.shiftHours).coerceAtLeast(0.0)
+    // ============================================================
+    // НОВАЯ ЛОГИКА РАСЧЕТА ДНЯ
+    // ============================================================
+    // hours - сколько отработано
+    // isWorkDay - отмечен ли день в календаре как рабочий
+    fun dayGross(p: Params, hours: Double, isWorkDay: Boolean = true): Double {
+        if (hours <= 0.0) return 0.0 // Если 0 часов, то и платить не за что
+
+        val over = (hours - p.shiftHours).coerceAtLeast(0.0) // Переработка
+
+        // Если выбран режим "Полная смена" И день рабочий, то платим за всю смену
+        val inNorm = if (p.calcMode == CalcMode.FULL_SHIFT && isWorkDay) {
+            p.shiftHours
+        } else {
+            minOf(hours, p.shiftHours)
+        }
+
         return inNorm * normHour(p) + over * overHour(p)
     }
+
+    // Расчет недобора по часам (для отображения)
+    fun deficitHours(p: Params, hours: Double, isWorkDay: Boolean): Double {
+        if (hours <= 0.0) return 0.0
+        // Недобор считаем только если день рабочий. В выходной нет нормы - нет недобора.
+        return if (isWorkDay) {
+            (p.shiftHours - hours).coerceAtLeast(0.0)
+        } else {
+            0.0
+        }
+    }
+
+    // Расчет недобора по деньгам (для отображения)
+    fun deficitEarnings(p: Params, hours: Double, isWorkDay: Boolean): Double {
+        return deficitHours(p, hours, isWorkDay) * normHour(p)
+    }
+
+    // ============================================================
 
     fun monthGross(p: Params): Double =
         p.salary * (1 + sumOf(p, 0)) * (1 + sumOf(p, 1))

@@ -83,6 +83,7 @@ class CalcFragment : Fragment() {
         setupPaletteSpinner()
         refreshOperandList()
         updateRateCard()
+        setupCalcModeSpinner()
 
         val today = LocalDate.now()
         if (year == today.year && month == today.monthValue && !db.hasCalendarDaysInMonth(year, month)) {
@@ -100,6 +101,31 @@ class CalcFragment : Fragment() {
     // ==========================================
     // НОВЫЕ ФУНКЦИИ ПЕРЕРАСЧЕТА
     // ==========================================
+
+    private fun setupCalcModeSpinner() {
+        val modes = listOf(0, 1) // 0 - ACTUAL, 1 - FULL_SHIFT
+        val labels = listOf("Фактические часы", "Полная смена")
+
+        binding.spinnerCalcMode.adapter = ArrayAdapter(requireContext(), R.layout.item_spinner, labels).apply {
+            setDropDownViewResource(R.layout.item_spinner_dropdown)
+        }
+
+        val currentMode = prefs.getInt(AppPrefs.KEY_CALC_MODE, 0)
+        binding.spinnerCalcMode.setSelection(modes.indexOf(currentMode).coerceAtLeast(0))
+
+        binding.spinnerCalcMode.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long) {
+                val selected = modes[pos]
+                if (selected != prefs.getInt(AppPrefs.KEY_CALC_MODE, 0)) {
+                    prefs.edit().putInt(AppPrefs.KEY_CALC_MODE, selected).apply()
+                    db.recalculateAllDays(prefs) // Пересчитываем всю историю
+                    updateSummary()
+                    Toast.makeText(requireContext(), "Метод расчета изменен", Toast.LENGTH_SHORT).show()
+                }
+            }
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+        }
+    }
 
     private fun clearMonth() {
         AlertDialog.Builder(requireContext())

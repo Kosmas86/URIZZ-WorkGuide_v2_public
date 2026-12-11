@@ -154,11 +154,11 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", nul
                 val year = cal.get(Calendar.YEAR)
                 val month = cal.get(Calendar.MONTH) + 1
 
-                // Получаем актуальные параметры (кол-во смен могло измениться)
                 val p = PayCalc.paramsFor(this, prefs, year, month)
+                val isWorkDay = isWorkDay(day.date) // Проверяем календарь
 
-                // Пересчитываем на основе сохраненных totalHours
-                val newEarnings = PayCalc.dayGross(p, day.totalHours)
+                // Считаем с учетом режима и дня календаря
+                val newEarnings = PayCalc.dayGross(p, day.totalHours, isWorkDay)
                 val newOvertime = (day.totalHours - p.shiftHours).coerceAtLeast(0.0)
 
                 val cv = ContentValues().apply {

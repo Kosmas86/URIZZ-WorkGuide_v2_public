@@ -51,7 +51,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:background="?android:attr/colorBackground">
 
         <TextView
             android:layout_width="0dp"
@@ -67,10 +68,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
-            android:background="@drawable/bg_input"
+            android:background="?android:attr/colorBackground"
             android:minWidth="120dp"
             android:padding="8dp"
-            android:popupBackground="@drawable/bg_spinner_popup" />
+            />
 
         <!-- Кнопка, открывающая выпадающее меню -->
         <TextView
