@@ -6,44 +6,86 @@
     android:orientation="vertical"
     android:padding="16dp">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="История"
-        android:textColor="?attr/colorOnSurface"
-        android:textSize="22sp"
-         />
-
-    <Button
-        android:id="@+id/button_export"
+    <!-- Кастомный период (скрыт по умолчанию) -->
+    <LinearLayout
+        android:id="@+id/layout_custom"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:background="@drawable/bg_button_ghost"
-        android:text="Экспорт в CSV (для Excel)"
-        android:textColor="?attr/colorOnSurface"
-        android:textSize="16sp"/>
+        android:orientation="vertical"
+        android:visibility="gone">
 
-    <Button
-        android:id="@+id/button_backup"
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/text_from"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/bg_card_inner"
+                android:padding="12dp"
+                android:text="С: —"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/text_to"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_card_inner"
+                android:padding="12dp"
+                android:text="По: —"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="14sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Кнопки управления -->
+    <!-- Заголовок с фильтром и меню действий -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:background="@drawable/bg_button_ghost"
-        android:text="Создать резервную копию JSON"
-        android:textColor="?attr/colorOnSurface"
-        android:textSize="16sp"/>
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-    <Button
-        android:id="@+id/button_restore"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:background="@drawable/bg_button_ghost"
-        android:text="Восстановить из файла JSON"
-        android:textColor="?attr/colorOnSurface"
-        android:textSize="16sp"/>
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="История"
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="22sp"
+            android:textStyle="bold" />
 
+        <Spinner
+            android:id="@+id/spinner_period"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_input"
+            android:minWidth="120dp"
+            android:padding="8dp"
+            android:popupBackground="@drawable/bg_spinner_popup" />
+
+        <!-- Кнопка, открывающая выпадающее меню -->
+        <TextView
+            android:id="@+id/text_actions"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:padding="8dp"
+            android:text="⋮"
+            android:textColor="?attr/colorPrimary"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Список дней -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -60,8 +102,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:text="Дней пока нет.\nВнесите работы на вкладке «Работа»"
             android:gravity="center"
+            android:text="Нет данных за этот период"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="16sp"
             android:visibility="gone" />

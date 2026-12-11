@@ -2,19 +2,20 @@ package com.kosmos86.urizzworkguide
 
 import android.content.ContentValues
 import android.content.Context
+import android.content.SharedPreferences
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Locale
 
-class DbHelper(context: Context) :
-// ВЕРСИЯ БАЗЫ ПОДНЯТА ДО 9
-    SQLiteOpenHelper(context, "workguide.db", null, 9) {
+class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", null, 8) {
 
     private val workColumns = "id, code, name, hours, is_favorite, sort_order"
 
     // ============================================================
-    // СОЗДАНИЕ ТАБЛИЦ
+    // СОЗДАНИЕ ТАБЛИЦ (Вынесено для устранения дублей)
     // ============================================================
 
     private fun createWorksTable(db: SQLiteDatabase) {
@@ -46,7 +47,6 @@ class DbHelper(context: Context) :
     }
 
     private fun createDayWorksTable(db: SQLiteDatabase) {
-        // Убран ошибочный XML-комментарий. SQL-запрос чистый.
         db.execSQL(
             """CREATE TABLE day_works (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, 
@@ -70,10 +70,6 @@ class DbHelper(context: Context) :
         )
     }
 
-    // ============================================================
-    // ЖИЗНЕННЫЙ ЦИКЛ БАЗЫ ДАННЫХ
-    // ============================================================
-
     override fun onCreate(db: SQLiteDatabase) {
         createWorksTable(db)
         createDaysTable(db)
@@ -91,22 +87,15 @@ class DbHelper(context: Context) :
             return
         }
 
-        if (oldVersion < 3) {
-            db.execSQL("ALTER TABLE works ADD COLUMN instruction TEXT")
-        }
-
-        if (oldVersion < 4) {
-            db.execSQL("ALTER TABLE days ADD COLUMN overtime_hours REAL NOT NULL DEFAULT 0")
-        }
+        if (oldVersion < 3) db.execSQL("ALTER TABLE works ADD COLUMN instruction TEXT")
+        if (oldVersion < 4) db.execSQL("ALTER TABLE days ADD COLUMN overtime_hours REAL NOT NULL DEFAULT 0")
 
         if (oldVersion < 5) {
             db.execSQL("ALTER TABLE day_works ADD COLUMN comment TEXT DEFAULT ''")
             createCalendarDaysTable(db)
         }
 
-        if (oldVersion < 6) {
-            db.execSQL("ALTER TABLE calendar_days ADD COLUMN kind INTEGER NOT NULL DEFAULT 0")
-        }
+        if (oldVersion < 6) db.execSQL("ALTER TABLE calendar_days ADD COLUMN kind INTEGER NOT NULL DEFAULT 0")
 
         if (oldVersion < 7) {
             val exists = db.rawQuery("SELECT id FROM works WHERE code = ?", arrayOf("ПР.01")).use { it.moveToFirst() }
@@ -130,20 +119,7 @@ class DbHelper(context: Context) :
                 }
             }
         }
-
-        // НОВЫЙ БЛОК ДЛЯ ВЕРСИИ 9: Принудительно добавляем колонку, если её вдруг нет
-        if (oldVersion < 9) {
-            try {
-                db.execSQL("ALTER TABLE day_works ADD COLUMN comment TEXT DEFAULT ''")
-            } catch (e: Exception) {
-                // Если колонка уже существует, SQLite выдаст ошибку. Мы её просто игнорируем.
-            }
-        }
     }
-
-    // ============================================================
-    // ВНУТРЕННИЕ МЕТОДЫ
-    // ============================================================
 
     private fun seedWorks(db: SQLiteDatabase) {
         WorkSeed.works.forEachIndexed { index, work ->
@@ -157,14 +133,64 @@ class DbHelper(context: Context) :
         }
     }
 
+    // ============================================================
+    // НОВЫЕ МЕТОДЫ ДЛЯ ПЕРЕРАСЧЕТА И ОЧИСТКИ
+    // ============================================================
+
+    /**
+     * Пересчитывает зарплату и переработку для ВСЕХ сохраненных дней.
+     * Вызывается, когда пользователь меняет календарь (кол-во смен).
+     */
+    fun recalculateAllDays(prefs: SharedPreferences) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val days = getAllDays()
+            val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+
+            for (day in days) {
+                val cal = Calendar.getInstance()
+                cal.time = dateFormat.parse(day.date)!!
+                val year = cal.get(Calendar.YEAR)
+                val month = cal.get(Calendar.MONTH) + 1
+
+                // Получаем актуальные параметры (кол-во смен могло измениться)
+                val p = PayCalc.paramsFor(this, prefs, year, month)
+
+                // Пересчитываем на основе сохраненных totalHours
+                val newEarnings = PayCalc.dayGross(p, day.totalHours)
+                val newOvertime = (day.totalHours - p.shiftHours).coerceAtLeast(0.0)
+
+                val cv = ContentValues().apply {
+                    put("earnings", newEarnings)
+                    put("overtime_hours", newOvertime)
+                }
+                db.update("days", cv, "id = ?", arrayOf(day.id.toString()))
+            }
+            db.setTransactionSuccessful()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /**
+     * Очищает календарь за указанный месяц (для функции "Заполнить заново")
+     */
+    fun clearCalendarForMonth(year: Int, month: Int) {
+        val prefix = String.format(Locale.US, "%04d-%02d", year, month)
+        writableDatabase.delete("calendar_days", "date LIKE ?", arrayOf("$prefix%"))
+    }
+
+    // ============================================================
+    // СТАНДАРТНЫЕ МЕТОДЫ ЧТЕНИЯ/ЗАПИСИ
+    // ============================================================
+
     private fun parseWork(c: Cursor): Work = Work(
         id = c.getLong(0), code = c.getString(1), name = c.getString(2), hours = c.getDouble(3),
         isFavorite = c.getInt(4) == 1, sortOrder = c.getInt(5)
     )
-
-    // ============================================================
-    // РАБОТА С РАБОТАМИ
-    // ============================================================
 
     fun getAllWorks(): List<Work> {
         val list = mutableListOf<Work>()
@@ -212,10 +238,6 @@ class DbHelper(context: Context) :
             writableDatabase.insert("works", null, cv)
         }
     }
-
-    // ============================================================
-    // РАБОТА С ДНЯМИ И ЗАПИСЯМИ
-    // ============================================================
 
     fun getDayComments(date: String): Map<Long, String> {
         val map = mutableMapOf<Long, String>()
@@ -305,10 +327,6 @@ class DbHelper(context: Context) :
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
     }
-
-    // ============================================================
-    // РАБОТА С КАЛЕНДАРЕМ
-    // ============================================================
 
     fun isWorkDay(date: String): Boolean {
         readableDatabase.rawQuery("SELECT is_work FROM calendar_days WHERE date = ?", arrayOf(date)).use { c -> if (c.moveToFirst()) return c.getInt(0) == 1 }
