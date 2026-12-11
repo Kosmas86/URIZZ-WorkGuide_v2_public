@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">ЮРИЦ ПрофУчет</string>
+    <string name="calendar_instruction">Нажатие переключает день по кругу: рабочий → больничный →
+        не рабочий.\nКнопки заполняют период рабочими днями 5/2\n</string>
 </resources>

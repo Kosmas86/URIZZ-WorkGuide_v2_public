@@ -155,11 +155,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="Нажатие переключает день по кругу: рабочий → больничный → не рабочий"
+            android:text="@string/calendar_instruction"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="13sp" />
 
-        <!-- 6. КНОПКИ ЗАПОЛНЕНИЯ -->
+        <!-- 6. КНОПКИ УПРАВЛЕНИЯ КАЛЕНДАРЕМ -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -178,12 +178,29 @@
                 android:maxLines="1"
                 android:paddingStart="0dp"
                 android:paddingEnd="0dp"
-                android:text="Заполнить месяц"
+                android:text="Месяц"
                 android:textColor="?attr/colorOnSurface"
-                android:textSize="16sp" />
+                android:textSize="12sp" />
 
             <Button
                 android:id="@+id/button_autofill_year"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_button_ghost"
+                android:insetLeft="0dp"
+                android:insetRight="0dp"
+                android:maxLines="1"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
+                android:text="Год"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btn_clear_month"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
@@ -194,9 +211,9 @@
                 android:maxLines="1"
                 android:paddingStart="0dp"
                 android:paddingEnd="0dp"
-                android:text="Заполнить год"
-                android:textColor="?attr/colorOnSurface"
-                android:textSize="16sp" />
+                android:text="Сброс"
+                android:textColor="@color/danger"
+                android:textSize="12sp" />
         </LinearLayout>
 
         <!-- 7. СВОДКА ПОД КАЛЕНДАРЕМ -->

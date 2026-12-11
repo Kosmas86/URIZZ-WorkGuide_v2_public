@@ -60,6 +60,10 @@ class CalcFragment : Fragment() {
         binding.btnNextMonth.setOnClickListener { shiftMonth(1) }
         binding.btnFill.setOnClickListener { fillMonth() }
         binding.buttonAutofillYear.setOnClickListener { autoFillYear() }
+
+        // ОБРАБОТЧИК НОВОЙ КНОПКИ СБРОСА
+        binding.btnClearMonth.setOnClickListener { clearMonth() }
+
         binding.buttonSave.setOnClickListener { saveSettings() }
         binding.buttonAddOperand.setOnClickListener { operandDialog(null, -1) }
         binding.buttonResetFormula.setOnClickListener {
@@ -68,8 +72,11 @@ class CalcFragment : Fragment() {
                 .setMessage("Вернуть Премия 35% + РК 70% + Северные 50%?")
                 .setPositiveButton("Вернуть") { _, _ ->
                     PayCalc.writeOperands(prefs, PayCalc.defaultOperands())
-                    refreshOperandList(); updateRateCard(); updateSummary()
-                }.setNegativeButton("Отмена", null).show()
+                    refreshOperandList()
+                    updateRateCard()
+                    updateSummary()
+                }
+                .setNegativeButton("Отмена", null).show()
         }
 
         setupThemeSpinner()
@@ -88,6 +95,24 @@ class CalcFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    // ==========================================
+    // НОВЫЕ ФУНКЦИИ ПЕРЕРАСЧЕТА
+    // ==========================================
+
+    private fun clearMonth() {
+        AlertDialog.Builder(requireContext())
+            .setTitle("Очистить месяц")
+            .setMessage("Удалить все отметки о рабочих днях в этом месяце? Зарплата за сохраненные дни будет пересчитана.")
+            .setPositiveButton("Очистить") { _, _ ->
+                db.clearCalendarForMonth(year, month)
+                db.recalculateAllDays(prefs) // Пересчитываем историю
+                rebuild()
+                Toast.makeText(requireContext(), "Календарь очищен", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
     }
 
     private fun setupThemeSpinner() {
@@ -229,6 +254,7 @@ class CalcFragment : Fragment() {
             .putString(AppPrefs.KEY_SHIFT_HOURS, binding.editShiftHours.text.toString().trim())
             .putString(AppPrefs.KEY_NDFL, binding.editNdfl.text.toString().trim())
             .apply()
+        db.recalculateAllDays(prefs) // Пересчитываем историю при смене оклада/налога
         updateRateCard(); updateSummary()
         Toast.makeText(requireContext(), "Настройки сохранены", Toast.LENGTH_SHORT).show()
     }
@@ -241,6 +267,7 @@ class CalcFragment : Fragment() {
     private fun autoFillYear() {
         val currentYear = LocalDate.now().year
         db.autoFillYear(currentYear, holidays)
+        db.recalculateAllDays(prefs) // ПЕРЕСЧЕТ ПОСЛЕ ЗАПОЛНЕНИЯ ГОДА
         Toast.makeText(requireContext(), "Календарь на $currentYear год заполнен", Toast.LENGTH_SHORT).show()
         rebuild()
     }
@@ -253,6 +280,7 @@ class CalcFragment : Fragment() {
             val holiday = holidays.contains(String.format(Locale.US, "%02d-%02d", month, d))
             db.setWorkDay(date.toString(), !(weekend || holiday))
         }
+        db.recalculateAllDays(prefs) // ПЕРЕСЧЕТ ПОСЛЕ ЗАПОЛНЕНИЯ МЕСЯЦА
         rebuild()
     }
 
@@ -307,6 +335,7 @@ class CalcFragment : Fragment() {
                 1 -> { db.setWorkDay(key, true); db.setDayKind(key, 1) }
                 else -> { db.setWorkDay(key, false); db.setDayKind(key, 0) }
             }
+            db.recalculateAllDays(prefs) // ПЕРЕСЧЕТ ПРИ ТАПЕ ПО ДНЮ
             rebuild()
         }
     }

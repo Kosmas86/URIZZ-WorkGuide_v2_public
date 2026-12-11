@@ -75,4 +75,13 @@
         <item name="colorSurfaceVariant">@color/sand_surface_variant</item>
         <item name="android:colorBackground">@color/sand_bg</item>
     </style>
+
+    <!-- Стиль для выпадающего меню (Действия ⋮) -->
+    <style name="CustomPopupMenu" parent="Widget.Material3.PopupMenu">
+        <!-- Используем наш drawable с закругленными углами и цветом карточки -->
+        <item name="android:popupBackground">@drawable/bg_card</item>
+        <item name="android:popupElevation">8dp</item>
+        <!-- Отступы внутри меню -->
+        <item name="android:popupAnimationStyle">@android:style/Animation</item>
+    </style>
 </resources>

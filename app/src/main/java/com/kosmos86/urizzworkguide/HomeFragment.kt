@@ -243,6 +243,9 @@ class HomeFragment : Fragment() {
                 setPadding(0, 14, 0, 14)
             })
         }
+        // Скрываем карточки, если данных нет
+        binding.cardTopWorks.visibility = if (top.isEmpty()) View.GONE else View.VISIBLE
+        binding.cardRecent.visibility = if (recentDays.isEmpty()) View.GONE else View.VISIBLE
     }
 
     private fun formatHours(value: Double): String {

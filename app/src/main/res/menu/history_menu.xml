@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/action_export"
+        android:title="Экспорт в CSV" />
+    <item
+        android:id="@+id/action_backup"
+        android:title="Скачать бэкап" />
+    <item
+        android:id="@+id/action_restore"
+        android:title="Восстановить из бэкапа" />
+</menu>

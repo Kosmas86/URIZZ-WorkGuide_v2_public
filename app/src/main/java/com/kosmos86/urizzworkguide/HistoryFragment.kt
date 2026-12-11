@@ -1,5 +1,6 @@
 package com.kosmos86.urizzworkguide
 
+import android.app.DatePickerDialog
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -10,6 +11,8 @@ import android.provider.MediaStore
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
+import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -20,9 +23,9 @@ import com.kosmos86.urizzworkguide.databinding.FragmentHistoryBinding
 import com.kosmos86.urizzworkguide.databinding.ItemDayBinding
 import java.io.File
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-
 
 class HistoryFragment : Fragment() {
 
@@ -31,6 +34,13 @@ class HistoryFragment : Fragment() {
 
     private lateinit var db: DbHelper
     private lateinit var adapter: DayAdapter
+
+    // Переменные для фильтрации по периодам
+    private val iso = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    private val ru = SimpleDateFormat("dd.MM.yyyy", Locale.forLanguageTag("ru"))
+    private var mode = 0 // 0 - текущий, 1 - прошлый, 2 - произвольный
+    private var customFrom = iso.format(Calendar.getInstance().time)
+    private var customTo = customFrom
 
     private val prefs by lazy {
         requireActivity().getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE)
@@ -58,9 +68,13 @@ class HistoryFragment : Fragment() {
         binding.recyclerDays.layoutManager = LinearLayoutManager(requireContext())
         binding.recyclerDays.adapter = adapter
 
-        binding.buttonExport.setOnClickListener { exportCsv() }
-        binding.buttonBackup.setOnClickListener { exportBackup() }
-        binding.buttonRestore.setOnClickListener { pickBackup.launch("*/*") }
+        setupPeriodSpinner()
+
+        // Настраиваем клик по иконке "Действия ⋮"
+        binding.textActions.setOnClickListener { showActionsMenu(it) }
+
+        binding.textFrom.setOnClickListener { pickDate(true) }
+        binding.textTo.setOnClickListener { pickDate(false) }
     }
 
     override fun onResume() {
@@ -73,14 +87,107 @@ class HistoryFragment : Fragment() {
         _binding = null
     }
 
+    // ==========================================
+    // ЛОГИКА ФИЛЬТРАЦИИ
+    // ==========================================
+
+    private fun setupPeriodSpinner() {
+        val periodAdapter = ArrayAdapter(
+            requireContext(), R.layout.item_spinner,
+            listOf("Текущий месяц", "Прошлый месяц", "Произвольный период")
+        )
+        periodAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown)
+        binding.spinnerPeriod.adapter = periodAdapter
+
+        binding.spinnerPeriod.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long) {
+                mode = pos
+                if (mode == 2) {
+                    val cal = Calendar.getInstance()
+                    customTo = iso.format(cal.time)
+                    cal.set(Calendar.DAY_OF_MONTH, 1)
+                    customFrom = iso.format(cal.time)
+                    updateCustomLabels()
+                }
+                binding.layoutCustom.visibility = if (mode == 2) View.VISIBLE else View.GONE
+                load()
+            }
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+        }
+    }
+
+    private fun pickDate(isFrom: Boolean) {
+        val current = iso.parse(if (isFrom) customFrom else customTo)
+        val cal = Calendar.getInstance()
+        if (current != null) cal.time = current
+        DatePickerDialog(requireContext(), { _, y, m, d ->
+            cal.set(y, m, d)
+            if (isFrom) customFrom = iso.format(cal.time) else customTo = iso.format(cal.time)
+            updateCustomLabels()
+            load()
+        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
+    }
+
+    private fun updateCustomLabels() {
+        binding.textFrom.text = ru.format(iso.parse(customFrom)!!)
+        binding.textTo.text = ru.format(iso.parse(customTo)!!)
+    }
+
+    private fun rangeFor(mode: Int): Pair<String, String> {
+        val cal = Calendar.getInstance()
+        return when (mode) {
+            1 -> { // Прошлый месяц
+                cal.add(Calendar.MONTH, -1)
+                val lastDay = cal.clone() as Calendar
+                lastDay.set(Calendar.DAY_OF_MONTH, lastDay.getActualMaximum(Calendar.DAY_OF_MONTH))
+                Pair(
+                    iso.format(cal.time).substring(0, 8) + "01",
+                    iso.format(lastDay.time)
+                )
+            }
+            2 -> Pair(customFrom, customTo) // Произвольный
+            else -> { // Текущий месяц
+                val from = iso.format(cal.time).substring(0, 8) + "01"
+                val to = iso.format(cal.time)
+                Pair(from, to)
+            }
+        }
+    }
+
     private fun load() {
-        val days = db.getAllDays()
+        val (from, to) = rangeFor(mode)
+        val days = db.getDaysBetween(from, to)
         adapter.submit(days)
         binding.textEmpty.visibility = if (days.isEmpty()) View.VISIBLE else View.GONE
     }
 
+    // ==========================================
+    // МЕНЮ ДЕЙСТВИЙ
+    // ==========================================
+
+    private fun showActionsMenu(anchor: View) {
+        // Оборачиваем контекст в стиль с закругленными углами
+        val wrapper = android.view.ContextThemeWrapper(requireContext(), R.style.CustomPopupMenu)
+        val popup = PopupMenu(wrapper, anchor)
+
+        popup.menuInflater.inflate(R.menu.history_menu, popup.menu)
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.action_export -> { exportCsv(); true }
+                R.id.action_backup -> { exportBackup(); true }
+                R.id.action_restore -> { pickBackup.launch("*/*"); true }
+                else -> false
+            }
+        }
+        popup.show()
+    }
+
+    // ==========================================
+    // ЭКСПОРТ CSV
+    // ==========================================
+
     private fun exportCsv() {
-        val days = db.getAllDays()
+        val days = db.getAllDays() // Для экспорта берем всё, чтобы не потерять данные
         if (days.isEmpty()) {
             Toast.makeText(requireContext(), "Нет данных для экспорта", Toast.LENGTH_SHORT).show()
             return
@@ -132,6 +239,10 @@ class HistoryFragment : Fragment() {
             Toast.makeText(requireContext(), "Ошибка экспорта: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
+
+    // ==========================================
+    // ЭКСПОРТ JSON БЭКАПА
+    // ==========================================
 
     private fun exportBackup() {
         val root = org.json.JSONObject()
@@ -215,6 +326,10 @@ class HistoryFragment : Fragment() {
         }
     }
 
+    // ==========================================
+    // ВОССТАНОВЛЕНИЕ ИЗ БЭКАПА
+    // ==========================================
+
     private fun importBackup(uri: Uri) {
         try {
             val text = requireContext().contentResolver
@@ -241,7 +356,6 @@ class HistoryFragment : Fragment() {
 
     private fun applyRestore(root: org.json.JSONObject) {
         try {
-            // Включаем транзакцию для ускорения и атомарности (всё или ничего)
             val writableDb = db.writableDatabase
             writableDb.beginTransaction()
 
@@ -314,9 +428,7 @@ class HistoryFragment : Fragment() {
             }
 
             Toast.makeText(requireContext(), "Восстановление завершено", Toast.LENGTH_LONG).show()
-
-            // ПЕРЕЗАПУСКАЕМ АКТИВНОСТЬ, ЧТОБЫ ВСЕ ЭКРАНЫ ОБНОВИЛИСЬ СРАЗУ
-            requireActivity().recreate()
+            requireActivity().recreate() // Перезапуск для обновления всех экранов
 
         } catch (e: Exception) {
             Toast.makeText(requireContext(), "Ошибка восстановления: ${e.message}", Toast.LENGTH_LONG).show()
