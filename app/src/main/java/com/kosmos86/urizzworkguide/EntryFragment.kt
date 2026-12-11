@@ -202,7 +202,7 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         updateTotals()
     }
 
-    private fun updateTotals() {
+    private fun updateTotals( ) {
         val loc = Locale.forLanguageTag("ru")
         val p = pay()
         val total = totalHours()
