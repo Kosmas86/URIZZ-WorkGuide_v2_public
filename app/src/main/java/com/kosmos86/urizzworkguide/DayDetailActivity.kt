@@ -18,6 +18,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.kosmos86.urizzworkguide.databinding.ActivityDayDetailBinding
 import com.kosmos86.urizzworkguide.databinding.ItemDayWorkBinding
 import java.util.Locale
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 
 class DayDetailActivity : AppCompatActivity() {
 
@@ -158,8 +160,12 @@ class DayDetailActivity : AppCompatActivity() {
     }
 
     // Обновленный адаптер под ViewBinding
-    class LinesAdapter(private val items: List<DayWorkLine>) :
-        RecyclerView.Adapter<LinesAdapter.LineHolder>() {
+    class LinesAdapter(items: List<DayWorkLine>) :
+        ListAdapter<DayWorkLine, LinesAdapter.LineHolder>(LineDiffCallback) {
+
+        init {
+            submitList(items)
+        }
 
         class LineHolder(val binding: ItemDayWorkBinding) : RecyclerView.ViewHolder(binding.root)
 
@@ -168,16 +174,13 @@ class DayDetailActivity : AppCompatActivity() {
             return LineHolder(binding)
         }
 
-        override fun getItemCount() = items.size
-
         override fun onBindViewHolder(holder: LineHolder, position: Int) {
-            val item = items[position]
+            val item = getItem(position)
             val loc = Locale.forLanguageTag("ru")
-
             holder.binding.textLineCode.text = item.work.code
             holder.binding.textLineName.text = item.work.name
             holder.binding.textLineResult.text = String.format(
-                loc, "×%s  =  %.2f ч",
+                loc, "×%s = %.2f ч",
                 if (item.qty % 1.0 == 0.0) item.qty.toInt().toString()
                 else String.format(loc, "%.1f", item.qty),
                 item.work.hours * item.qty
@@ -187,6 +190,16 @@ class DayDetailActivity : AppCompatActivity() {
                 holder.binding.textLineComment.text = item.comment
             } else {
                 holder.binding.textLineComment.visibility = View.GONE
+            }
+        }
+
+        object LineDiffCallback : DiffUtil.ItemCallback<DayWorkLine>() {
+            override fun areItemsTheSame(oldItem: DayWorkLine, newItem: DayWorkLine): Boolean {
+                return oldItem.work.id == newItem.work.id
+            }
+
+            override fun areContentsTheSame(oldItem: DayWorkLine, newItem: DayWorkLine): Boolean {
+                return oldItem == newItem
             }
         }
     }

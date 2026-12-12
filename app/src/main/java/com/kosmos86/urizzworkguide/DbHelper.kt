@@ -10,101 +10,37 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
-class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", null, 8) {
+class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", null, 9) {
 
     private val workColumns = "id, code, name, hours, is_favorite, sort_order"
 
     // ============================================================
-    // СОЗДАНИЕ ТАБЛИЦ (Вынесено для устранения дублей)
+    // СПИСОК МИГРАЦИЙ (Каждый элемент - шаг на 1 версию вверх)
     // ============================================================
-
-    private fun createWorksTable(db: SQLiteDatabase) {
-        db.execSQL(
-            """CREATE TABLE works (
-                id INTEGER PRIMARY KEY AUTOINCREMENT, 
-                code TEXT NOT NULL, 
-                name TEXT NOT NULL, 
-                hours REAL NOT NULL, 
-                is_favorite INTEGER NOT NULL DEFAULT 0, 
-                sort_order INTEGER NOT NULL DEFAULT 0, 
-                instruction TEXT
-            )"""
-        )
-    }
-
-    private fun createDaysTable(db: SQLiteDatabase) {
-        db.execSQL(
-            """CREATE TABLE days (
-                id INTEGER PRIMARY KEY AUTOINCREMENT, 
-                date TEXT NOT NULL UNIQUE, 
-                status TEXT NOT NULL, 
-                note TEXT, 
-                total_hours REAL NOT NULL DEFAULT 0, 
-                earnings REAL NOT NULL DEFAULT 0, 
-                overtime_hours REAL NOT NULL DEFAULT 0
-            )"""
-        )
-    }
-
-    private fun createDayWorksTable(db: SQLiteDatabase) {
-        db.execSQL(
-            """CREATE TABLE day_works (
-                id INTEGER PRIMARY KEY AUTOINCREMENT, 
-                day_id INTEGER NOT NULL, 
-                work_id INTEGER NOT NULL, 
-                qty REAL NOT NULL DEFAULT 0, 
-                comment TEXT DEFAULT '', 
-                FOREIGN KEY(day_id) REFERENCES days(id), 
-                FOREIGN KEY(work_id) REFERENCES works(id)
-            )"""
-        )
-    }
-
-    private fun createCalendarDaysTable(db: SQLiteDatabase) {
-        db.execSQL(
-            """CREATE TABLE IF NOT EXISTS calendar_days(
-                date TEXT PRIMARY KEY, 
-                is_work INTEGER NOT NULL DEFAULT 0, 
-                kind INTEGER NOT NULL DEFAULT 0
-            )"""
-        )
-    }
-
-    override fun onCreate(db: SQLiteDatabase) {
-        createWorksTable(db)
-        createDaysTable(db)
-        createDayWorksTable(db)
-        createCalendarDaysTable(db)
-        seedWorks(db)
-    }
-
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        if (oldVersion < 2) {
+    private val migrations: List<(SQLiteDatabase) -> Unit> = listOf(
+        { db ->
             db.execSQL("DROP TABLE IF EXISTS day_works")
             db.execSQL("DROP TABLE IF EXISTS days")
             db.execSQL("DROP TABLE IF EXISTS works")
-            onCreate(db)
-            return
-        }
-
-        if (oldVersion < 3) db.execSQL("ALTER TABLE works ADD COLUMN instruction TEXT")
-        if (oldVersion < 4) db.execSQL("ALTER TABLE days ADD COLUMN overtime_hours REAL NOT NULL DEFAULT 0")
-
-        if (oldVersion < 5) {
+            createWorksTable(db)
+            createDaysTable(db)
+            createDayWorksTable(db)
+            seedWorks(db)
+        },
+        { db -> db.execSQL("ALTER TABLE works ADD COLUMN instruction TEXT") },
+        { db -> db.execSQL("ALTER TABLE days ADD COLUMN overtime_hours REAL NOT NULL DEFAULT 0") },
+        { db ->
             db.execSQL("ALTER TABLE day_works ADD COLUMN comment TEXT DEFAULT ''")
             createCalendarDaysTable(db)
-        }
-
-        if (oldVersion < 6) db.execSQL("ALTER TABLE calendar_days ADD COLUMN kind INTEGER NOT NULL DEFAULT 0")
-
-        if (oldVersion < 7) {
+        },
+        { db -> db.execSQL("ALTER TABLE calendar_days ADD COLUMN kind INTEGER NOT NULL DEFAULT 0") },
+        { db ->
             val exists = db.rawQuery("SELECT id FROM works WHERE code = ?", arrayOf("ПР.01")).use { it.moveToFirst() }
             if (!exists) {
                 db.execSQL("INSERT INTO works(code, name, hours, is_favorite, sort_order) VALUES ('ПР.01', 'Работа в офисе', 8.0, 0, 999)")
             }
-        }
-
-        if (oldVersion < 8) {
+        },
+        { db ->
             WorkSeed.works.forEachIndexed { index, seedWork ->
                 val cv = ContentValues().apply {
                     put("name", seedWork.name)
@@ -118,7 +54,47 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", nul
                     db.insert("works", null, cv)
                 }
             }
+        },
+        { db ->
+            try {
+                db.execSQL("ALTER TABLE day_works ADD COLUMN comment TEXT DEFAULT ''")
+            } catch (e: Exception) { }
         }
+    )
+
+    override fun onCreate(db: SQLiteDatabase) {
+        createWorksTable(db)
+        createDaysTable(db)
+        createDayWorksTable(db)
+        createCalendarDaysTable(db)
+        seedWorks(db)
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        for (i in oldVersion until newVersion) {
+            if (i - 1 in migrations.indices) {
+                migrations[i - 1].invoke(db)
+            }
+        }
+    }
+
+    // ============================================================
+    // СОЗДАНИЕ ТАБЛИЦ
+    // ============================================================
+    private fun createWorksTable(db: SQLiteDatabase) {
+        db.execSQL("""CREATE TABLE works (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL, name TEXT NOT NULL, hours REAL NOT NULL, is_favorite INTEGER NOT NULL DEFAULT 0, sort_order INTEGER NOT NULL DEFAULT 0, instruction TEXT)""")
+    }
+
+    private fun createDaysTable(db: SQLiteDatabase) {
+        db.execSQL("""CREATE TABLE days (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL UNIQUE, status TEXT NOT NULL, note TEXT, total_hours REAL NOT NULL DEFAULT 0, earnings REAL NOT NULL DEFAULT 0, overtime_hours REAL NOT NULL DEFAULT 0)""")
+    }
+
+    private fun createDayWorksTable(db: SQLiteDatabase) {
+        db.execSQL("""CREATE TABLE day_works (id INTEGER PRIMARY KEY AUTOINCREMENT, day_id INTEGER NOT NULL, work_id INTEGER NOT NULL, qty REAL NOT NULL DEFAULT 0, comment TEXT DEFAULT '', FOREIGN KEY(day_id) REFERENCES days(id), FOREIGN KEY(work_id) REFERENCES works(id))""")
+    }
+
+    private fun createCalendarDaysTable(db: SQLiteDatabase) {
+        db.execSQL("""CREATE TABLE IF NOT EXISTS calendar_days(date TEXT PRIMARY KEY, is_work INTEGER NOT NULL DEFAULT 0, kind INTEGER NOT NULL DEFAULT 0)""")
     }
 
     private fun seedWorks(db: SQLiteDatabase) {
@@ -134,59 +110,8 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", nul
     }
 
     // ============================================================
-    // НОВЫЕ МЕТОДЫ ДЛЯ ПЕРЕРАСЧЕТА И ОЧИСТКИ
+    // СТАНДАРТНЫЕ CRUD МЕТОДЫ
     // ============================================================
-
-    /**
-     * Пересчитывает зарплату и переработку для ВСЕХ сохраненных дней.
-     * Вызывается, когда пользователь меняет календарь (кол-во смен).
-     */
-    fun recalculateAllDays(prefs: SharedPreferences) {
-        val db = writableDatabase
-        db.beginTransaction()
-        try {
-            val days = getAllDays()
-            val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-
-            for (day in days) {
-                val cal = Calendar.getInstance()
-                cal.time = dateFormat.parse(day.date)!!
-                val year = cal.get(Calendar.YEAR)
-                val month = cal.get(Calendar.MONTH) + 1
-
-                // Получаем актуальные параметры (кол-во смен могло измениться)
-                val p = PayCalc.paramsFor(this, prefs, year, month)
-
-                // Пересчитываем на основе сохраненных totalHours
-                val newEarnings = PayCalc.dayGross(p, day.totalHours)
-                val newOvertime = (day.totalHours - p.shiftHours).coerceAtLeast(0.0)
-
-                val cv = ContentValues().apply {
-                    put("earnings", newEarnings)
-                    put("overtime_hours", newOvertime)
-                }
-                db.update("days", cv, "id = ?", arrayOf(day.id.toString()))
-            }
-            db.setTransactionSuccessful()
-        } catch (e: Exception) {
-            e.printStackTrace()
-        } finally {
-            db.endTransaction()
-        }
-    }
-
-    /**
-     * Очищает календарь за указанный месяц (для функции "Заполнить заново")
-     */
-    fun clearCalendarForMonth(year: Int, month: Int) {
-        val prefix = String.format(Locale.US, "%04d-%02d", year, month)
-        writableDatabase.delete("calendar_days", "date LIKE ?", arrayOf("$prefix%"))
-    }
-
-    // ============================================================
-    // СТАНДАРТНЫЕ МЕТОДЫ ЧТЕНИЯ/ЗАПИСИ
-    // ============================================================
-
     private fun parseWork(c: Cursor): Work = Work(
         id = c.getLong(0), code = c.getString(1), name = c.getString(2), hours = c.getDouble(3),
         isFavorite = c.getInt(4) == 1, sortOrder = c.getInt(5)
@@ -387,5 +312,38 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", nul
             }
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
+    }
+
+    fun recalculateAllDays(prefs: SharedPreferences) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val days = getAllDays()
+            val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            for (day in days) {
+                val cal = Calendar.getInstance()
+                cal.time = dateFormat.parse(day.date)!!
+                val year = cal.get(Calendar.YEAR)
+                val month = cal.get(Calendar.MONTH) + 1
+                val p = PayCalc.paramsFor(this, prefs, year, month)
+                val newEarnings = PayCalc.dayGross(p, day.totalHours)
+                val newOvertime = (day.totalHours - p.shiftHours).coerceAtLeast(0.0)
+                val cv = ContentValues().apply {
+                    put("earnings", newEarnings)
+                    put("overtime_hours", newOvertime)
+                }
+                db.update("days", cv, "id = ?", arrayOf(day.id.toString()))
+            }
+            db.setTransactionSuccessful()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun clearCalendarForMonth(year: Int, month: Int) {
+        val prefix = String.format(Locale.US, "%04d-%02d", year, month)
+        writableDatabase.delete("calendar_days", "date LIKE ?", arrayOf("$prefix%"))
     }
 }

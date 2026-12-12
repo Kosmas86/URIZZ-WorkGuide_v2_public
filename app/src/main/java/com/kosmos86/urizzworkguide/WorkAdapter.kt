@@ -3,6 +3,8 @@ package com.kosmos86.urizzworkguide
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.kosmos86.urizzworkguide.databinding.ItemAddWorkBinding
 import com.kosmos86.urizzworkguide.databinding.ItemEditWorkBinding
@@ -14,10 +16,11 @@ sealed class Row {
     data class Header(val title: String) : Row()
     data class WorkRow(val work: Work, val qty: Double, val comment: String = "") : Row()
     data object AddWork : Row()
-    data object EditWork : Row() // НОВЫЙ ТИП СТРОКИ
+    data object EditWork : Row()
 }
 
-class WorkAdapter(private val listener: Listener) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+class WorkAdapter(private val listener: Listener) :
+    ListAdapter<Row, RecyclerView.ViewHolder>(RowDiffCallback) {
 
     interface Listener {
         fun onQtyClicked(workId: Long, delta: Int)
@@ -25,22 +28,14 @@ class WorkAdapter(private val listener: Listener) : RecyclerView.Adapter<Recycle
         fun onInfoClicked(workId: Long)
         fun onCommentClicked(workId: Long)
         fun onAddWorkClicked()
-        fun onEditWorkClicked() // НОВЫЙ МЕТОД
+        fun onEditWorkClicked()
     }
 
-    private val rows = mutableListOf<Row>()
-
-    fun submit(newRows: List<Row>) {
-        rows.clear()
-        rows.addAll(newRows)
-        notifyDataSetChanged()
-    }
-
-    override fun getItemViewType(position: Int) = when (rows[position]) {
+    override fun getItemViewType(position: Int) = when (getItem(position)) {
         is Row.Header -> 0
         is Row.WorkRow -> 1
         is Row.AddWork -> 2
-        is Row.EditWork -> 3 // НОВЫЙ ТИП
+        is Row.EditWork -> 3
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
@@ -53,10 +48,8 @@ class WorkAdapter(private val listener: Listener) : RecyclerView.Adapter<Recycle
         }
     }
 
-    override fun getItemCount() = rows.size
-
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-        when (val row = rows[position]) {
+        when (val row = getItem(position)) {
             is Row.Header -> (holder as HeaderHolder).bind(row)
             is Row.WorkRow -> (holder as WorkHolder).bind(row, listener)
             is Row.AddWork -> (holder as AddWorkHolder).bind(listener)
@@ -76,7 +69,6 @@ class WorkAdapter(private val listener: Listener) : RecyclerView.Adapter<Recycle
         }
     }
 
-    // Новый холдер для кнопки редактирования
     class EditWorkHolder(val binding: ItemEditWorkBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(listener: Listener) {
             binding.root.setOnClickListener { listener.onEditWorkClicked() }
@@ -95,10 +87,26 @@ class WorkAdapter(private val listener: Listener) : RecyclerView.Adapter<Recycle
             binding.textInfo.setOnClickListener { listener.onInfoClicked(row.work.id) }
             binding.buttonStar.setOnClickListener { listener.onFavoriteClicked(row.work.id) }
 
-            // проверка на видимость комментария к работе
-            // binding.textComment.visibility = if (row.qty > 0) View.VISIBLE else View.GONE
-            // binding.textComment.alpha = if (row.comment.isBlank()) 0.4f else 1.0f
+            binding.textComment.visibility = View.VISIBLE
+            binding.textComment.alpha = if (row.comment.isBlank()) 0.4f else 1.0f
             binding.textComment.setOnClickListener { listener.onCommentClicked(row.work.id) }
+        }
+    }
+
+    // DiffUtil: сравнивает элементы и решает, что обновлять
+    object RowDiffCallback : DiffUtil.ItemCallback<Row>() {
+        override fun areItemsTheSame(oldItem: Row, newItem: Row): Boolean {
+            return when {
+                oldItem is Row.Header && newItem is Row.Header -> oldItem.title == newItem.title
+                oldItem is Row.WorkRow && newItem is Row.WorkRow -> oldItem.work.id == newItem.work.id
+                oldItem is Row.AddWork && newItem is Row.AddWork -> true
+                oldItem is Row.EditWork && newItem is Row.EditWork -> true
+                else -> false
+            }
+        }
+
+        override fun areContentsTheSame(oldItem: Row, newItem: Row): Boolean {
+            return oldItem == newItem
         }
     }
 }

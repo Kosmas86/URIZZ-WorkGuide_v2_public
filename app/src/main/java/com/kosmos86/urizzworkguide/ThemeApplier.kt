@@ -10,7 +10,7 @@ object ThemeApplier {
 
         // 1. Применяем светлую/темную/системную тему
         AppCompatDelegate.setDefaultNightMode(
-            when (prefs.getString(AppPrefs.KEY_THEME, "system")) {
+            when (PreferencesHelper.getTheme(prefs)) {
                 "light" -> AppCompatDelegate.MODE_NIGHT_NO
                 "dark" -> AppCompatDelegate.MODE_NIGHT_YES
                 else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
@@ -18,8 +18,7 @@ object ThemeApplier {
         )
 
         // 2. Применяем выбранную палитру
-        val palette = prefs.getString(AppPrefs.KEY_PALETTE, "indigo")
-        val themeResId = when (palette) {
+        val themeResId = when (PreferencesHelper.getPalette(prefs)) {
             "ocean" -> R.style.Theme_URIZZ_Ocean
             "warm" -> R.style.Theme_URIZZ_Warm
             "sage" -> R.style.Theme_URIZZ_Sage

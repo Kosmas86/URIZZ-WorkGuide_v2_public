@@ -11,7 +11,11 @@ import android.widget.ArrayAdapter
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.kosmos86.urizzworkguide.databinding.FragmentHomeBinding
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -120,133 +124,186 @@ class HomeFragment : Fragment() {
     private fun settingsPrefs() = requireActivity().getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE)
     private fun pay(): PayCalc.Params = PayCalc.fromPrefs(settingsPrefs())
 
+    // ==========================================
+    // ОБНОВЛЕНО: Асинхронная загрузка и расчет
+    // ==========================================
     private fun render() {
         val loc = Locale.forLanguageTag("ru")
         val (from, to) = rangeFor(mode)
         val p = pay()
-        val days = db.getDaysBetween(from, to)
         binding.textRange.text = "${ru.format(iso.parse(from)!!)} — ${ru.format(iso.parse(to)!!)}"
 
-        if (days.isEmpty()) {
-            binding.textIncome.text = "0 ₽"
-            binding.textResult.text = "+0 ₽"
-            binding.textResult.setTextColor(cSecondary())
-            binding.textOvertime.text = "0 ч"
-            binding.textDaysCount.text = "0"
-            renderExtras(emptyList(), p)
-            return
+        // Запускаем корутину
+        viewLifecycleOwner.lifecycleScope.launch {
+            val days = withContext(Dispatchers.IO) { db.getDaysBetween(from, to) }
+
+            // Обновляем UI на главном потоке (корутина возвращается сюда автоматически)
+            if (days.isEmpty()) {
+                binding.textIncome.text = "0 ₽"
+                binding.textResult.text = "+0 ₽"
+                binding.textResult.setTextColor(cSecondary())
+                binding.textOvertime.text = "0 ч"
+                binding.textDaysCount.text = "0"
+                renderExtras(emptyList(), p)
+                return@launch
+            }
+
+            val income = days.sumOf { it.earnings }
+            val overtime = days.sumOf { (it.totalHours - p.shiftHours).coerceAtLeast(0.0) }
+            val deficit = days.sumOf { (p.shiftHours - it.totalHours).coerceAtLeast(0.0) }
+            val result = income - days.size * p.shiftHours * PayCalc.normHour(p)
+
+            binding.textIncome.text = String.format(loc, "%,.0f ₽", income)
+            binding.textResult.text = String.format(
+                loc, "%s%,.0f ₽",
+                if (result >= 0) "+" else "−", kotlin.math.abs(result)
+            )
+            binding.textResult.setTextColor(when { result > 0 -> cAccent(); result < 0 -> cDanger(); else -> cSecondary() })
+            binding.textOvertime.text = String.format(loc, "%.2f ч", overtime)
+            binding.textDaysCount.text = days.size.toString()
+
+            renderExtras(days, p)
         }
-
-        val income = days.sumOf { it.earnings }
-        val overtime = days.sumOf { (it.totalHours - p.shiftHours).coerceAtLeast(0.0) }
-        val deficit = days.sumOf { (p.shiftHours - it.totalHours).coerceAtLeast(0.0) }
-        val loss = deficit * PayCalc.normHour(p)
-        val result = income - days.size * p.shiftHours * PayCalc.normHour(p)
-
-        binding.textIncome.text = String.format(loc, "%,.0f ₽", income)
-        binding.textResult.text = String.format(loc, "%s%,.0f ₽", if (result >= 0) "+" else "−", kotlin.math.abs(result))
-        binding.textResult.setTextColor(when { result > 0 -> cAccent(); result < 0 -> cDanger(); else -> cSecondary() })
-        binding.textOvertime.text = String.format(loc, "%.2f ч", overtime)
-        binding.textDaysCount.text = days.size.toString()
-        renderExtras(days, p)
     }
 
-    private fun renderExtras(days: List<DayRecord>, p: PayCalc.Params) {
+    private suspend fun renderExtras(days: List<DayRecord>, p: PayCalc.Params) {
         val loc = Locale.forLanguageTag("ru")
         val today = iso.format(Calendar.getInstance().time)
 
-        val todayDay = db.getDay(today)
+        // Все запросы к БД выполняем в фоновом потоке
+        val extrasData = withContext(Dispatchers.IO) {
+            val todayDay = db.getDay(today)
+            val dayKind = db.getDayKind(today)
+            val isWorkDay = db.isWorkDay(today)
+
+            // Прогресс смен
+            var planned = 0
+            if (mode == 0) {
+                val cal = Calendar.getInstance()
+                planned = db.workDaysInMonth(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1)
+            }
+
+            // Сравнение с прошлым месяцем
+            var prevDiff: Double? = null
+            var prevPct = 0.0
+            if (mode == 0) {
+                val prev = Calendar.getInstance().apply { add(Calendar.MONTH, -1) }
+                val prefix = String.format(Locale.US, "%04d-%02d", prev.get(Calendar.YEAR), prev.get(Calendar.MONTH) + 1)
+                val prevDays = db.getAllDays().filter { it.date.startsWith(prefix) }
+                if (prevDays.isNotEmpty()) {
+                    val cur = days.sumOf { it.earnings }
+                    val old = prevDays.sumOf { it.earnings }
+                    prevDiff = cur - old
+                    prevPct = if (old > 0) (cur - old) / old * 100 else 0.0
+                }
+            }
+
+            // Топ работ
+            val totals = mutableMapOf<Long, Double>()
+            days.forEach { d ->
+                db.getDayWorks(d.id).forEach { line ->
+                    totals[line.work.id] = (totals[line.work.id] ?: 0.0) + line.qty
+                }
+            }
+            val top = totals.entries.sortedByDescending { it.value }.take(5).map { (id, qty) ->
+                val w = db.getWorkById(id)
+                String.format(loc, "%s  %s   ×%s", w?.code ?: "?", w?.name ?: "", formatQty(qty))
+            }
+
+            val recentDays = db.getAllDays().take(3)
+
+            // Возвращаем всё в одном объекте
+            ExtrasData(
+                todayDay = todayDay, dayKind = dayKind, isWorkDay = isWorkDay,
+                planned = planned, prevDiff = prevDiff, prevPct = prevPct,
+                top = top, recentDays = recentDays
+            )
+        }
+
+        // Теперь обновляем UI на главном потоке
         binding.textToday.text = when {
-            todayDay != null -> "Сегодня день внесён"
-            db.getDayKind(today) == 1 -> "Сегодня больничный — ЗП не минусуется"
-            db.isWorkDay(today) -> "Сегодня рабочий день"
+            extrasData.todayDay != null -> "Сегодня день внесён"
+            extrasData.dayKind == 1 -> "Сегодня больничный — ЗП не минусуется"
+            extrasData.isWorkDay -> "Сегодня рабочий день"
             else -> "Сегодня смены нет"
         }
 
         binding.textTodaySub.text = when {
-            todayDay != null -> String.format(loc, "Часы: %.2f · Начислено: %,.0f ₽", todayDay.totalHours, todayDay.earnings)
-            db.isWorkDay(today) -> "Смена: ${formatHours(p.shiftHours)} ч — день ещё не внесён"
+            extrasData.todayDay != null -> String.format(
+                loc, "Часы: %.2f · Начислено: %,.0f ₽",
+                extrasData.todayDay.totalHours, extrasData.todayDay.earnings
+            )
+            extrasData.isWorkDay -> "Смена: ${formatHours(p.shiftHours)} ч — день ещё не внесён"
             else -> "Можно отдохнуть — или внести день заранее"
         }
 
-        if (mode == 0) {
-            val cal = Calendar.getInstance()
-            val planned = db.workDaysInMonth(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1)
-            if (planned > 0) {
-                binding.progressShifts.max = planned
-                binding.progressShifts.progress = days.size
-                binding.textProgress.text = String.format(loc, "Смен отработано: %d из %d", days.size, planned)
-                binding.progressShifts.visibility = View.VISIBLE
-                binding.textProgress.visibility = View.VISIBLE
-            } else {
-                binding.progressShifts.visibility = View.GONE
-                binding.textProgress.visibility = View.GONE
-            }
+        // Прогресс
+        if (mode == 0 && extrasData.planned > 0) {
+            binding.progressShifts.max = extrasData.planned
+            binding.progressShifts.progress = days.size
+            binding.textProgress.text = String.format(loc, "Смен отработано: %d из %d", days.size, extrasData.planned)
+            binding.progressShifts.visibility = View.VISIBLE
+            binding.textProgress.visibility = View.VISIBLE
         } else {
             binding.progressShifts.visibility = View.GONE
             binding.textProgress.visibility = View.GONE
         }
 
-        if (mode == 0) {
-            val prev = Calendar.getInstance().apply { add(Calendar.MONTH, -1) }
-            val prefix = String.format(Locale.US, "%04d-%02d", prev.get(Calendar.YEAR), prev.get(Calendar.MONTH) + 1)
-            val prevDays = db.getAllDays().filter { it.date.startsWith(prefix) }
-            if (prevDays.isNotEmpty()) {
-                val cur = days.sumOf { it.earnings }
-                val old = prevDays.sumOf { it.earnings }
-                val diff = cur - old
-                val pct = if (old > 0) diff / old * 100 else 0.0
-                binding.textCompare.text = String.format(loc, "%s%,.0f ₽ · %s%.0f%% к прошлому месяцу", if (diff >= 0) "+" else "−", kotlin.math.abs(diff), if (pct >= 0) "+" else "−", kotlin.math.abs(pct))
-                binding.textCompare.setTextColor(if (diff >= 0) cAccent() else cDanger())
-                binding.textCompare.visibility = View.VISIBLE
-            } else {
-                binding.textCompare.visibility = View.GONE
-            }
+        // Сравнение
+        if (extrasData.prevDiff != null) {
+            binding.textCompare.text = String.format(
+                loc, "%s%,.0f ₽ · %s%.0f%% к прошлому месяцу",
+                if (extrasData.prevDiff >= 0) "+" else "−", kotlin.math.abs(extrasData.prevDiff),
+                if (extrasData.prevPct >= 0) "+" else "−", kotlin.math.abs(extrasData.prevPct)
+            )
+            binding.textCompare.setTextColor(if (extrasData.prevDiff >= 0) cAccent() else cDanger())
+            binding.textCompare.visibility = View.VISIBLE
         } else {
             binding.textCompare.visibility = View.GONE
         }
 
-        val totals = mutableMapOf<Long, Double>()
-        days.forEach { d ->
-            db.getDayWorks(d.id).forEach { line ->
-                totals[line.work.id] = (totals[line.work.id] ?: 0.0) + line.qty
-            }
-        }
-        val top = totals.entries.sortedByDescending { it.value }.take(5)
-        binding.textTopWorks.text = if (top.isEmpty()) "В периоде ещё нет работ"
-        else top.joinToString("\n") { (id, qty) ->
-            val w = db.getWorkById(id)
-            String.format(loc, "%s  %s   ×%s", w?.code ?: "?", w?.name ?: "", formatQty(qty))
+        // Топ работ
+        if (extrasData.top.isEmpty()) {
+            binding.cardTopWorks.visibility = View.GONE
+        } else {
+            binding.cardTopWorks.visibility = View.VISIBLE
+            binding.textTopWorks.text = extrasData.top.joinToString("\n")
         }
 
+        // Последние дни
         binding.containerRecent.removeAllViews()
-        val recentDays = db.getAllDays().take(3)
-        recentDays.forEach { day ->
-            val row = TextView(requireContext()).apply {
-                text = String.format(loc, "%s   %.2f ч   %,.0f ₽", day.date, day.totalHours, day.earnings)
-                textSize = 15f
-                setTextColor(cPrimary())
-                setPadding(0, 14, 0, 14)
-                setOnClickListener {
-                    val i = Intent(requireContext(), DayDetailActivity::class.java)
-                    i.putExtra(DayDetailActivity.EXTRA_DATE, day.date)
-                    startActivity(i)
+        if (extrasData.recentDays.isEmpty()) {
+            binding.cardRecent.visibility = View.GONE
+        } else {
+            binding.cardRecent.visibility = View.VISIBLE
+            extrasData.recentDays.forEach { day ->
+                val row = TextView(requireContext()).apply {
+                    text = String.format(loc, "%s   %.2f ч   %,.0f ₽", day.date, day.totalHours, day.earnings)
+                    textSize = 15f
+                    setTextColor(cPrimary())
+                    setPadding(0, 14, 0, 14)
+                    setOnClickListener {
+                        val i = Intent(requireContext(), DayDetailActivity::class.java)
+                        i.putExtra(DayDetailActivity.EXTRA_DATE, day.date)
+                        startActivity(i)
+                    }
                 }
+                binding.containerRecent.addView(row)
             }
-            binding.containerRecent.addView(row)
         }
-        if (recentDays.isEmpty()) {
-            binding.containerRecent.addView(TextView(requireContext()).apply {
-                text = "Дней пока нет"
-                textSize = 14f
-                setTextColor(cSecondary())
-                setPadding(0, 14, 0, 14)
-            })
-        }
-        // Скрываем карточки, если данных нет
-        binding.cardTopWorks.visibility = if (top.isEmpty()) View.GONE else View.VISIBLE
-        binding.cardRecent.visibility = if (recentDays.isEmpty()) View.GONE else View.VISIBLE
     }
+
+    // Вспомогательный data class для передачи данных из фона в UI
+    private data class ExtrasData(
+        val todayDay: DayRecord?,
+        val dayKind: Int,
+        val isWorkDay: Boolean,
+        val planned: Int,
+        val prevDiff: Double?,
+        val prevPct: Double,
+        val top: List<String>,
+        val recentDays: List<DayRecord>
+    )
 
     private fun formatHours(value: Double): String {
         val loc = Locale.forLanguageTag("ru")

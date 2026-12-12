@@ -1,18 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Базовые цвета -->
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
-    <color name="transparent">#00000000</color>
 
-    <color name="screen_bg">#F8FAFC</color>
     <color name="card_bg">#FFFFFF</color>
     <color name="tile_bg">#F1F5F9</color>
     <color name="bar_bg">#FFFFFF</color>
     <color name="text_primary">#1E293B</color>
     <color name="text_secondary">#64748B</color>
     <color name="accent">#2563EB</color>
-    <color name="accent_text">#FFFFFF</color>
     <color name="danger">#DC2626</color>
     <color name="danger_bg">#FEE2E2</color>
     <color name="absence">#F59E0B</color>
@@ -56,10 +51,6 @@
 
     <!-- Цвета для внутренних карточек (Surface Variant) -->
     <color name="indigo_surface_variant">#E2E8F0</color>
-    <color name="ocean_surface_variant">#CCFBF1</color>
-    <color name="warm_surface_variant">#F2ECE4</color>
-    <color name="sage_surface_variant">#E8F0EA</color>
-    <color name="mono_surface_variant">#EBEBEB</color>
 
     <!-- Палитра Coffee -->
     <color name="coffee_primary">#A67C52</color>
