@@ -17,31 +17,71 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Build APK
-        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      # ==========================================
+      # ШАГ 1: ДЕКОДИРУЕМ КЛЮЧ ИЗ СЕКРЕТОВ GITHUB
+      # ==========================================
+      - name: Decode Keystore
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          echo "$SIGNING_KEY" | base64 --decode > my-release.jks
+          # Передаем путь к ключу в переменную окружения для Gradle
+          echo "SIGNING_KEY_PATH=${{ github.workspace }}/my-release.jks" >> $GITHUB_ENV
 
+      # ==========================================
+      # ШАГ 2: СБОРКА RELEASE APK С ПОДПИСЬЮ
+      # ==========================================
+      - name: Build Release APK
+        env:
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      # ==========================================
+      # ШАГ 3: ПЕРЕИМЕНОВАНИЕ (ДЛЯ УДОБСТВА)
+      # ==========================================
+      - name: Rename APK
+        run: |
+          # Ищем собранный релизный APK и переименовываем его
+          mv app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/URIZZ_ProfUchet.apk
+
+      # ==========================================
+      # ШАГ 4: СОХРАНЕНИЕ КАК АРТЕФАКТА GITHUB
+      # ==========================================
       - name: Upload APK as artifact
         uses: actions/upload-artifact@v4
         with:
-          name: APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: URIZZ-Release-APK
+          path: app/build/outputs/apk/release/URIZZ_ProfUchet.apk
 
+      # ==========================================
+      # ШАГ 5: ЗАГРУЗКА НА ЯНДЕКС.ДИСК
+      # ==========================================
       - name: Upload APK to Yandex Disk
         env:
           YADISK_TOKEN: ${{ secrets.YANDEX_DISK_TOKEN }}
         run: |
-          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          # Путь к нашему переименованному APK
+          APK_PATH="app/build/outputs/apk/release/URIZZ_ProfUchet.apk"
           DISK_PATH="disk:/URIZZ/app/URIZZ_ProfUchet.apk"
+          
+          # Получаем ссылку для загрузки
           RESPONSE=$(curl -s -G "https://cloud-api.yandex.net/v1/disk/resources/upload" \
             --header "Authorization: OAuth $YADISK_TOKEN" \
             --data-urlencode "path=$DISK_PATH" \
             --data-urlencode "overwrite=true")
+          
           echo "Ответ API: $RESPONSE"
           HREF=$(echo "$RESPONSE" | jq -r '.href // empty')
+          
           if [ -z "$HREF" ]; then
             echo "Ссылка не получена — проверьте токен и путь"
             exit 1
           fi
+          
+          # Загружаем файл
           curl -s -X PUT "$HREF" --upload-file "$APK_PATH"
-          echo "APK загружен на Диск: $DISK_PATH"
-
+          echo "APK успешно загружен на Диск: $DISK_PATH"
