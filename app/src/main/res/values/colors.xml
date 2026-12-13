@@ -67,6 +67,8 @@
     <color name="terra_on_surface">#4A3B32</color>
     <color name="terra_surface_variant">#F6ECE6</color>
     <color name="terra_bg">#FDF8F5</color>
+    <color name="terra_button_danger">#FFEB3B</color>
+    <color name="terra_button_danger_bg">#FEE2E2</color>
 
     <!-- Палитра Sandstone -->
     <color name="sand_primary">#C2A364</color>

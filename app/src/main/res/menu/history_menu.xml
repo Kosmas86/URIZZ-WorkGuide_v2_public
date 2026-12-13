@@ -2,11 +2,11 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@+id/action_export"
-        android:title="Экспорт в CSV" />
+        android:title="Экспорт в CSV (не реализована)" />
     <item
         android:id="@+id/action_backup"
-        android:title="Скачать бэкап" />
+        android:title="Создать резервную копию" />
     <item
         android:id="@+id/action_restore"
-        android:title="Восстановить из бэкапа" />
+        android:title="Восстановить из резервной копии" />
 </menu>

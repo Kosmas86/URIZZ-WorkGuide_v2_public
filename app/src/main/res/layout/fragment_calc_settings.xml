@@ -201,8 +201,8 @@
                 android:paddingStart="0dp"
                 android:paddingEnd="0dp"
                 android:text="Месяц"
-                android:textColor="?attr/colorOnSurface"
-                android:textSize="12sp" />
+                android:textColor="@color/mono_surface"
+                android:textSize="15sp" />
 
             <Button
                 android:id="@+id/button_autofill_year"
@@ -218,8 +218,8 @@
                 android:paddingStart="0dp"
                 android:paddingEnd="0dp"
                 android:text="Год"
-                android:textColor="?attr/colorOnSurface"
-                android:textSize="12sp" />
+                android:textColor="@color/mono_surface"
+                android:textSize="15sp" />
 
             <Button
                 android:id="@+id/btn_clear_month"
@@ -235,7 +235,7 @@
                 android:paddingEnd="0dp"
                 android:text="Сброс"
                 android:textColor="@color/danger"
-                android:textSize="12sp" />
+                android:textSize="15sp" />
         </LinearLayout>
 
         <!-- 7. СВОДКА ПОД КАЛЕНДАРЕМ -->
@@ -344,7 +344,7 @@
                 android:layout_marginTop="12dp"
                 android:background="@drawable/bg_button"
                 android:text="Сохранить настройки"
-                android:textColor="?attr/colorOnSurface"
+                android:textColor="@color/mono_surface"
                 android:textSize="16sp"/>
         </LinearLayout>
 
@@ -388,7 +388,7 @@
                 android:layout_marginTop="8dp"
                 android:background="@drawable/bg_button_ghost"
                 android:text="＋ Добавить операнд"
-                android:textColor="?attr/colorOnSurface"
+                android:textColor="@color/mono_surface"
                 android:textSize="16sp"/>
 
             <Button
@@ -398,7 +398,7 @@
                 android:layout_marginTop="4dp"
                 android:background="@drawable/bg_button_ghost"
                 android:text="Вернуть стандартную формулу"
-                android:textColor="?attr/colorOnSurface"
+                android:textColor="@color/mono_surface"
                 android:textSize="16sp"/>
 
             <TextView

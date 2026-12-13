@@ -26,7 +26,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:background="@drawable/bg_card">
 
                 <TextView
                     android:layout_width="0dp"
@@ -41,7 +42,7 @@
                     android:id="@+id/spinner_period"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_input"
+                    android:background="@drawable/bg_card"
                     android:minWidth="140dp"
                     android:padding="6dp"
                     android:popupBackground="@drawable/bg_spinner_popup" />
@@ -267,7 +268,36 @@
         </LinearLayout>
 
         <!-- ==========================================
-             3. ТОП РАБОТ
+             3. ПОСЛЕДНИЕ ДНИ
+             ========================================== -->
+        <LinearLayout
+            android:id="@+id/card_recent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="4dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.08"
+                android:text="ПОСЛЕДНИЕ ДНИ"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:id="@+id/container_recent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical" />
+        </LinearLayout>
+
+        <!-- ==========================================
+             4. ТОП РАБОТ
              ========================================== -->
         <LinearLayout
             android:id="@+id/card_top_works"
@@ -295,34 +325,7 @@
                 android:textSize="14sp" />
         </LinearLayout>
 
-        <!-- ==========================================
-             4. ПОСЛЕДНИЕ ДНИ
-             ========================================== -->
-        <LinearLayout
-            android:id="@+id/card_recent"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:layout_marginBottom="4dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="16dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:letterSpacing="0.08"
-                android:text="ПОСЛЕДНИЕ ДНИ"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="12sp" />
-
-            <LinearLayout
-                android:id="@+id/container_recent"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="vertical" />
-        </LinearLayout>
 
     </LinearLayout>
 </ScrollView>

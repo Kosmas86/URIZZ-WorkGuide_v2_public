@@ -250,7 +250,80 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
     }
 
     override fun onAddWorkClicked() { addWorkDialog() }
-    override fun onEditWorkClicked() { /* Логика из прошлого ответа */ }
+    // 1. Вызывается при клике на "✎ Редактировать работу"
+    override fun onEditWorkClicked() {
+        val works = db.getAllWorks()
+        if (works.isEmpty()) {
+            Toast.makeText(requireContext(), "Нет работ для редактирования", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        // Создаем массив строк "Код — Название" для списка выбора
+        val names = works.map { "${it.code} — ${it.name}" }.toTypedArray()
+
+        AlertDialog.Builder(requireContext())
+            .setTitle("Выберите работу")
+            .setItems(names) { _, which ->
+                // Передаем выбранную работу в функцию редактирования
+                editWorkDialog(works[which])
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
+
+    // 2. Диалог редактирования конкретной работы
+    private fun editWorkDialog(work: Work) {
+        val ctx = requireContext()
+        val categories = listOf("ЮЛ", "ФЛ", "ПУ", "ПР")
+        val dialogBinding = DialogAddWorkBinding.inflate(LayoutInflater.from(ctx))
+
+        // Блокируем код и категорию, чтобы не сломать привязку в уже сохраненных днях
+        dialogBinding.dialogCategorySpinner.isEnabled = false
+        dialogBinding.dialogCodeInput.isEnabled = false
+
+        // Заполняем поля текущими значениями
+        dialogBinding.dialogNameInput.setText(work.name)
+        dialogBinding.dialogHoursInput.setText(work.hours.toString())
+        dialogBinding.dialogInstructionInput.setText(db.getInstruction(work.id) ?: "")
+
+        // Восстанавливаем категорию (ЮЛ, ФЛ...) и код (01, 02.03...) в полях
+        val catIndex = categories.indexOf(work.code.substringBefore("."))
+        if (catIndex >= 0) {
+            dialogBinding.dialogCategorySpinner.adapter = ArrayAdapter(ctx, R.layout.item_spinner, categories).apply {
+                setDropDownViewResource(R.layout.item_spinner_dropdown)
+            }
+            dialogBinding.dialogCategorySpinner.setSelection(catIndex)
+        }
+        dialogBinding.dialogCodeInput.setText(work.code.substringAfter("."))
+
+        // Собираем диалог
+        AlertDialog.Builder(ctx)
+            .setTitle("Редактировать: ${work.code}")
+            .setView(dialogBinding.root)
+            .setPositiveButton("Сохранить") { _, _ ->
+                val name = dialogBinding.dialogNameInput.text.toString().trim()
+                val hours = dialogBinding.dialogHoursInput.text.toString().replace(',', '.').trim().toDoubleOrNull()
+
+                if (name.isBlank() || hours == null || hours <= 0.0) {
+                    Toast.makeText(ctx, "Заполните все поля корректно", Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+
+                // Обновляем работу в базе (код остается прежним)
+                db.upsertWorkByCode(
+                    code = work.code,
+                    name = name,
+                    hours = hours,
+                    isFavorite = work.isFavorite,
+                    sortOrder = work.sortOrder,
+                    instruction = dialogBinding.dialogInstructionInput.text.toString().trim()
+                )
+                Toast.makeText(ctx, "Работа обновлена", Toast.LENGTH_SHORT).show()
+                rebuild() // Перерисовываем список
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
 
     private fun addWorkDialog() {
         val ctx = requireContext()
