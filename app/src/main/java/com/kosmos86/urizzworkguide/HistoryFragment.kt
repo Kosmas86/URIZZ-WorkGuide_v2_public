@@ -12,13 +12,16 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import android.widget.EditText
 import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.kosmos86.urizzworkguide.databinding.FragmentHistoryBinding
 import com.kosmos86.urizzworkguide.databinding.ItemDayBinding
@@ -30,8 +33,6 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-import androidx.recyclerview.widget.DiffUtil
-import androidx.recyclerview.widget.ListAdapter
 
 class HistoryFragment : Fragment() {
 
@@ -41,9 +42,12 @@ class HistoryFragment : Fragment() {
     private lateinit var db: DbHelper
     private lateinit var adapter: DayAdapter
 
+    // Форматтеры дат
     private val iso = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     private val ru = SimpleDateFormat("dd.MM.yyyy", Locale.forLanguageTag("ru"))
-    private var mode = 0
+
+    // Переменные для фильтра на экране истории
+    private var mode = 0 // 0 - текущий, 1 - прошлый, 2 - произвольный
     private var customFrom = iso.format(Calendar.getInstance().time)
     private var customTo = customFrom
 
@@ -65,6 +69,7 @@ class HistoryFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         db = DbHelper(requireContext())
 
+        // Инициализация списка
         adapter = DayAdapter { day ->
             val intent = Intent(requireContext(), DayDetailActivity::class.java)
             intent.putExtra(DayDetailActivity.EXTRA_DATE, day.date)
@@ -91,6 +96,9 @@ class HistoryFragment : Fragment() {
         _binding = null
     }
 
+    // ==========================================
+    // ФИЛЬТРАЦИЯ ДЛЯ ЭКРАНА ИСТОРИИ
+    // ==========================================
     private fun setupPeriodSpinner() {
         val periodAdapter = ArrayAdapter(
             requireContext(), R.layout.item_spinner,
@@ -151,9 +159,6 @@ class HistoryFragment : Fragment() {
         }
     }
 
-    // ==========================================
-    // АСИНХРОННАЯ ЗАГРУЗКА
-    // ==========================================
     private fun load() {
         val (from, to) = rangeFor(mode)
 
@@ -164,13 +169,16 @@ class HistoryFragment : Fragment() {
         }
     }
 
+    // ==========================================
+    // МЕНЮ ДЕЙСТВИЙ (⋮)
+    // ==========================================
     private fun showActionsMenu(anchor: View) {
         val wrapper = android.view.ContextThemeWrapper(requireContext(), R.style.CustomPopupMenu)
         val popup = PopupMenu(wrapper, anchor)
         popup.menuInflater.inflate(R.menu.history_menu, popup.menu)
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
-                R.id.action_export_excel -> { exportExcel(); true }
+                R.id.action_export_excel -> { askExcelPeriod(); true }
                 R.id.action_export -> { exportCsv(); true }
                 R.id.action_backup -> { exportBackup(); true }
                 R.id.action_restore -> { pickBackup.launch("*/*"); true }
@@ -180,46 +188,112 @@ class HistoryFragment : Fragment() {
         popup.show()
     }
 
-    private fun exportExcel() {
-        val fio = PreferencesHelper.getUserFio(prefs)
-        if (fio == "Сотрудник") {
-            // Принудительно спрашиваем ФИО перед экспортом
-            val input = android.widget.EditText(requireContext()).apply {
-                hint = "Иванов Иван Иванович"
+    // ==========================================
+    // ВЫБОР ПЕРИОДА ДЛЯ EXCEL
+    // ==========================================
+    private fun askExcelPeriod() {
+        val options = arrayOf("Весь период", "Текущий месяц", "Сегодня", "Произвольный период")
+
+        AlertDialog.Builder(requireContext())
+            .setTitle("Выберите период для отчета")
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> prepareExcelExport(null, null) // Весь период
+                    1 -> {
+                        // Текущий месяц
+                        val cal = Calendar.getInstance()
+                        val from = iso.format(cal.time).substring(0, 8) + "01"
+                        val to = iso.format(cal.time)
+                        prepareExcelExport(from, to)
+                    }
+                    2 -> {
+                        // Сегодня
+                        val today = iso.format(Calendar.getInstance().time)
+                        prepareExcelExport(today, today)
+                    }
+                    3 -> {
+                        // Произвольный период
+                        pickCustomExcelStartDate()
+                    }
+                }
             }
-            androidx.appcompat.app.AlertDialog.Builder(requireContext())
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
+
+    private fun pickCustomExcelStartDate() {
+        val cal = Calendar.getInstance()
+        DatePickerDialog(requireContext(), { _, y, m, d ->
+            cal.set(y, m, d)
+            val startDate = iso.format(cal.time)
+            pickCustomExcelEndDate(startDate)
+        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH))
+            .apply { setTitle("Начало периода") }
+            .show()
+    }
+
+    private fun pickCustomExcelEndDate(startDate: String) {
+        val cal = Calendar.getInstance()
+        DatePickerDialog(requireContext(), { _, y, m, d ->
+            cal.set(y, m, d)
+            val endDate = iso.format(cal.time)
+
+            if (endDate < startDate) {
+                Toast.makeText(requireContext(), "Дата конца не может быть раньше начала", Toast.LENGTH_SHORT).show()
+            } else {
+                prepareExcelExport(startDate, endDate)
+            }
+        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH))
+            .apply { setTitle("Конец периода") }
+            .show()
+    }
+
+    private fun prepareExcelExport(fromDate: String?, toDate: String?) {
+        val fio = PreferencesHelper.getUserFio(prefs)
+        if (fio == "Сотрудник" || fio.isBlank()) {
+            val input = EditText(requireContext()).apply { hint = "Иванов Иван Иванович" }
+            AlertDialog.Builder(requireContext())
                 .setTitle("Укажите ФИО")
-                .setMessage("В отчёте Excel нужно ваше имя")
+                .setMessage("В отчете Excel нужно ваше имя")
                 .setView(input)
                 .setPositiveButton("Сохранить и выгрузить") { _, _ ->
                     val name = input.text.toString().trim()
                     if (name.isNotEmpty()) {
                         PreferencesHelper.setUserFio(prefs, name)
-                        exportExcelWithFio(name)
-                    } else {
-                        Toast.makeText(requireContext(), "ФИО обязательно", Toast.LENGTH_SHORT).show()
+                        exportExcelWithFio(name, fromDate, toDate)
                     }
                 }
                 .setNegativeButton("Отмена", null)
                 .show()
             return
         }
-        exportExcelWithFio(fio)
+        exportExcelWithFio(fio, fromDate, toDate)
     }
 
-    private fun exportExcelWithFio(fio: String) {
+    private fun exportExcelWithFio(fio: String, fromDate: String?, toDate: String?) {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val userId = PreferencesHelper.getUserId(prefs)
-                val days = withContext(Dispatchers.IO) { db.getAllDays() }
+
+                // Получаем дни с учетом фильтра
+                val days = withContext(Dispatchers.IO) {
+                    if (fromDate == null || toDate == null) {
+                        db.getAllDays()
+                    } else {
+                        db.getDaysBetween(fromDate, toDate)
+                    }
+                }
+
                 if (days.isEmpty()) {
-                    Toast.makeText(requireContext(), "Нет данных для отчёта", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), "Нет данных за выбранный период", Toast.LENGTH_SHORT).show()
                     return@launch
                 }
+
                 withContext(Dispatchers.IO) {
                     ExcelExporter.export(requireContext(), fio, userId, days, db)
                 }
-                Toast.makeText(requireContext(), "Excel-файл сохранён", Toast.LENGTH_LONG).show()
+
+                Toast.makeText(requireContext(), "Excel-файл сохранен в папку «Загрузки»", Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
                 Toast.makeText(requireContext(), "Ошибка: ${e.message}", Toast.LENGTH_LONG).show()
             }
@@ -227,7 +301,7 @@ class HistoryFragment : Fragment() {
     }
 
     // ==========================================
-    // ЭКСПОРТ (выполняется в фоне)
+    // ЭКСПОРТ CSV
     // ==========================================
     private fun exportCsv() {
         viewLifecycleOwner.lifecycleScope.launch {
@@ -290,6 +364,9 @@ class HistoryFragment : Fragment() {
         }
     }
 
+    // ==========================================
+    // БЭКАП И ВОССТАНОВЛЕНИЕ
+    // ==========================================
     private fun exportBackup() {
         viewLifecycleOwner.lifecycleScope.launch {
             val root = withContext(Dispatchers.IO) {
@@ -401,7 +478,6 @@ class HistoryFragment : Fragment() {
         }
     }
 
-    // Восстановление теперь тоже в корутине
     private fun applyRestoreAsync(root: org.json.JSONObject) {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
@@ -481,6 +557,9 @@ class HistoryFragment : Fragment() {
     }
 }
 
+// ==========================================
+// АДАПТЕР ДЛЯ СПИСКА ДНЕЙ (ListAdapter + DiffUtil)
+// ==========================================
 class DayAdapter(private val onClick: (DayRecord) -> Unit) :
     ListAdapter<DayRecord, DayAdapter.DayHolder>(DayDiffCallback) {
 
