@@ -170,6 +170,7 @@ class HistoryFragment : Fragment() {
         popup.menuInflater.inflate(R.menu.history_menu, popup.menu)
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                R.id.action_export_excel -> { exportExcel(); true }
                 R.id.action_export -> { exportCsv(); true }
                 R.id.action_backup -> { exportBackup(); true }
                 R.id.action_restore -> { pickBackup.launch("*/*"); true }
@@ -177,6 +178,52 @@ class HistoryFragment : Fragment() {
             }
         }
         popup.show()
+    }
+
+    private fun exportExcel() {
+        val fio = PreferencesHelper.getUserFio(prefs)
+        if (fio == "Сотрудник") {
+            // Принудительно спрашиваем ФИО перед экспортом
+            val input = android.widget.EditText(requireContext()).apply {
+                hint = "Иванов Иван Иванович"
+            }
+            androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                .setTitle("Укажите ФИО")
+                .setMessage("В отчёте Excel нужно ваше имя")
+                .setView(input)
+                .setPositiveButton("Сохранить и выгрузить") { _, _ ->
+                    val name = input.text.toString().trim()
+                    if (name.isNotEmpty()) {
+                        PreferencesHelper.setUserFio(prefs, name)
+                        exportExcelWithFio(name)
+                    } else {
+                        Toast.makeText(requireContext(), "ФИО обязательно", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                .setNegativeButton("Отмена", null)
+                .show()
+            return
+        }
+        exportExcelWithFio(fio)
+    }
+
+    private fun exportExcelWithFio(fio: String) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val userId = PreferencesHelper.getUserId(prefs)
+                val days = withContext(Dispatchers.IO) { db.getAllDays() }
+                if (days.isEmpty()) {
+                    Toast.makeText(requireContext(), "Нет данных для отчёта", Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+                withContext(Dispatchers.IO) {
+                    ExcelExporter.export(requireContext(), fio, userId, days, db)
+                }
+                Toast.makeText(requireContext(), "Excel-файл сохранён", Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                Toast.makeText(requireContext(), "Ошибка: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     // ==========================================

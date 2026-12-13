@@ -84,6 +84,8 @@ class CalcFragment : Fragment() {
 
         binding.btnFill.setOnClickListener { fillMonthAsync() }
         binding.buttonAutofillYear.setOnClickListener { autoFillYearAsync() }
+        // Заполняем ФИО при запуске
+        binding.editFio.setText(PreferencesHelper.getUserFio(prefs))
 
         binding.buttonSave.setOnClickListener { saveSettingsAsync() }
         binding.buttonAddOperand.setOnClickListener { operandDialog(null, -1) }
@@ -259,6 +261,8 @@ class CalcFragment : Fragment() {
         PreferencesHelper.setSalary(prefs, binding.editSalary.text.toString().trim())
         PreferencesHelper.setShiftHours(prefs, binding.editShiftHours.text.toString().trim())
         PreferencesHelper.setNdfl(prefs, binding.editNdfl.text.toString().trim())
+        // СОХРАНЯЕМ ФИО
+        PreferencesHelper.setUserFio(prefs, binding.editFio.text.toString().trim())
 
         viewLifecycleOwner.lifecycleScope.launch {
             withContext(Dispatchers.IO) {

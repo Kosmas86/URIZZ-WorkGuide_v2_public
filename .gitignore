@@ -15,3 +15,5 @@
 local.properties
 /project_full.txt
 /project_sources.txt
+*.jks
+*.keystore

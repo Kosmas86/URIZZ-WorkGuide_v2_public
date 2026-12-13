@@ -9,4 +9,8 @@ object AppPrefs {
     const val KEY_THEME = "theme"
     const val KEY_ENTRY_GROUP_FILTER = "entry_group_filter"
     const val KEY_PALETTE = "color_palette"
+
+    // НОВЫЕ КЛЮЧИ ДЛЯ ПОЛЬЗОВАТЕЛЯ
+    const val KEY_USER_FIO = "user_fio"
+    const val KEY_USER_ID = "user_id"
 }

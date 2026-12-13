@@ -1,6 +1,9 @@
 package com.kosmos86.urizzworkguide
 
+import android.content.Context
 import android.os.Bundle
+import android.widget.EditText
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -19,21 +22,21 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // Отступ под статус-бар и вырез. На Android 15+ система игнорирует
-        // setDecorFitsSystemWindows, поэтому применяем отступы вручную
+        // Применяем отступы под статус-бар
         ViewCompat.setOnApplyWindowInsetsListener(binding.fragmentContainer) { v, insets ->
             val top = insets.getInsets(
-                WindowInsetsCompat.Type.statusBars()
-                        or WindowInsetsCompat.Type.displayCutout()
+                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()
             ).top
             v.setPadding(0, top, 0, 0)
             insets
         }
 
+        // Вызываем проверку ФИО (функция находится ниже)
+        askForNameIfNeeded()
+
         if (savedInstanceState == null) {
             val editDate = intent.getStringExtra("edit_date")
             if (editDate != null) {
-                // Редактирование дня из истории: открываем «Внести» на нужной дате
                 binding.bottomNav.selectedItemId = R.id.nav_entry
                 val fragment = EntryFragment()
                 fragment.arguments = Bundle().apply { putString("edit_date", editDate) }
@@ -51,6 +54,35 @@ class MainActivity : AppCompatActivity() {
                 R.id.nav_settings -> { replaceFragment(CalcFragment()); true }
                 else -> false
             }
+        }
+    }
+
+    // ==========================================
+    // ФУНКЦИЯ ВЫНЕСЕНА НА УРОВЕНЬ КЛАССА (ВНЕ onCreate)
+    // ==========================================
+    private fun askForNameIfNeeded() {
+        val prefs = getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE)
+        val currentFio = PreferencesHelper.getUserFio(prefs)
+
+        // Если ФИО не введено (или стоит заглушка), показываем диалог
+        if (currentFio == "Сотрудник" || currentFio.isBlank()) {
+            val input = EditText(this).apply {
+                hint = "Иванов Иван Иванович"
+                setPadding(48, 32, 48, 32)
+            }
+
+            AlertDialog.Builder(this)
+                .setTitle("Как вас зовут?")
+                .setMessage("ФИО нужно для отчётов в Excel и CSV")
+                .setView(input)
+                .setCancelable(false) // Блокируем кнопку "Назад", пока не введут
+                .setPositiveButton("Сохранить") { _, _ ->
+                    val name = input.text.toString().trim()
+                    if (name.isNotEmpty()) {
+                        PreferencesHelper.setUserFio(prefs, name)
+                    }
+                }
+                .show()
         }
     }
 

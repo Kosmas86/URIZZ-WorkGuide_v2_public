@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
+        android:id="@+id/action_export_excel"
+        android:title="Экспорт в Excel" />
+    <item
         android:id="@+id/action_export"
         android:title="Экспорт в CSV (не реализована)" />
     <item

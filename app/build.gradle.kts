@@ -4,15 +4,31 @@ plugins {
 
 android {
     namespace = "com.kosmos86.urizzworkguide"
-    compileSdk {
-        version = release(37)
+    compileSdk { version = release(37) }
+
+    // ==========================================
+    // НАСТРОЙКИ ПОДПИСИ
+    // ==========================================
+    signingConfigs {
+        create("release") {
+            // Читаем данные из переменных окружения (которые передаст GitHub Actions)
+            val keystorePath = System.getenv("SIGNING_KEY_PATH") ?: "my-release.jks"
+            val keyFile = file(keystorePath)
+
+            if (keyFile.exists()) {
+                storeFile = keyFile
+                storePassword = System.getenv("SIGNING_STORE_PASSWORD")
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS")
+                keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+            }
+        }
     }
 
     defaultConfig {
         applicationId = "com.kosmos86.urizzworkguide"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
+        versionCode = 2
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

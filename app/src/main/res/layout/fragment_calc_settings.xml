@@ -281,6 +281,26 @@
             android:orientation="vertical"
             android:padding="16dp">
 
+            <!-- Добавьте этот блок внутрь LinearLayout с настройками (где edit_salary) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ФИО сотрудника"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="13sp" />
+
+            <EditText
+                android:id="@+id/edit_fio"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_input"
+                android:hint="Иванов Иван Иванович"
+                android:inputType="textPersonName"
+                android:padding="12dp"
+                android:textColor="?attr/colorOnSurface"
+                android:textColorHint="?attr/colorOnSurfaceVariant" />
+
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

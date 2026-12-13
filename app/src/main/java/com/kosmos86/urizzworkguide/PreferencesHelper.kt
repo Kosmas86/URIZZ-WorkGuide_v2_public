@@ -3,6 +3,7 @@ package com.kosmos86.urizzworkguide
 import android.content.SharedPreferences
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.UUID
 
 object PreferencesHelper {
 
@@ -32,6 +33,25 @@ object PreferencesHelper {
     // --- Фильтры ---
     fun getEntryGroupFilter(prefs: SharedPreferences): Int = prefs.getInt(AppPrefs.KEY_ENTRY_GROUP_FILTER, 0)
     fun setEntryGroupFilter(prefs: SharedPreferences, value: Int) = prefs.edit().putInt(AppPrefs.KEY_ENTRY_GROUP_FILTER, value).apply()
+
+    // ==========================================
+    // НОВЫЕ МЕТОДЫ ДЛЯ ПРОФИЛЯ ПОЛЬЗОВАТЕЛЯ
+    // ==========================================
+
+    // Получить ФИО. Если пусто, вернет "Сотрудник"
+    fun getUserFio(prefs: SharedPreferences): String = prefs.getString(AppPrefs.KEY_USER_FIO, "Сотрудник") ?: "Сотрудник"
+    fun setUserFio(prefs: SharedPreferences, value: String) = prefs.edit().putString(AppPrefs.KEY_USER_FIO, value).apply()
+
+    // Получить ID. Если его нет, генерируем случайный UUID (уникальный идентификатор) и сохраняем
+    fun getUserId(prefs: SharedPreferences): String {
+        val currentId = prefs.getString(AppPrefs.KEY_USER_ID, null)
+        if (currentId != null) return currentId
+
+        // Генерируем короткий ID (первые 8 символов от UUID)
+        val newId = UUID.randomUUID().toString().take(8).uppercase()
+        prefs.edit().putString(AppPrefs.KEY_USER_ID, newId).apply()
+        return newId
+    }
 
     // --- Операнды формулы ---
     fun readOperands(prefs: SharedPreferences): List<Operand> {
