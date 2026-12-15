@@ -24,3 +24,9 @@ keystore.properties
 keystore.properties
 local.properties
 .idea/
+my-release.txt
+*.jks
+*.keystore
+keystore.properties
+local.properties
+.idea/
