@@ -318,7 +318,7 @@ class HistoryFragment : Fragment() {
                 sb.append("Отчёт URIZZ-WorkGuide\r\n\r\n")
                 sb.append("Дата;Часы;Переработка ч;Заработок;Примечание\r\n")
                 days.forEach { day ->
-                    sb.append("${day.date};")
+                    sb.append("${Fmt.dateRu(day.date)};")
                     sb.append(String.format(loc, "%.2f;%.2f;%.2f;", day.totalHours, day.overtimeHours, day.earnings))
                     sb.append(day.note.replace(";", ","))
                     sb.append("\r\n")
@@ -573,7 +573,11 @@ class DayAdapter(private val onClick: (DayRecord) -> Unit) :
     override fun onBindViewHolder(holder: DayHolder, position: Int) {
         val day = getItem(position)
         val loc = Locale.forLanguageTag("ru")
-        holder.binding.textDayDate.text = day.date
+
+        // БЫЛО: holder.binding.textDayDate.text = day.date
+        // СТАЛО: форматируем дату через Fmt.dateRu
+        holder.binding.textDayDate.text = Fmt.dateRu(day.date)
+
         holder.binding.textDaySummary.text = if (day.overtimeHours > 0) {
             String.format(loc, "Часы: %.2f · Переработка: %.2f ч", day.totalHours, day.overtimeHours)
         } else {

@@ -278,12 +278,15 @@ class HomeFragment : Fragment() {
             binding.cardRecent.visibility = View.VISIBLE
             extrasData.recentDays.forEach { day ->
                 val row = TextView(requireContext()).apply {
-                    text = String.format(loc, "%s   %.2f ч   %,.0f ₽", day.date, day.totalHours, day.earnings)
+                    // БЫЛО: text = String.format(loc, "%s   %.2f ч   %,.0f ₽", day.date, day.totalHours, day.earnings)
+                    // СТАЛО: форматируем дату
+                    text = String.format(loc, "%s   %.2f ч   %,.0f ₽", Fmt.dateRu(day.date), day.totalHours, day.earnings)
                     textSize = 15f
                     setTextColor(cPrimary())
                     setPadding(0, 14, 0, 14)
                     setOnClickListener {
                         val i = Intent(requireContext(), DayDetailActivity::class.java)
+                        // ВАЖНО: в Intent передаём всё ещё ISO-формат для корректного поиска в БД
                         i.putExtra(DayDetailActivity.EXTRA_DATE, day.date)
                         startActivity(i)
                     }

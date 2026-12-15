@@ -53,7 +53,8 @@ class DayDetailActivity : AppCompatActivity() {
         val date = intent.getStringExtra(EXTRA_DATE) ?: ""
         val db = DbHelper(this)
         val day = db.getDay(date)
-        binding.textDetailDate.text = date
+// Отображаем дату в удобном формате, но переменная date остаётся в ISO для запросов
+        binding.textDetailDate.text = Fmt.dateRu(date)
 
         if (day != null) {
             val p = pay()
@@ -110,7 +111,7 @@ class DayDetailActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
             val sb = StringBuilder()
-            sb.append("Отчёт за ").append(date).append("\n")
+            sb.append("Отчёт за ").append(Fmt.dateRu(date)).append("\n")
             lines.forEach { line ->
                 sb.append("• ")
                     .append(line.work.code)
@@ -133,7 +134,7 @@ class DayDetailActivity : AppCompatActivity() {
         binding.buttonDeleteDay.setOnClickListener {
             AlertDialog.Builder(this)
                 .setTitle("Удалить день")
-                .setMessage("Удалить все записи за $date?")
+                .setMessage("Удалить все записи за ${Fmt.dateRu(date)}?")
                 .setPositiveButton("Удалить") { _, _ ->
                     db.deleteDay(date)
                     Toast.makeText(this, "День удалён", Toast.LENGTH_SHORT).show()

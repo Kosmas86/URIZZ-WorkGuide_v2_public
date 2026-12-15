@@ -48,7 +48,8 @@ object ExcelExporter {
                 xmlBuilder.append("   <Row>\n")
                 xmlBuilder.append("    <Cell><Data ss:Type=\"String\">$userId</Data></Cell>\n")
                 xmlBuilder.append("    <Cell><Data ss:Type=\"String\">$fio</Data></Cell>\n")
-                xmlBuilder.append("    <Cell><Data ss:Type=\"String\">${day.date}</Data></Cell>\n")
+                val dateRu = Fmt.dateRu(day.date)
+                xmlBuilder.append("    <Cell><Data ss:Type=\"String\">$dateRu</Data></Cell>\n")
                 xmlBuilder.append("    <Cell><Data ss:Type=\"String\">${work.work.code}</Data></Cell>\n")
                 // Экранируем спецсимволы для XML
                 val safeName = work.work.name.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
