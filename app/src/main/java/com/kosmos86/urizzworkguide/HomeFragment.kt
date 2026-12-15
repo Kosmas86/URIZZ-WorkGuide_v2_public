@@ -256,9 +256,11 @@ class HomeFragment : Fragment() {
                 if (extrasData.prevDiff >= 0) "+" else "−", kotlin.math.abs(extrasData.prevDiff),
                 if (extrasData.prevPct >= 0) "+" else "−", kotlin.math.abs(extrasData.prevPct)
             )
+
             binding.textCompare.setTextColor(if (extrasData.prevDiff >= 0) cAccent() else cDanger())
             binding.textCompare.visibility = View.VISIBLE
         } else {
+
             binding.textCompare.visibility = View.GONE
         }
 
@@ -266,6 +268,7 @@ class HomeFragment : Fragment() {
         if (extrasData.top.isEmpty()) {
             binding.cardTopWorks.visibility = View.GONE
         } else {
+
             binding.cardTopWorks.visibility = View.VISIBLE
             binding.textTopWorks.text = extrasData.top.joinToString("\n")
         }
