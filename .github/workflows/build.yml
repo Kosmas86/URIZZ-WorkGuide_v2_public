@@ -33,10 +33,13 @@ jobs:
         run: |
           echo "$SIGNING_KEY" | base64 --decode > my-release.jks
           echo "SIGNING_KEY_PATH=${{ github.workspace }}/my-release.jks" >> $GITHUB_ENV
+          echo "--- Информация о декодированном файле ---"
           ls -la my-release.jks
+          wc -c my-release.jks
+          sha256sum my-release.jks
 
       # ==========================================
-      # ШАГ 4: ДИАГНОСТИКА — ПРОВЕРКА ПАРОЛЯ KEYSTORE
+      # ШАГ 4: РАСШИРЕННАЯ ДИАГНОСТИКА KEYSTORE
       # ==========================================
       - name: Debug keystore password
         env:
@@ -44,25 +47,54 @@ jobs:
           KEY_PASS: ${{ secrets.SIGNING_KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
         run: |
+          echo "==========================================="
+          echo "ДИАГНОСТИКА KEYSTORE"
+          echo "==========================================="
           echo "Длина storePassword: ${#STORE_PASS}"
           echo "Длина keyPassword:   ${#KEY_PASS}"
-          echo "Alias: $KEY_ALIAS"
+          echo "Alias:               $KEY_ALIAS"
+          echo ""
 
-          # Проверка пароля хранилища
-          if keytool -list -keystore my-release.jks -storepass "$STORE_PASS" > /dev/null 2>&1; then
+          echo "--- SHA-256 декодированного keystore (сравните с локальным sha256sum my-release.jks) ---"
+          sha256sum my-release.jks
+          echo "--- Размер файла (байт) ---"
+          wc -c my-release.jks
+          echo ""
+
+          echo "--- Тип хранилища (по первой строке файла) ---"
+          file my-release.jks
+          echo ""
+
+          echo "--- Попытка открыть keystore с паролем из секрета (БЕЗ глушения вывода) ---"
+          if keytool -list -keystore my-release.jks -storepass "$STORE_PASS" -storetype PKCS12 2>&1; then
+            echo ""
             echo "✅ Пароль хранилища подходит"
           else
-            echo "❌ Пароль хранилища НЕ подходит. Проверьте секрет SIGNING_STORE_PASSWORD"
+            echo ""
+            echo "❌ Пароль хранилища НЕ подходит. Смотрите сообщение keytool выше."
             exit 1
           fi
+          echo ""
 
-          # Проверка пароля ключа (для PKCS12 должен совпадать с паролем хранилища)
+          echo "--- Проверка, что alias существует и пароль ключа подходит ---"
+          if keytool -list -keystore my-release.jks -storepass "$STORE_PASS" -storetype PKCS12 -alias "$KEY_ALIAS" 2>&1; then
+            echo ""
+            echo "✅ Alias '$KEY_ALIAS' существует"
+          else
+            echo ""
+            echo "❌ Alias '$KEY_ALIAS' не найден. Смотрите сообщение keytool выше."
+            exit 1
+          fi
+          echo ""
+
+          echo "--- Сравнение storePassword и keyPassword ---"
           if [ "$STORE_PASS" != "$KEY_PASS" ]; then
             echo "⚠️ ВНИМАНИЕ: storePassword и keyPassword различаются."
             echo "   Для PKCS12-хранилища они должны совпадать. Возможна ошибка подписи."
           else
             echo "✅ storePassword и keyPassword совпадают"
           fi
+          echo "==========================================="
 
       # ==========================================
       # ШАГ 5: СБОРКА RELEASE APK
@@ -93,7 +125,6 @@ jobs:
       - name: Rename APK
         run: |
           TARGET="app/build/outputs/apk/release/URIZZ_ProfUchet.apk"
-          # Ищем любой .apk в папке release, кроме уже переименованного
           APK_FILE=$(find app/build/outputs/apk/release -name "*.apk" ! -name "URIZZ_ProfUchet.apk" | head -n 1)
           if [ -z "$APK_FILE" ]; then
             echo "Файл уже называется URIZZ_ProfUchet.apk — переименование не требуется"
