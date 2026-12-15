@@ -9,16 +9,23 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # ==========================================
+      # ШАГ 1: ПОЛУЧЕНИЕ КОДА
+      # ==========================================
+      - name: Checkout code
+        uses: actions/checkout@v5
 
+      # ==========================================
+      # ШАГ 2: УСТАНОВКА JDK 17
+      # ==========================================
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
       # ==========================================
-      # ШАГ 1: ДЕКОДИРУЕМ КЛЮЧ
+      # ШАГ 3: ДЕКОДИРОВАНИЕ КЛЮЧА ПОДПИСИ
       # ==========================================
       - name: Decode Keystore
         env:
@@ -26,12 +33,43 @@ jobs:
         run: |
           echo "$SIGNING_KEY" | base64 --decode > my-release.jks
           echo "SIGNING_KEY_PATH=${{ github.workspace }}/my-release.jks" >> $GITHUB_ENV
+          ls -la my-release.jks
 
       # ==========================================
-      # ШАГ 2: СБОРКА RELEASE APK
+      # ШАГ 4: ДИАГНОСТИКА — ПРОВЕРКА ПАРОЛЯ KEYSTORE
+      # ==========================================
+      - name: Debug keystore password
+        env:
+          STORE_PASS: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+        run: |
+          echo "Длина storePassword: ${#STORE_PASS}"
+          echo "Длина keyPassword:   ${#KEY_PASS}"
+          echo "Alias: $KEY_ALIAS"
+
+          # Проверка пароля хранилища
+          if keytool -list -keystore my-release.jks -storepass "$STORE_PASS" > /dev/null 2>&1; then
+            echo "✅ Пароль хранилища подходит"
+          else
+            echo "❌ Пароль хранилища НЕ подходит. Проверьте секрет SIGNING_STORE_PASSWORD"
+            exit 1
+          fi
+
+          # Проверка пароля ключа (для PKCS12 должен совпадать с паролем хранилища)
+          if [ "$STORE_PASS" != "$KEY_PASS" ]; then
+            echo "⚠️ ВНИМАНИЕ: storePassword и keyPassword различаются."
+            echo "   Для PKCS12-хранилища они должны совпадать. Возможна ошибка подписи."
+          else
+            echo "✅ storePassword и keyPassword совпадают"
+          fi
+
+      # ==========================================
+      # ШАГ 5: СБОРКА RELEASE APK
       # ==========================================
       - name: Build Release APK
         env:
+          SIGNING_KEY_PATH: ${{ github.workspace }}/my-release.jks
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
@@ -40,7 +78,7 @@ jobs:
           ./gradlew assembleRelease --no-daemon
 
       # ==========================================
-      # ШАГ 3: ДИАГНОСТИКА — СМОТРИМ, ЧТО СОБРАЛОСЬ
+      # ШАГ 6: ДИАГНОСТИКА — СМОТРИМ, ЧТО СОБРАЛОСЬ
       # ==========================================
       - name: List APK files
         run: |
@@ -50,30 +88,55 @@ jobs:
           find . -name "*.apk" -type f || true
 
       # ==========================================
-      # ШАГ 4: ПЕРЕИМЕНОВАНИЕ (ИЩЕМ ЛЮБОЙ APK)
+      # ШАГ 7: ПЕРЕИМЕНОВАНИЕ (если ещё не переименован)
       # ==========================================
       - name: Rename APK
         run: |
-          # Ищем первый попавшийся .apk в папке release и переименовываем
-          APK_FILE=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          TARGET="app/build/outputs/apk/release/URIZZ_ProfUchet.apk"
+          # Ищем любой .apk в папке release, кроме уже переименованного
+          APK_FILE=$(find app/build/outputs/apk/release -name "*.apk" ! -name "URIZZ_ProfUchet.apk" | head -n 1)
           if [ -z "$APK_FILE" ]; then
-            echo "Ошибка: ни одного APK не найдено в папке release!"
+            echo "Файл уже называется URIZZ_ProfUchet.apk — переименование не требуется"
+          else
+            echo "Найден файл: $APK_FILE"
+            mv "$APK_FILE" "$TARGET"
+            echo "Переименован в $TARGET"
+          fi
+          if [ ! -f "$TARGET" ]; then
+            echo "Ошибка: $TARGET не найден!"
             exit 1
           fi
-          echo "Найден файл: $APK_FILE"
-          mv "$APK_FILE" app/build/outputs/apk/release/URIZZ_ProfUchet.apk
+          ls -la app/build/outputs/apk/release/
 
       # ==========================================
-      # ШАГ 5: СОХРАНЯЕМ КАК АРТЕФАКТ
+      # ШАГ 8: ПРОВЕРКА ПОДПИСИ APK
+      # ==========================================
+      - name: Verify APK signature
+        run: |
+          APK="app/build/outputs/apk/release/URIZZ_ProfUchet.apk"
+          APKSIGNER=$(find $ANDROID_HOME/build-tools -name "apksigner" | sort -V | tail -n 1)
+          if [ -z "$APKSIGNER" ]; then
+            echo "apksigner не найден — пропускаем проверку"
+            exit 0
+          fi
+          echo "Используем: $APKSIGNER"
+          if ! "$APKSIGNER" verify --print-certs "$APK"; then
+            echo "❌ APK не подписан корректно!"
+            exit 1
+          fi
+          echo "✅ APK подписан корректно"
+
+      # ==========================================
+      # ШАГ 9: СОХРАНЕНИЕ КАК АРТЕФАКТА GITHUB
       # ==========================================
       - name: Upload APK as artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: URIZZ-Release-APK
           path: app/build/outputs/apk/release/URIZZ_ProfUchet.apk
 
       # ==========================================
-      # ШАГ 6: ЗАГРУЗКА НА ЯНДЕКС.ДИСК
+      # ШАГ 10: ЗАГРУЗКА НА ЯНДЕКС.ДИСК
       # ==========================================
       - name: Upload APK to Yandex Disk
         env:
@@ -81,19 +144,19 @@ jobs:
         run: |
           APK_PATH="app/build/outputs/apk/release/URIZZ_ProfUchet.apk"
           DISK_PATH="disk:/URIZZ/app/URIZZ_ProfUchet.apk"
-          
+
           RESPONSE=$(curl -s -G "https://cloud-api.yandex.net/v1/disk/resources/upload" \
             --header "Authorization: OAuth $YADISK_TOKEN" \
             --data-urlencode "path=$DISK_PATH" \
             --data-urlencode "overwrite=true")
-          
+
           echo "Ответ API: $RESPONSE"
           HREF=$(echo "$RESPONSE" | jq -r '.href // empty')
-          
+
           if [ -z "$HREF" ]; then
             echo "Ссылка не получена — проверьте токен и путь"
             exit 1
           fi
-          
+
           curl -s -X PUT "$HREF" --upload-file "$APK_PATH"
           echo "APK успешно загружен на Диск: $DISK_PATH"
