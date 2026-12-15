@@ -35,6 +35,16 @@ android {
                 }
             }
         }
+
+        androidComponents {
+            onVariants { variant ->
+                variant.outputs.forEach { output ->
+                    if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
+                        output.outputFileName.set("URIZZ_ProfUchet.apk")
+                    }
+                }
+            }
+        }
     }
 
     defaultConfig {
@@ -63,16 +73,17 @@ android {
         }
         release {
             signingConfig = signingConfigs.getByName("release")
-            optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
-            }
+//            optimization {
+//                enable = true
+//                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+//            }
         }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+
 }
 
 dependencies {
