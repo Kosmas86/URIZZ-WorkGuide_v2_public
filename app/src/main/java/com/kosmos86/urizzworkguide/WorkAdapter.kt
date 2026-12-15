@@ -24,6 +24,7 @@ class WorkAdapter(private val listener: Listener) :
 
     interface Listener {
         fun onQtyClicked(workId: Long, delta: Int)
+        fun onQtyEditClicked(workId: Long)
         fun onFavoriteClicked(workId: Long)
         fun onInfoClicked(workId: Long)
         fun onCommentClicked(workId: Long)
@@ -80,10 +81,13 @@ class WorkAdapter(private val listener: Listener) :
             binding.textCode.text = String.format(Locale.forLanguageTag("ru"), "%s · %.2f ч", row.work.code, row.work.hours)
             binding.textWorkName.text = row.work.name
             binding.buttonStar.setImageResource(if (row.work.isFavorite) R.drawable.ic_star_filled else R.drawable.ic_star_empty)
-            binding.textQty.text = Fmt.qty(row.qty)
+            // Количество — всегда целое
+            binding.textQty.text = row.qty.toInt().toString()
 
             binding.textWorkName.setOnClickListener { listener.onQtyClicked(row.work.id, +1) }
             binding.textMinus.setOnClickListener { listener.onQtyClicked(row.work.id, -1) }
+            // Тап по числу — открыть диалог ввода количества
+            binding.textQty.setOnClickListener { listener.onQtyEditClicked(row.work.id) }
             binding.textInfo.setOnClickListener { listener.onInfoClicked(row.work.id) }
             binding.buttonStar.setOnClickListener { listener.onFavoriteClicked(row.work.id) }
 
@@ -93,7 +97,6 @@ class WorkAdapter(private val listener: Listener) :
         }
     }
 
-    // DiffUtil: сравнивает элементы и решает, что обновлять
     object RowDiffCallback : DiffUtil.ItemCallback<Row>() {
         override fun areItemsTheSame(oldItem: Row, newItem: Row): Boolean {
             return when {
@@ -105,8 +108,6 @@ class WorkAdapter(private val listener: Listener) :
             }
         }
 
-        override fun areContentsTheSame(oldItem: Row, newItem: Row): Boolean {
-            return oldItem == newItem
-        }
+        override fun areContentsTheSame(oldItem: Row, newItem: Row): Boolean = oldItem == newItem
     }
 }

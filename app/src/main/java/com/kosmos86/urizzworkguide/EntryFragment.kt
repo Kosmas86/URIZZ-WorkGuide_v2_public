@@ -4,6 +4,7 @@ import android.app.DatePickerDialog
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -56,7 +57,8 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
             groupFilter = s.getInt("group_filter", groupFilter)
             val qtyIds = s.getLongArray("qty_ids") ?: LongArray(0)
             val qtyVals = s.getDoubleArray("qty_vals") ?: DoubleArray(0)
-            qtyIds.forEachIndexed { i, id -> if (i < qtyVals.size) quantities[id] = qtyVals[i] }
+            // При восстановлении приводим к целому
+            qtyIds.forEachIndexed { i, id -> if (i < qtyVals.size) quantities[id] = qtyVals[i].toInt().toDouble() }
             val comIds = s.getLongArray("com_ids") ?: LongArray(0)
             val comVals = s.getStringArrayList("com_vals") ?: ArrayList()
             comIds.forEachIndexed { i, id -> if (i < comVals.size) comments[id] = comVals[i] }
@@ -93,14 +95,12 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         adapter.setDropDownViewResource(R.layout.item_spinner_dropdown)
         binding.spinnerGroup.adapter = adapter
 
-        // Используем PreferencesHelper
         groupFilter = PreferencesHelper.getEntryGroupFilter(settingsPrefs())
         binding.spinnerGroup.setSelection(if (groupFilter in 0..5) groupFilter else 0)
 
         binding.spinnerGroup.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long) {
                 groupFilter = pos
-                // Используем PreferencesHelper
                 PreferencesHelper.setEntryGroupFilter(settingsPrefs(), pos)
                 rebuild()
             }
@@ -121,7 +121,8 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
 
     private fun loadDay() {
         quantities.clear()
-        quantities.putAll(db.getDayQuantities(selectedDate))
+        // При загрузке из БД приводим к целому (на случай старых дробных данных)
+        quantities.putAll(db.getDayQuantities(selectedDate).mapValues { it.value.toInt().toDouble() })
         comments.clear()
         comments.putAll(db.getDayComments(selectedDate))
         updateDateLabel()
@@ -226,9 +227,52 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
 
     private fun color(id: Int) = ContextCompat.getColor(requireContext(), id)
 
+    // +1 / −1 — работаем с целыми
     override fun onQtyClicked(workId: Long, delta: Int) {
-        quantities[workId] = ((quantities[workId] ?: 0.0) + delta).coerceAtLeast(0.0)
+        quantities[workId] = ((quantities[workId] ?: 0.0).toInt() + delta).coerceAtLeast(0).toDouble()
         rebuild()
+    }
+
+    // ==========================================
+    // ТАП ПО ЧИСЛУ — ДИАЛОГ ВВОДА ЦЕЛОГО КОЛИЧЕСТВА
+    // ==========================================
+    override fun onQtyEditClicked(workId: Long) {
+        val work = db.getAllWorks().firstOrNull { it.id == workId } ?: return
+        val currentQty = quantities[workId] ?: 0.0
+
+        val ctx = requireContext()
+        val input = EditText(ctx).apply {
+            // Только целые числа: TYPE_CLASS_NUMBER без TYPE_NUMBER_FLAG_DECIMAL
+            // Клавиатура покажет только цифры, без точки и запятой.
+            inputType = InputType.TYPE_CLASS_NUMBER
+            // Показываем текущее значение как целое
+            setText(currentQty.toInt().toString())
+            hint = "Количество"
+            selectAll() // сразу выделяем, чтобы удобно было перезаписать
+        }
+
+        AlertDialog.Builder(ctx)
+            .setTitle("${work.code} — ${work.name}")
+            .setMessage("Введите количество выполненных работ (целое число)")
+            .setView(input)
+            .setPositiveButton("Сохранить") { _, _ ->
+                val text = input.text.toString().trim()
+                // toIntOrNull — точка/запятая не пройдут, вернёт null
+                val newQty = text.toIntOrNull()
+                if (newQty == null || newQty < 0) {
+                    Toast.makeText(ctx, "Введите целое число (0 или больше)", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                // Храним как Double, но значение всегда целое
+                quantities[workId] = newQty.toDouble()
+                rebuild()
+            }
+            .setNeutralButton("Сбросить") { _, _ ->
+                quantities[workId] = 0.0
+                rebuild()
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
     }
 
     override fun onFavoriteClicked(workId: Long) {
@@ -250,7 +294,10 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
     }
 
     override fun onAddWorkClicked() { addWorkDialog() }
-    // 1. Вызывается при клике на "✎ Редактировать работу"
+
+    // ==========================================
+    // РЕДАКТИРОВАНИЕ ТИПОВОЙ РАБОТЫ
+    // ==========================================
     override fun onEditWorkClicked() {
         val works = db.getAllWorks()
         if (works.isEmpty()) {
@@ -258,35 +305,30 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
             return
         }
 
-        // Создаем массив строк "Код — Название" для списка выбора
         val names = works.map { "${it.code} — ${it.name}" }.toTypedArray()
 
         AlertDialog.Builder(requireContext())
             .setTitle("Выберите работу")
             .setItems(names) { _, which ->
-                // Передаем выбранную работу в функцию редактирования
                 editWorkDialog(works[which])
             }
             .setNegativeButton("Отмена", null)
             .show()
     }
 
-    // 2. Диалог редактирования конкретной работы
     private fun editWorkDialog(work: Work) {
         val ctx = requireContext()
         val categories = listOf("ЮЛ", "ФЛ", "ПУ", "ПР")
         val dialogBinding = DialogAddWorkBinding.inflate(LayoutInflater.from(ctx))
 
-        // Блокируем код и категорию, чтобы не сломать привязку в уже сохраненных днях
+        // Блокируем код и категорию, чтобы не сломать привязку в уже сохранённых днях
         dialogBinding.dialogCategorySpinner.isEnabled = false
         dialogBinding.dialogCodeInput.isEnabled = false
 
-        // Заполняем поля текущими значениями
         dialogBinding.dialogNameInput.setText(work.name)
         dialogBinding.dialogHoursInput.setText(work.hours.toString())
         dialogBinding.dialogInstructionInput.setText(db.getInstruction(work.id) ?: "")
 
-        // Восстанавливаем категорию (ЮЛ, ФЛ...) и код (01, 02.03...) в полях
         val catIndex = categories.indexOf(work.code.substringBefore("."))
         if (catIndex >= 0) {
             dialogBinding.dialogCategorySpinner.adapter = ArrayAdapter(ctx, R.layout.item_spinner, categories).apply {
@@ -296,7 +338,6 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         }
         dialogBinding.dialogCodeInput.setText(work.code.substringAfter("."))
 
-        // Собираем диалог
         AlertDialog.Builder(ctx)
             .setTitle("Редактировать: ${work.code}")
             .setView(dialogBinding.root)
@@ -309,7 +350,6 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
                     return@setPositiveButton
                 }
 
-                // Обновляем работу в базе (код остается прежним)
                 db.upsertWorkByCode(
                     code = work.code,
                     name = name,
@@ -319,7 +359,7 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
                     instruction = dialogBinding.dialogInstructionInput.text.toString().trim()
                 )
                 Toast.makeText(ctx, "Работа обновлена", Toast.LENGTH_SHORT).show()
-                rebuild() // Перерисовываем список
+                rebuild()
             }
             .setNegativeButton("Отмена", null)
             .show()
@@ -356,6 +396,7 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
     private fun saveDay() {
         if (!quantities.values.any { it > 0.0 }) { Toast.makeText(requireContext(), "Отметьте хотя бы одну работу", Toast.LENGTH_SHORT).show(); return }
         val p = pay(); val hours = totalHours()
+        // Количества уже целые (toDouble), сохраняем как есть
         db.saveDay(selectedDate, "", "", quantities, comments, hours, PayCalc.dayGross(p, hours), (hours - p.shiftHours).coerceAtLeast(0.0))
         Toast.makeText(requireContext(), "День сохранён", Toast.LENGTH_SHORT).show()
     }

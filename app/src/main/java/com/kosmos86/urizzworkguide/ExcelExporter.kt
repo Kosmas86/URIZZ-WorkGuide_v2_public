@@ -11,9 +11,6 @@ import java.io.File
 
 object ExcelExporter {
 
-    /**
-     * Генерирует XML-файл таблицы и сохраняет его в папку "Загрузки" (или кэш для старых версий Android).
-     */
     fun export(
         context: Context,
         fio: String,
@@ -21,7 +18,6 @@ object ExcelExporter {
         days: List<DayRecord>,
         db: DbHelper
     ): Uri {
-        // 1. Формируем XML-содержимое (формат SpreadsheetML)
         val xmlBuilder = StringBuilder()
         xmlBuilder.append("""<?xml version="1.0"?>
 <?mso-application progid="Excel.Sheet"?>
@@ -41,20 +37,19 @@ object ExcelExporter {
    </Row>
 """)
 
-        // 2. Проходим по всем дням и собираем данные из БД
         for (day in days) {
             val works = db.getDayWorks(day.id)
             for (work in works) {
+                val dateRu = Fmt.dateRu(day.date)
                 xmlBuilder.append("   <Row>\n")
                 xmlBuilder.append("    <Cell><Data ss:Type=\"String\">$userId</Data></Cell>\n")
                 xmlBuilder.append("    <Cell><Data ss:Type=\"String\">$fio</Data></Cell>\n")
-                val dateRu = Fmt.dateRu(day.date)
                 xmlBuilder.append("    <Cell><Data ss:Type=\"String\">$dateRu</Data></Cell>\n")
                 xmlBuilder.append("    <Cell><Data ss:Type=\"String\">${work.work.code}</Data></Cell>\n")
-                // Экранируем спецсимволы для XML
                 val safeName = work.work.name.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                 xmlBuilder.append("    <Cell><Data ss:Type=\"String\">$safeName</Data></Cell>\n")
-                xmlBuilder.append("    <Cell><Data ss:Type=\"Number\">${work.qty}</Data></Cell>\n")
+                // Количество — целое
+                xmlBuilder.append("    <Cell><Data ss:Type=\"Number\">${work.qty.toInt()}</Data></Cell>\n")
                 xmlBuilder.append("   </Row>\n")
             }
         }
@@ -63,7 +58,6 @@ object ExcelExporter {
  </Worksheet>
 </Workbook>""")
 
-        // 3. Сохраняем файл
         val fileName = "Отчет_${System.currentTimeMillis()}.xls"
         val bytes = xmlBuilder.toString().toByteArray(Charsets.UTF_8)
 
@@ -74,10 +68,7 @@ object ExcelExporter {
             }
             val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
                 ?: throw IllegalStateException("Не удалось создать файл")
-
-            context.contentResolver.openOutputStream(uri)!!.use { out ->
-                out.write(bytes)
-            }
+            context.contentResolver.openOutputStream(uri)!!.use { out -> out.write(bytes) }
             uri
         } else {
             val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)!!

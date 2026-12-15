@@ -316,8 +316,5 @@ class HomeFragment : Fragment() {
         return if (value % 1.0 == 0.0) value.toInt().toString() else String.format(loc, "%.2f", value)
     }
 
-    private fun formatQty(value: Double): String {
-        val loc = Locale.forLanguageTag("ru")
-        return if (value % 1.0 == 0.0) value.toInt().toString() else String.format(loc, "%.1f", value)
-    }
+    private fun formatQty(value: Double): String = value.toInt().toString()
 }

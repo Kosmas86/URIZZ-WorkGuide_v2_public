@@ -15,6 +15,9 @@ android {
     namespace = "com.kosmos86.urizzworkguide"
     compileSdk { version = release(37) }
 
+    // ==========================================
+    // ПОДПИСЬ (release)
+    // ==========================================
     signingConfigs {
         create("release") {
             // Приоритет 1: keystore.properties (локально)
@@ -34,14 +37,25 @@ android {
                     keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
                 }
             }
-        }
+            // Явно указываем тип хранилища — иначе Gradle может читать PKCS12 как JKS
+            // и получить "keystore password was incorrect" даже при правильном пароле.
+            storeType = "PKCS12"
 
-        androidComponents {
-            onVariants { variant ->
-                variant.outputs.forEach { output ->
-                    if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
-                        output.outputFileName.set("URIZZ_ProfUchet.apk")
-                    }
+            // Включаем все схемы подписи (v1/v2/v3) для совместимости
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
+        }
+    }
+
+    // ==========================================
+    // ПЕРЕИМЕНОВАНИЕ APK (на уровне android, а не signingConfigs!)
+    // ==========================================
+    androidComponents {
+        onVariants { variant ->
+            variant.outputs.forEach { output ->
+                if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
+                    output.outputFileName.set("URIZZ_ProfUchet.apk")
                 }
             }
         }
@@ -63,27 +77,22 @@ android {
 
     buildTypes {
         debug {
-            // Подписываем debug тем же ключом, что и release.
-            // Это позволяет ставить debug-сборку из Studio поверх release-версии
+            // Локально (при наличии keystore.properties) подписываем debug тем же ключом,
+            // что и release. Это позволяет ставить debug-сборку из Studio поверх release-версии
             // из Яндекс.Диска без конфликта и без потери данных.
-            // Применяется только если есть keystore.properties (локально).
             if (keystorePropertiesFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
         release {
             signingConfig = signingConfigs.getByName("release")
-//            optimization {
-//                enable = true
-//                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
-//            }
+            // optimization отключён — R8 «съедал» классы, из-за чего приложение падало при запуске
         }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
-
 }
 
 dependencies {

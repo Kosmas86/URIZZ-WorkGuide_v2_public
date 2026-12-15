@@ -18,8 +18,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.kosmos86.urizzworkguide.databinding.ActivityDayDetailBinding
 import com.kosmos86.urizzworkguide.databinding.ItemDayWorkBinding
 import java.util.Locale
-import androidx.recyclerview.widget.DiffUtil
-import androidx.recyclerview.widget.ListAdapter
 
 class DayDetailActivity : AppCompatActivity() {
 
@@ -32,28 +30,22 @@ class DayDetailActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ThemeApplier.apply(this)
-
         binding = ActivityDayDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // Отступ под статус-бар, вырез и нижнюю панель жестов
         val content = findViewById<View>(android.R.id.content)
         ViewCompat.setOnApplyWindowInsetsListener(content) { v, insets ->
             val bars = insets.getInsets(
-                WindowInsetsCompat.Type.statusBars()
-                        or WindowInsetsCompat.Type.displayCutout()
-                        or WindowInsetsCompat.Type.navigationBars()
+                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.navigationBars()
             )
             v.setPadding(0, bars.top, 0, bars.bottom)
             insets
         }
 
         setTitle("День")
-
         val date = intent.getStringExtra(EXTRA_DATE) ?: ""
         val db = DbHelper(this)
         val day = db.getDay(date)
-// Отображаем дату в удобном формате, но переменная date остаётся в ISO для запросов
         binding.textDetailDate.text = Fmt.dateRu(date)
 
         if (day != null) {
@@ -65,35 +57,15 @@ class DayDetailActivity : AppCompatActivity() {
 
             val totals = StringBuilder()
             totals.append(String.format(loc, "Часы: %.2f", day.totalHours))
-            totals.append(
-                String.format(
-                    loc, "\nНорма: %.2f ч из %s — %,.0f ₽",
-                    inNorm, formatHours(p.shiftHours), inNorm * PayCalc.normHour(p)
-                )
-            )
-            if (over > 0) {
-                totals.append(
-                    String.format(
-                        loc, "\nПереработка: %.2f ч — +%,.0f ₽",
-                        over, over * PayCalc.overHour(p)
-                    )
-                )
-            }
-            if (deficit > 0) {
-                totals.append(
-                    String.format(
-                        loc, "\nНедобор: %.2f ч — −%,.0f ₽",
-                        deficit, deficit * PayCalc.normHour(p)
-                    )
-                )
-            }
+            totals.append(String.format(loc, "\nНорма: %.2f ч из %s — %,.0f ₽", inNorm, formatHours(p.shiftHours), inNorm * PayCalc.normHour(p)))
+            if (over > 0) totals.append(String.format(loc, "\nПереработка: %.2f ч — +%,.0f ₽", over, over * PayCalc.overHour(p)))
+            if (deficit > 0) totals.append(String.format(loc, "\nНедобор: %.2f ч — −%,.0f ₽", deficit, deficit * PayCalc.normHour(p)))
             totals.append(String.format(loc, "\nИтого начислено: %,.0f ₽", day.earnings))
             totals.append(String.format(loc, "\nНа руки (−%.0f%%): %,.0f ₽", p.ndfl * 100, PayCalc.net(p, day.earnings)))
             binding.textDetailTotals.text = totals.toString()
         }
 
         val lines = if (day != null) db.getDayWorks(day.id) else emptyList()
-
         binding.recyclerDetail.layoutManager = LinearLayoutManager(this)
         binding.recyclerDetail.adapter = LinesAdapter(lines)
 
@@ -113,19 +85,11 @@ class DayDetailActivity : AppCompatActivity() {
             val sb = StringBuilder()
             sb.append("Отчёт за ").append(Fmt.dateRu(date)).append("\n")
             lines.forEach { line ->
-                sb.append("• ")
-                    .append(line.work.code)
-                    .append(" ")
-                    .append(line.work.name)
-                    .append(" — ")
-                    .append(formatQty(line.qty))
-                    .append(if (line.qty % 1.0 == 0.0) "  " else "  ")
-                if (line.comment.isNotBlank()) {
-                    sb.append("\n   Комментарий: ").append(line.comment)
-                }
+                sb.append("• ").append(line.work.code).append(" ").append(line.work.name).append(" — ")
+                    .append(Fmt.qty(line.qty)).append(" шт.")
+                if (line.comment.isNotBlank()) sb.append("\n   Комментарий: ").append(line.comment)
                 sb.append("\n")
             }
-
             val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText("Отчёт", sb.toString()))
             Toast.makeText(this, "Отчёт скопирован", Toast.LENGTH_SHORT).show()
@@ -140,34 +104,18 @@ class DayDetailActivity : AppCompatActivity() {
                     Toast.makeText(this, "День удалён", Toast.LENGTH_SHORT).show()
                     finish()
                 }
-                .setNegativeButton("Отмена", null)
-                .show()
+                .setNegativeButton("Отмена", null).show()
         }
     }
 
-    private fun pay(): PayCalc.Params =
-        PayCalc.fromPrefs(getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE))
+    private fun pay(): PayCalc.Params = PayCalc.fromPrefs(getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE))
 
     private fun formatHours(value: Double): String {
         val loc = Locale.forLanguageTag("ru")
-        return if (value % 1.0 == 0.0) value.toInt().toString()
-        else String.format(loc, "%.2f", value)
+        return if (value % 1.0 == 0.0) value.toInt().toString() else String.format(loc, "%.2f", value)
     }
 
-    private fun formatQty(value: Double): String {
-        val loc = Locale.forLanguageTag("ru")
-        return if (value % 1.0 == 0.0) value.toInt().toString()
-        else String.format(loc, "%.1f", value)
-    }
-
-    // Обновленный адаптер под ViewBinding
-    class LinesAdapter(items: List<DayWorkLine>) :
-        ListAdapter<DayWorkLine, LinesAdapter.LineHolder>(LineDiffCallback) {
-
-        init {
-            submitList(items)
-        }
-
+    class LinesAdapter(private val items: List<DayWorkLine>) : RecyclerView.Adapter<LinesAdapter.LineHolder>() {
         class LineHolder(val binding: ItemDayWorkBinding) : RecyclerView.ViewHolder(binding.root)
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): LineHolder {
@@ -175,15 +123,17 @@ class DayDetailActivity : AppCompatActivity() {
             return LineHolder(binding)
         }
 
+        override fun getItemCount() = items.size
+
         override fun onBindViewHolder(holder: LineHolder, position: Int) {
-            val item = getItem(position)
+            val item = items[position]
             val loc = Locale.forLanguageTag("ru")
             holder.binding.textLineCode.text = item.work.code
             holder.binding.textLineName.text = item.work.name
+            // Количество — всегда целое
             holder.binding.textLineResult.text = String.format(
                 loc, "×%s = %.2f ч",
-                if (item.qty % 1.0 == 0.0) item.qty.toInt().toString()
-                else String.format(loc, "%.1f", item.qty),
+                item.qty.toInt().toString(),
                 item.work.hours * item.qty
             )
             if (item.comment.isNotBlank()) {
@@ -191,16 +141,6 @@ class DayDetailActivity : AppCompatActivity() {
                 holder.binding.textLineComment.text = item.comment
             } else {
                 holder.binding.textLineComment.visibility = View.GONE
-            }
-        }
-
-        object LineDiffCallback : DiffUtil.ItemCallback<DayWorkLine>() {
-            override fun areItemsTheSame(oldItem: DayWorkLine, newItem: DayWorkLine): Boolean {
-                return oldItem.work.id == newItem.work.id
-            }
-
-            override fun areContentsTheSame(oldItem: DayWorkLine, newItem: DayWorkLine): Boolean {
-                return oldItem == newItem
             }
         }
     }

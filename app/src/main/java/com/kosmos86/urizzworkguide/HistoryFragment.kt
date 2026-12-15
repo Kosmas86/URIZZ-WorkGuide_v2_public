@@ -326,7 +326,7 @@ class HistoryFragment : Fragment() {
                         sb.append(";;${line.work.code};${line.work.name};")
                         sb.append(String.format(loc, "%.2f", line.qty))
                         sb.append(";")
-                        sb.append(String.format(loc, "%.2f", line.work.hours * line.qty))
+                        sb.append(line.qty.toInt())
                         sb.append(";")
                         sb.append(line.comment.replace(";", ",").replace("\n", " "))
                         sb.append("\r\n")
@@ -408,7 +408,7 @@ class HistoryFragment : Fragment() {
                     db.getDayWorks(day.id).forEach { line ->
                         val l = org.json.JSONObject()
                         l.put("code", line.work.code)
-                        l.put("qty", line.qty)
+                        l.put("qty", line.qty.toInt())
                         l.put("comment", line.comment)
                         lines.put(l)
                     }
@@ -516,7 +516,7 @@ class HistoryFragment : Fragment() {
                                     for (j in 0 until lines.length()) {
                                         val l = lines.getJSONObject(j)
                                         val workId = db.workIdByCode(l.getString("code")) ?: continue
-                                        quantities[workId] = l.optDouble("qty", 0.0)
+                                        quantities[workId] = l.optDouble("qty", 0.0).toInt().toDouble()
                                         val c = l.optString("comment", "")
                                         if (c.isNotBlank()) comments[workId] = c
                                     }
