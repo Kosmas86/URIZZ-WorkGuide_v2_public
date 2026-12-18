@@ -5,7 +5,7 @@
         android:title="Экспорт в Excel" />
     <item
         android:id="@+id/action_export"
-        android:title="Экспорт в CSV (не реализована)" />
+        android:title="Экспорт в CSV" />
     <item
         android:id="@+id/action_backup"
         android:title="Создать резервную копию" />

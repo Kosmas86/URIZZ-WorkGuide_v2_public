@@ -178,8 +178,8 @@ class HistoryFragment : Fragment() {
         popup.menuInflater.inflate(R.menu.history_menu, popup.menu)
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
-                R.id.action_export_excel -> { askExcelPeriod(); true }
-                R.id.action_export -> { exportCsv(); true }
+                R.id.action_export_excel -> { askExportPeriod { from, to -> prepareExcelExport(from, to) }; true }
+                R.id.action_export -> { askExportPeriod { from, to -> exportCsv(from, to) }; true }
                 R.id.action_backup -> { exportBackup(); true }
                 R.id.action_restore -> { pickBackup.launch("*/*"); true }
                 else -> false
@@ -189,50 +189,47 @@ class HistoryFragment : Fragment() {
     }
 
     // ==========================================
-    // ВЫБОР ПЕРИОДА ДЛЯ EXCEL
+    // ВЫБОР ПЕРИОДА ДЛЯ ЭКСПОРТА (Excel и CSV)
     // ==========================================
-    private fun askExcelPeriod() {
+    private fun askExportPeriod(onPeriod: (String?, String?) -> Unit) {
         val options = arrayOf("Весь период", "Текущий месяц", "Сегодня", "Произвольный период")
 
         AlertDialog.Builder(requireContext())
             .setTitle("Выберите период для отчета")
             .setItems(options) { _, which ->
                 when (which) {
-                    0 -> prepareExcelExport(null, null) // Весь период
+                    0 -> onPeriod(null, null) // Весь период
                     1 -> {
                         // Текущий месяц
                         val cal = Calendar.getInstance()
                         val from = iso.format(cal.time).substring(0, 8) + "01"
                         val to = iso.format(cal.time)
-                        prepareExcelExport(from, to)
+                        onPeriod(from, to)
                     }
                     2 -> {
                         // Сегодня
                         val today = iso.format(Calendar.getInstance().time)
-                        prepareExcelExport(today, today)
+                        onPeriod(today, today)
                     }
-                    3 -> {
-                        // Произвольный период
-                        pickCustomExcelStartDate()
-                    }
+                    3 -> pickCustomStartDate(onPeriod)
                 }
             }
-            .setNegativeButton("Отмена", null)
             .show()
     }
 
-    private fun pickCustomExcelStartDate() {
+
+    private fun pickCustomStartDate(onPeriod: (String?, String?) -> Unit) {
         val cal = Calendar.getInstance()
         DatePickerDialog(requireContext(), { _, y, m, d ->
             cal.set(y, m, d)
             val startDate = iso.format(cal.time)
-            pickCustomExcelEndDate(startDate)
+            pickCustomEndDate(startDate, onPeriod)
         }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH))
             .apply { setTitle("Начало периода") }
             .show()
     }
 
-    private fun pickCustomExcelEndDate(startDate: String) {
+    private fun pickCustomEndDate(startDate: String, onPeriod: (String?, String?) -> Unit) {
         val cal = Calendar.getInstance()
         DatePickerDialog(requireContext(), { _, y, m, d ->
             cal.set(y, m, d)
@@ -241,12 +238,13 @@ class HistoryFragment : Fragment() {
             if (endDate < startDate) {
                 Toast.makeText(requireContext(), "Дата конца не может быть раньше начала", Toast.LENGTH_SHORT).show()
             } else {
-                prepareExcelExport(startDate, endDate)
+                onPeriod(startDate, endDate)
             }
         }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH))
             .apply { setTitle("Конец периода") }
             .show()
     }
+
 
     private fun prepareExcelExport(fromDate: String?, toDate: String?) {
         val fio = PreferencesHelper.getUserFio(prefs)
@@ -303,11 +301,13 @@ class HistoryFragment : Fragment() {
     // ==========================================
     // ЭКСПОРТ CSV
     // ==========================================
-    private fun exportCsv() {
+    private fun exportCsv(fromDate: String?, toDate: String?) {
         viewLifecycleOwner.lifecycleScope.launch {
-            val days = withContext(Dispatchers.IO) { db.getAllDays() }
+            val days = withContext(Dispatchers.IO) {
+                if (fromDate == null || toDate == null) db.getAllDays() else db.getDaysBetween(fromDate, toDate)
+            }
             if (days.isEmpty()) {
-                Toast.makeText(requireContext(), "Нет данных для экспорта", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), "Нет данных за выбранный период", Toast.LENGTH_SHORT).show()
                 return@launch
             }
 
