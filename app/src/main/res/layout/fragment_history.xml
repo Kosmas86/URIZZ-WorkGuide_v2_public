@@ -6,6 +6,48 @@
     android:orientation="vertical"
     android:padding="16dp">
 
+    <!-- Кнопки управления -->
+    <!-- Заголовок с фильтром и меню действий -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:background="@drawable/bg_card_inner">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="История"
+            android:paddingStart="8dp"
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Spinner
+            android:id="@+id/spinner_period"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_card_inner"
+            android:minWidth="120dp"
+            android:padding="8dp"
+            android:popupBackground="@drawable/bg_spinner_popup" />
+
+        <!-- Кнопка, открывающая выпадающее меню -->
+        <TextView
+            android:id="@+id/text_actions"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:padding="8dp"
+            android:text="⋮"
+            android:textColor="?attr/colorPrimary"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
     <!-- Кастомный период (скрыт по умолчанию) -->
     <LinearLayout
         android:id="@+id/layout_custom"
@@ -13,7 +55,9 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:orientation="vertical"
-        android:visibility="gone">
+        android:visibility="gone"
+        android:padding="12dp"
+        >
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -43,48 +87,6 @@
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="14sp" />
         </LinearLayout>
-    </LinearLayout>
-
-    <!-- Кнопки управления -->
-    <!-- Заголовок с фильтром и меню действий -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:background="@drawable/bg_card_inner">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="История"
-            android:paddingStart="8dp"
-            android:textColor="?attr/colorOnSurface"
-            android:textSize="22sp"
-            android:textStyle="bold" />
-
-        <Spinner
-            android:id="@+id/spinner_period"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/bg_card_inner"
-            android:minWidth="120dp"
-            android:padding="8dp"
-            android:popupBackground="@drawable/bg_spinner_popup" />
-
-        <!-- Кнопка, открывающая выпадающее меню -->
-        <TextView
-            android:id="@+id/text_actions"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:padding="8dp"
-            android:text="⋮"
-            android:textColor="?attr/colorPrimary"
-            android:textSize="24sp"
-            android:textStyle="bold" />
     </LinearLayout>
 
     <!-- Список дней -->

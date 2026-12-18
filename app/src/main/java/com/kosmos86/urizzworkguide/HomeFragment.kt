@@ -223,10 +223,11 @@ class HomeFragment : Fragment() {
         // Теперь обновляем UI на главном потоке
         binding.textToday.text = when {
             extrasData.todayDay != null -> "Сегодня день внесён"
-            extrasData.dayKind == 1 -> "Сегодня больничный — ЗП не минусуется"
+            extrasData.dayKind != 0 -> "Сегодня больничный/отпуск — смена не в счёт"
             extrasData.isWorkDay -> "Сегодня рабочий день"
             else -> "Сегодня смены нет"
         }
+
 
         binding.textTodaySub.text = when {
             extrasData.todayDay != null -> String.format(

@@ -29,7 +29,6 @@ import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.util.Locale
-import androidx.appcompat.R as AppCompatR
 import com.google.android.material.R as MaterialR
 
 class CalcFragment : Fragment() {
@@ -60,18 +59,25 @@ class CalcFragment : Fragment() {
         // Инициализация календаря
         calendarAdapter = CalendarAdapter { date, state ->
             viewLifecycleOwner.lifecycleScope.launch {
-                withContext(Dispatchers.IO) {
-                    val key = date.toString()
-                    when (state) {
-                        0 -> { db.setWorkDay(key, true); db.setDayKind(key, 0) }
-                        1 -> { db.setWorkDay(key, true); db.setDayKind(key, 1) }
-                        else -> { db.setWorkDay(key, false); db.setDayKind(key, 0) }
+                val key = date.toString()
+                // Тап по рабочему дню переводит его в больничный/отпуск —
+                // если в дне есть работы, предупреждаем об удалении
+                if (state == 1) {
+                    val hasEntries = withContext(Dispatchers.IO) { db.getDay(key) != null }
+                    if (hasEntries) {
+                        AlertDialog.Builder(requireContext())
+                            .setTitle("В дне есть работы")
+                            .setMessage("Отметить день больничным/отпуском? Внесённые работы будут удалены, и день не будет считаться сменой.")
+                            .setPositiveButton("Удалить и отметить") { _, _ -> applyDayMark(key, state) }
+                            .setNegativeButton("Отмена", null)
+                            .show()
+                        return@launch
                     }
-                    db.recalculateAllDays(prefs)
                 }
-                rebuild()
+                applyDayMark(key, state)
             }
         }
+
         binding.calendarGrid.layoutManager = GridLayoutManager(requireContext(), 7)
         binding.calendarGrid.adapter = calendarAdapter
 
@@ -324,10 +330,28 @@ class CalcFragment : Fragment() {
     }
 
     private fun dayState(key: String): Int = when {
-        db.getDayKind(key) == 1 -> 2
-        db.isWorkDay(key) -> 1
-        else -> 0
+        db.getDayKind(key) != 0 -> 2   // больничный/отпуск (включая старые kind = 2)
+        db.isWorkDay(key) -> 1         // рабочий
+        else -> 0                      // нерабочий/праздничный
     }
+
+
+
+    private fun applyDayMark(key: String, state: Int) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                when (state) {
+                    0 -> { db.setWorkDay(key, true);  db.setDayKind(key, 0) }                    // нерабочий → рабочий
+                    1 -> { db.setWorkDay(key, true);  db.setDayKind(key, 1); db.deleteDay(key) } // рабочий → больничный/отпуск
+                    else -> { db.setWorkDay(key, false); db.setDayKind(key, 0) }                 // больничный/отпуск → нерабочий
+                }
+                db.recalculateAllDays(prefs)
+            }
+            rebuild()
+        }
+    }
+
+
 
     private fun updateSummary() {
         val loc = Locale.forLanguageTag("ru")

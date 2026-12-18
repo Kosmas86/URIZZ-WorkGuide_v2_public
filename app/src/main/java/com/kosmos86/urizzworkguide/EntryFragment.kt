@@ -126,13 +126,41 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         comments.clear()
         comments.putAll(db.getDayComments(selectedDate))
         updateDateLabel()
+        updateDayLock()
     }
+
+
+    private fun updateDayLock() {
+        val kind = db.getDayKind(selectedDate)
+        val message = when {
+            kind != 0 -> "День отмечен больничным или отпуском — сначала отметьте его рабочим в календаре настроек"
+            !db.isWorkDay(selectedDate) -> "День отмечен выходным или праздничным — сначала отметьте его рабочим в календаре настроек"
+            else -> null
+        }
+
+        if (message != null) {
+            binding.textLockedDay.text = message
+            binding.textLockedDay.visibility = View.VISIBLE
+            binding.spinnerGroup.visibility = View.GONE
+            binding.recyclerWorks.visibility = View.GONE
+            binding.buttonSaveDay.visibility = View.GONE
+        } else {
+            binding.textLockedDay.visibility = View.GONE
+            binding.spinnerGroup.visibility = View.VISIBLE
+            binding.recyclerWorks.visibility = View.VISIBLE
+            binding.buttonSaveDay.visibility = View.VISIBLE
+        }
+    }
+
 
     private fun updateDateLabel() {
         val today = dateIso.format(Calendar.getInstance().time)
-        val label = dateRu.format(dateIso.parse(selectedDate)!!)
+        var label = dateRu.format(dateIso.parse(selectedDate)!!)
+        if (db.getDayKind(selectedDate) != 0) label += " · больничный/отпуск"
         binding.textDate.text = if (selectedDate == today) "Сегодня, $label" else label
     }
+
+
 
     private fun groupName(code: String): String = when {
         code.startsWith("ЮЛ") -> "Юридические лица"
@@ -395,9 +423,34 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
 
     private fun saveDay() {
         if (!quantities.values.any { it > 0.0 }) { Toast.makeText(requireContext(), "Отметьте хотя бы одну работу", Toast.LENGTH_SHORT).show(); return }
+
+        val kind = db.getDayKind(selectedDate)
+        if (kind != 0) {
+            AlertDialog.Builder(requireContext())
+                .setTitle("День отмечен больничным/отпуском")
+                .setMessage("Такой день не считается сменой: план и цена смены не изменятся, а начисление не попадёт в доход. Сначала отметьте день рабочим в календаре настроек, а потом вносите выполненные работы.")
+                .setPositiveButton("Понятно", null)
+                .show()
+            return
+        }
+        if (!db.isWorkDay(selectedDate)) {
+            AlertDialog.Builder(requireContext())
+                .setTitle("День отмечен выходным")
+                .setMessage("По производственному календарю это нерабочий день (5/2). Сначала отметьте день как рабочий в настройках календаря, а потом вносите выполненные работы.")
+                .setPositiveButton("Понятно", null)
+                .show()
+            return
+        }
+        doSave()
+    }
+
+
+
+    private fun doSave() {
         val p = pay(); val hours = totalHours()
         // Количества уже целые (toDouble), сохраняем как есть
         db.saveDay(selectedDate, "", "", quantities, comments, hours, PayCalc.dayGross(p, hours), (hours - p.shiftHours).coerceAtLeast(0.0))
         Toast.makeText(requireContext(), "День сохранён", Toast.LENGTH_SHORT).show()
     }
+
 }

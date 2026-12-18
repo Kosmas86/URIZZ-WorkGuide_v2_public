@@ -290,11 +290,14 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", nul
         return false
     }
 
-    fun getAllCalendarDays(): Map<String, Boolean> {
-        val map = mutableMapOf<String, Boolean>()
-        readableDatabase.rawQuery("SELECT date, is_work FROM calendar_days", null).use { c -> while (c.moveToNext()) map[c.getString(0)] = c.getInt(1) == 1 }
+    fun getAllCalendarDaysWithKind(): Map<String, Pair<Boolean, Int>> {
+        val map = mutableMapOf<String, Pair<Boolean, Int>>()
+        readableDatabase.rawQuery("SELECT date, is_work, kind FROM calendar_days", null).use { c ->
+            while (c.moveToNext()) map[c.getString(0)] = Pair(c.getInt(1) == 1, c.getInt(2))
+        }
         return map
     }
+
 
     fun autoFillYear(year: Int, holidays: Set<String>) {
         val db = writableDatabase

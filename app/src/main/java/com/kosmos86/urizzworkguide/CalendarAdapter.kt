@@ -1,6 +1,5 @@
 package com.kosmos86.urizzworkguide
 
-import android.content.Context
 import android.graphics.Typeface
 import android.view.LayoutInflater
 import android.view.ViewGroup
@@ -55,6 +54,7 @@ class CalendarAdapter(
             val tile = context.getColor(R.color.tile_bg)
             val markedText = context.getColor(R.color.absence_text)
             val sick = context.getColor(R.color.absence)
+
 
             when (cell.state) {
                 2 -> {

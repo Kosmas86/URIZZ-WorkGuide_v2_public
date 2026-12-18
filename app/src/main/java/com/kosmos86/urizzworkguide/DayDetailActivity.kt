@@ -86,7 +86,7 @@ class DayDetailActivity : AppCompatActivity() {
             sb.append("Отчёт за ").append(Fmt.dateRu(date)).append("\n")
             lines.forEach { line ->
                 sb.append("• ").append(line.work.code).append(" ").append(line.work.name).append(" — ")
-                    .append(Fmt.qty(line.qty)).append(" шт.")
+                    .append(Fmt.qty(line.qty)).append("")
                 if (line.comment.isNotBlank()) sb.append("\n   Комментарий: ").append(line.comment)
                 sb.append("\n")
             }

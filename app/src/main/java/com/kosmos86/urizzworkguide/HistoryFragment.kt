@@ -372,7 +372,7 @@ class HistoryFragment : Fragment() {
             val root = withContext(Dispatchers.IO) {
                 val root = org.json.JSONObject()
                 root.put("app", "URIZZ WorkGuide")
-                root.put("version", 5)
+                root.put("version", 6)   // было 5: версия 6 = бэкап с kind
                 root.put("created", SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date()))
 
                 val settings = org.json.JSONObject()
@@ -418,14 +418,14 @@ class HistoryFragment : Fragment() {
                 root.put("days", daysArray)
 
                 val calendarArray = org.json.JSONArray()
-                db.getAllCalendarDays().forEach { (date, isWork) ->
+                db.getAllCalendarDaysWithKind().forEach { (date, info) ->
                     val c = org.json.JSONObject()
                     c.put("date", date)
-                    c.put("is_work", isWork)
+                    c.put("is_work", info.first)
+                    c.put("kind", info.second)
                     calendarArray.put(c)
                 }
                 root.put("calendar", calendarArray)
-                root
             }
 
             val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
@@ -537,9 +537,15 @@ class HistoryFragment : Fragment() {
                         root.optJSONArray("calendar")?.let { arr ->
                             for (i in 0 until arr.length()) {
                                 val c = arr.getJSONObject(i)
-                                db.setWorkDay(c.getString("date"), c.optBoolean("is_work", false))
+                                val date = c.getString("date")
+                                // Порядок важен: сначала is_work (создаёт строку при её
+                                // отсутствии), затем kind — иначе setDayKind на «девственном»
+                                // дне вставит его с is_work = true, и день попадёт в план.
+                                db.setWorkDay(date, c.optBoolean("is_work", false))
+                                db.setDayKind(date, c.optInt("kind", 0))
                             }
                         }
+
 
                         writableDb.setTransactionSuccessful()
                     } finally {
