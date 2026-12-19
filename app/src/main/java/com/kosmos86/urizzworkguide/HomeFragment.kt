@@ -46,7 +46,7 @@ class HomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        db = DbHelper(requireContext())
+        db = DbHelper.get(requireContext())
 
         val periodAdapter = ArrayAdapter(
             requireContext(), R.layout.item_spinner,
@@ -150,7 +150,6 @@ class HomeFragment : Fragment() {
 
             val income = days.sumOf { it.earnings }
             val overtime = days.sumOf { (it.totalHours - p.shiftHours).coerceAtLeast(0.0) }
-            val deficit = days.sumOf { (p.shiftHours - it.totalHours).coerceAtLeast(0.0) }
             val result = income - days.size * p.shiftHours * PayCalc.normHour(p)
 
             binding.textIncome.text = String.format(loc, "%,.0f ₽", income)

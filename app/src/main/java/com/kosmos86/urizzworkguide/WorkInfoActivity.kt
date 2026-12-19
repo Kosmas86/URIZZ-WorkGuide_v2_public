@@ -37,7 +37,7 @@ class WorkInfoActivity : AppCompatActivity() {
         setTitle("Инструкция")
 
         val workId = intent.getLongExtra(EXTRA_WORK_ID, -1L)
-        val db = DbHelper(this)
+        val db = DbHelper.get(this)
 
         val work = db.getWorkById(workId)
         binding.textWorkName.text =

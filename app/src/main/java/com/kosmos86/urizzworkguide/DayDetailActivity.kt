@@ -44,7 +44,7 @@ class DayDetailActivity : AppCompatActivity() {
 
         setTitle("День")
         val date = intent.getStringExtra(EXTRA_DATE) ?: ""
-        val db = DbHelper(this)
+        val db = DbHelper.get(this)
         val day = db.getDay(date)
         binding.textDetailDate.text = Fmt.dateRu(date)
 

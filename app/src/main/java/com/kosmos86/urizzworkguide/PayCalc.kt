@@ -40,9 +40,6 @@ object PayCalc {
         Operand("Северная надбавка", 50.0, 1)
     )
 
-    fun readOperands(prefs: SharedPreferences) = PreferencesHelper.readOperands(prefs)
-    fun writeOperands(prefs: SharedPreferences, operands: List<Operand>) = PreferencesHelper.writeOperands(prefs, operands)
-
     fun baseName(base: Int): String = when (base) {
         0 -> "Оклад"
         1 -> "Оклад + премия + переработка"

@@ -44,7 +44,7 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        db = DbHelper(requireContext())
+        db = DbHelper.get(requireContext())
 
         adapter = WorkAdapter(this)
         binding.recyclerWorks.layoutManager = LinearLayoutManager(requireContext())

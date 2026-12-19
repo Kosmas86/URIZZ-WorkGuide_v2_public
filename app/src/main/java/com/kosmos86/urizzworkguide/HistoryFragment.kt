@@ -67,7 +67,7 @@ class HistoryFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        db = DbHelper(requireContext())
+        db = DbHelper.get(requireContext())
 
         // Инициализация списка
         adapter = DayAdapter { day ->
@@ -480,6 +480,13 @@ class HistoryFragment : Fragment() {
 
     private fun applyRestoreAsync(root: org.json.JSONObject) {
         viewLifecycleOwner.lifecycleScope.launch {
+            val version = root.optInt("version", 0)
+            if (version > 6) {
+                Toast.makeText(requireContext(),
+                    "Файл создан более новой версией приложения — обновите URIZZ",
+                    Toast.LENGTH_LONG).show()
+                return@launch
+            }
             try {
                 withContext(Dispatchers.IO) {
                     val writableDb = db.writableDatabase

@@ -10,7 +10,17 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
-class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", null, 9) {
+class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context, "workguide.db", null, 9) {
+
+    companion object {
+        @Volatile
+        private var instance: DbHelper? = null
+
+        fun get(context: Context): DbHelper =
+            instance ?: synchronized(this) {
+                instance ?: DbHelper(context.applicationContext).also { instance = it }
+            }
+    }
 
     private val workColumns = "id, code, name, hours, is_favorite, sort_order"
 
@@ -270,8 +280,9 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", nul
 
     fun setDayKind(date: String, kind: Int) {
         val cv = ContentValues().apply { put("kind", kind) }
-        if (writableDatabase.update("calendar_days", cv, "date = ?", arrayOf(date)) == 0) insertCalendarDay(date, true, kind)
+        if (writableDatabase.update("calendar_days", cv, "date = ?", arrayOf(date)) == 0) insertCalendarDay(date, false, kind)
     }
+
 
     fun getDayKind(date: String): Int {
         readableDatabase.rawQuery("SELECT kind FROM calendar_days WHERE date = ?", arrayOf(date)).use { c -> if (c.moveToFirst()) return c.getInt(0) }
@@ -283,6 +294,20 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", nul
         readableDatabase.rawQuery("SELECT COUNT(*) FROM calendar_days WHERE date LIKE ? AND is_work = 1", arrayOf("$prefix%")).use { c -> if (c.moveToFirst()) return c.getInt(0) }
         return 0
     }
+
+    /** Все отметки календаря за месяц одним запросом: дата → (is_work, kind) */
+    fun getMonthCalendar(year: Int, month: Int): Map<String, Pair<Boolean, Int>> {
+        val prefix = String.format(Locale.US, "%04d-%02d", year, month)
+        val map = mutableMapOf<String, Pair<Boolean, Int>>()
+        readableDatabase.rawQuery(
+            "SELECT date, is_work, kind FROM calendar_days WHERE date LIKE ?",
+            arrayOf("$prefix%")
+        ).use { c ->
+            while (c.moveToNext()) map[c.getString(0)] = Pair(c.getInt(1) == 1, c.getInt(2))
+        }
+        return map
+    }
+
 
     fun hasCalendarDaysInMonth(year: Int, month: Int): Boolean {
         val prefix = String.format(Locale.US, "%04d-%02d", year, month)

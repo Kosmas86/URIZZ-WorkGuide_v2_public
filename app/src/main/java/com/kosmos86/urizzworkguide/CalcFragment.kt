@@ -42,6 +42,8 @@ class CalcFragment : Fragment() {
 
     private var year = LocalDate.now().year
     private var month = LocalDate.now().monthValue
+    private var monthCalendar: Map<String, Pair<Boolean, Int>> = emptyMap()
+
 
     private val holidays = setOf("01-01", "01-02", "01-03", "01-04", "01-05", "01-06", "01-07", "01-08", "02-23", "03-08", "05-01", "05-09", "06-12", "11-04")
     private val monthNames = listOf("Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь")
@@ -53,7 +55,7 @@ class CalcFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        db = DbHelper(requireContext())
+        db = DbHelper.get(requireContext())
         prefs = requireActivity().getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE)
 
         // Инициализация календаря
@@ -314,26 +316,30 @@ class CalcFragment : Fragment() {
     }
 
     private fun rebuild() {
-        val first = LocalDate.of(year, month, 1)
-        binding.textMonth.text = "${monthNames[month - 1]} $year"
+        viewLifecycleOwner.lifecycleScope.launch {
+            monthCalendar = withContext(Dispatchers.IO) { db.getMonthCalendar(year, month) }
 
-        val cells = mutableListOf<CalendarCell>()
-        repeat(first.dayOfWeek.value - 1) { cells.add(CalendarCell.Empty) }
-        for (d in 1..first.lengthOfMonth()) {
-            val date = first.withDayOfMonth(d)
-            val state = dayState(date.toString())
-            cells.add(CalendarCell.Day(date, state))
+            val first = LocalDate.of(year, month, 1)
+            binding.textMonth.text = "${monthNames[month - 1]} $year"
+
+            val cells = mutableListOf<CalendarCell>()
+            repeat(first.dayOfWeek.value - 1) { cells.add(CalendarCell.Empty) }
+            for (d in 1..first.lengthOfMonth()) {
+                val date = first.withDayOfMonth(d)
+                cells.add(CalendarCell.Day(date, dayState(date.toString())))
+            }
+
+            calendarAdapter.submitList(cells)
+            updateSummary()
         }
-
-        calendarAdapter.submitList(cells)
-        updateSummary()
     }
 
     private fun dayState(key: String): Int = when {
-        db.getDayKind(key) != 0 -> 2   // больничный/отпуск (включая старые kind = 2)
-        db.isWorkDay(key) -> 1         // рабочий
-        else -> 0                      // нерабочий/праздничный
+        (monthCalendar[key]?.second ?: 0) != 0 -> 2   // больничный/отпуск (включая старые kind = 2)
+        monthCalendar[key]?.first == true -> 1         // рабочий
+        else -> 0                                      // нерабочий/праздничный
     }
+
 
 
 
