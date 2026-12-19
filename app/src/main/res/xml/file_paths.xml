@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Корень приватной папки: покрывает и getExternalFilesDir(null) в CSV,
+         и getExternalFilesDir(DIRECTORY_DOWNLOADS) в ExcelExporter -->
+    <external-files-path name="files_root" path="." />
+</paths>

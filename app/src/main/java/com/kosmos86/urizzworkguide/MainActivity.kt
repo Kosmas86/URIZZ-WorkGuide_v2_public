@@ -3,6 +3,7 @@ package com.kosmos86.urizzworkguide
 import android.content.Context
 import android.os.Bundle
 import android.widget.EditText
+import android.widget.LinearLayout
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -58,32 +59,45 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ==========================================
-    // ФУНКЦИЯ ВЫНЕСЕНА НА УРОВЕНЬ КЛАССА (ВНЕ onCreate)
+    // ПЕРВЫЙ ЗАПУСК: ПРЕДЛАГАЕМ ФИО + ТАБЕЛЬНЫЙ НОМЕР
     // ==========================================
     private fun askForNameIfNeeded() {
         val prefs = getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE)
         val currentFio = PreferencesHelper.getUserFio(prefs)
+        val currentTab = PreferencesHelper.getUserTableNum(prefs)
 
-        // Если ФИО не введено (или стоит заглушка), показываем диалог
-        if (currentFio == "Сотрудник" || currentFio.isBlank()) {
-            val input = EditText(this).apply {
-                hint = "Иванов Иван Иванович"
-                setPadding(48, 32, 48, 32)
-            }
+        // Всё заполнено — не спрашиваем
+        if (currentFio != "Сотрудник" && currentFio.isNotBlank() && currentTab.isNotBlank()) return
 
-            AlertDialog.Builder(this)
-                .setTitle("Как вас зовут?")
-                .setMessage("ФИО нужно для отчётов в Excel и CSV")
-                .setView(input)
-                .setCancelable(false) // Блокируем кнопку "Назад", пока не введут
-                .setPositiveButton("Сохранить") { _, _ ->
-                    val name = input.text.toString().trim()
-                    if (name.isNotEmpty()) {
-                        PreferencesHelper.setUserFio(prefs, name)
-                    }
-                }
-                .show()
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(64, 32, 64, 0)
         }
+        val fioInput = EditText(this).apply {
+            hint = "Иванов Иван Иванович"
+            setText(if (currentFio == "Сотрудник") "" else currentFio)
+            setPadding(48, 32, 48, 32)
+        }
+        val tabInput = EditText(this).apply {
+            hint = "Табельный номер (можно позже)"
+            setText(currentTab)
+            setPadding(48, 32, 48, 16)
+        }
+        container.addView(fioInput)
+        container.addView(tabInput)
+
+        AlertDialog.Builder(this)
+            .setTitle("Как вас зовут?")
+            .setMessage("ФИО и табельный номер попадают в отчёты CSV и Excel. Можно заполнить сейчас или позже — в настройках.")
+            .setView(container)
+            .setPositiveButton("Сохранить") { _, _ ->
+                val name = fioInput.text.toString().trim()
+                if (name.isNotEmpty()) PreferencesHelper.setUserFio(prefs, name)
+                val tab = tabInput.text.toString().trim()
+                if (tab.isNotEmpty()) PreferencesHelper.setUserTableNum(prefs, tab)
+            }
+            .setNegativeButton("Заполню позже") { _, _ -> }
+            .show()
     }
 
     private fun replaceFragment(fragment: Fragment) {

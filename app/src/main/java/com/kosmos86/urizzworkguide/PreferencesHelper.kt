@@ -42,6 +42,13 @@ object PreferencesHelper {
     fun getUserFio(prefs: SharedPreferences): String = prefs.getString(AppPrefs.KEY_USER_FIO, "Сотрудник") ?: "Сотрудник"
     fun setUserFio(prefs: SharedPreferences, value: String) = prefs.edit().putString(AppPrefs.KEY_USER_FIO, value).apply()
 
+    // Табельный номер. Пустая строка = ещё не введён (спросим при выгрузке)
+    fun getUserTableNum(prefs: SharedPreferences): String =
+        prefs.getString(AppPrefs.KEY_USER_TABLE_NUM, "") ?: ""
+    fun setUserTableNum(prefs: SharedPreferences, value: String) =
+        prefs.edit().putString(AppPrefs.KEY_USER_TABLE_NUM, value).apply()
+
+
     // Получить ID. Если его нет, генерируем случайный UUID (уникальный идентификатор) и сохраняем
     fun getUserId(prefs: SharedPreferences): String {
         val currentId = prefs.getString(AppPrefs.KEY_USER_ID, null)

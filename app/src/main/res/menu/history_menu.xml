@@ -7,9 +7,14 @@
         android:id="@+id/action_export"
         android:title="Экспорт в CSV" />
     <item
+        android:id="@+id/action_share_last_csv"
+        android:title="Отправить последний отчёт CSV" />
+
+    <item
         android:id="@+id/action_backup"
         android:title="Создать резервную копию" />
     <item
         android:id="@+id/action_restore"
         android:title="Восстановить из резервной копии" />
+
 </menu>

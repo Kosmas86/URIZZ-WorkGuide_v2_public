@@ -94,6 +94,9 @@ class CalcFragment : Fragment() {
         binding.buttonAutofillYear.setOnClickListener { autoFillYearAsync() }
         // Заполняем ФИО при запуске
         binding.editFio.setText(PreferencesHelper.getUserFio(prefs))
+        // Заполняем табельный номер при запуске
+        binding.editTabNum.setText(PreferencesHelper.getUserTableNum(prefs))
+
 
         binding.buttonSave.setOnClickListener { saveSettingsAsync() }
         binding.buttonAddOperand.setOnClickListener { operandDialog(null, -1) }
@@ -271,6 +274,8 @@ class CalcFragment : Fragment() {
         PreferencesHelper.setNdfl(prefs, binding.editNdfl.text.toString().trim())
         // СОХРАНЯЕМ ФИО
         PreferencesHelper.setUserFio(prefs, binding.editFio.text.toString().trim())
+        // СОХРАНЯЕМ ТАБЕЛЬНЫЙ НОМЕР
+        PreferencesHelper.setUserTableNum(prefs, binding.editTabNum.text.toString().trim())
 
         viewLifecycleOwner.lifecycleScope.launch {
             withContext(Dispatchers.IO) {
@@ -281,6 +286,7 @@ class CalcFragment : Fragment() {
             Toast.makeText(requireContext(), "Настройки сохранены", Toast.LENGTH_SHORT).show()
         }
     }
+
 
     private fun shiftMonth(delta: Int) {
         val d = LocalDate.of(year, month, 1).plusMonths(delta.toLong())

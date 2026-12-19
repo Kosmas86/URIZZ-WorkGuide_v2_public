@@ -13,6 +13,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -163,8 +164,14 @@ class HistoryFragment : Fragment() {
         val wrapper = android.view.ContextThemeWrapper(requireContext(), R.style.CustomPopupMenu)
         val popup = PopupMenu(wrapper, anchor)
         popup.menuInflater.inflate(R.menu.history_menu, popup.menu)
+
+        // «Отправить последний CSV» активен, только если отчёт уже создавался
+        popup.menu.findItem(R.id.action_share_last_csv)
+            ?.setEnabled(prefs.getString("last_csv_uri", null) != null)
+
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                R.id.action_share_last_csv -> { shareLastCsv(); true }
                 R.id.action_export_excel -> { askExportPeriod { from, to -> prepareExcelExport(from, to) }; true }
                 R.id.action_export -> { askExportPeriod { from, to -> exportCsv(from, to) }; true }
                 R.id.action_backup -> { exportBackup(); true }
@@ -225,29 +232,111 @@ class HistoryFragment : Fragment() {
             .show()
     }
 
-    private fun prepareExcelExport(fromDate: String?, toDate: String?) {
+    // ==========================================
+    // ФИО + ТАБЕЛЬНЫЙ НОМЕР + ОТПРАВКА ОТЧЁТА
+    // ==========================================
+
+    // Обязательная проверка перед выгрузкой CSV и Excel
+    private fun ensureIdentity(onReady: (String, String) -> Unit) {
         val fio = PreferencesHelper.getUserFio(prefs)
-        if (fio == "Сотрудник" || fio.isBlank()) {
-            val input = EditText(requireContext()).apply { hint = "Иванов Иван Иванович" }
-            AlertDialog.Builder(requireContext())
-                .setTitle("Укажите ФИО")
-                .setMessage("В отчете Excel нужно ваше имя")
-                .setView(input)
-                .setPositiveButton("Сохранить и выгрузить") { _, _ ->
-                    val name = input.text.toString().trim()
-                    if (name.isNotEmpty()) {
-                        PreferencesHelper.setUserFio(prefs, name)
-                        exportExcelWithFio(name, fromDate, toDate)
-                    }
-                }
-                .setNegativeButton("Отмена", null)
-                .show()
-            return
+        val tab = PreferencesHelper.getUserTableNum(prefs)
+        if (fio != "Сотрудник" && fio.isNotBlank() && tab.isNotBlank()) { onReady(fio, tab); return }
+
+        val container = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(64, 16, 64, 0)
         }
-        exportExcelWithFio(fio, fromDate, toDate)
+        val fioInput = EditText(requireContext()).apply {
+            hint = "Иванов Иван Иванович"
+            setText(if (fio == "Сотрудник") "" else fio)
+        }
+        val tabInput = EditText(requireContext()).apply {
+            hint = "Табельный номер"
+            setText(tab)
+        }
+        container.addView(fioInput)
+        container.addView(tabInput)
+
+        AlertDialog.Builder(requireContext())
+            .setTitle("ФИО и табельный номер")
+            .setMessage("Нужны для отчёта — бригадир должен понимать, чей это день")
+            .setView(container)
+            .setPositiveButton("Сохранить и продолжить") { _, _ ->
+                val newFio = fioInput.text.toString().trim()
+                val newTab = tabInput.text.toString().trim()
+                if (newFio.isEmpty() || newTab.isEmpty()) {
+                    Toast.makeText(requireContext(), "Заполните и ФИО, и табельный номер", Toast.LENGTH_LONG).show()
+                    ensureIdentity(onReady) // показать диалог заново
+                    return@setPositiveButton
+                }
+                PreferencesHelper.setUserFio(prefs, newFio)
+                PreferencesHelper.setUserTableNum(prefs, newTab)
+                onReady(newFio, newTab)
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
     }
 
-    private fun exportExcelWithFio(fio: String, fromDate: String?, toDate: String?) {
+    // ФИО в имени файла: без пробелов и запрещённых символов
+    private fun safeFioForFile(fio: String): String =
+        fio.trim()
+            .replace(Regex("[\\\\/:*?\"<>|]"), "")
+            .replace(Regex("\\s+"), "_")
+            .take(40)
+            .ifBlank { "Sotrudnik" }
+
+    // Системная шторка «Поделиться»
+    private fun offerShare(uri: Uri, mimeType: String) {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = mimeType
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        try {
+            startActivity(Intent.createChooser(intent, "Отправить отчёт"))
+        } catch (e: Exception) {
+            Toast.makeText(requireContext(), "Не удалось открыть меню отправки", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // Вилка после создания CSV: отправить сейчас или отложить
+    private fun askShareNowOrLater(shareUri: Uri, fileName: String) {
+        AlertDialog.Builder(requireContext())
+            .setTitle("Отчёт создан")
+            .setMessage("Файл:\n$fileName\n\nОтправить сейчас или отправить позже?")
+            .setPositiveButton("Отправить") { _, _ -> offerShare(shareUri, "text/csv") }
+            .setNegativeButton("Отправить позже") { _, _ ->
+                prefs.edit()
+                    .putString("last_csv_uri", shareUri.toString())
+                    .putString("last_csv_name", fileName)
+                    .apply()
+                Toast.makeText(requireContext(), "Отчёт сохранён — отправить можно через меню «⋮»", Toast.LENGTH_LONG).show()
+            }
+            .setNeutralButton("Отмена", null)
+            .show()
+    }
+
+    // «Отправить последний отчёт CSV» из меню ⋮ — перед отправкой показываем имя файла
+    private fun shareLastCsv() {
+        val uriStr = prefs.getString("last_csv_uri", null)
+        val name = prefs.getString("last_csv_name", null)
+        if (uriStr == null || name == null) {
+            Toast.makeText(requireContext(), "Сохранённых отчётов нет — сначала выгрузите CSV", Toast.LENGTH_LONG).show()
+            return
+        }
+        AlertDialog.Builder(requireContext())
+            .setTitle("Отправить отчёт")
+            .setMessage("Будет отправлен файл:\n\n$name\n\nПроверьте, что это нужный отчёт.")
+            .setPositiveButton("Отправить") { _, _ -> offerShare(Uri.parse(uriStr), "text/csv") }
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
+
+    private fun prepareExcelExport(fromDate: String?, toDate: String?) {
+        ensureIdentity { fio, tabNum -> exportExcelWithFio(fio, tabNum, fromDate, toDate) }
+    }
+
+    private fun exportExcelWithFio(fio: String, tabNum: String, fromDate: String?, toDate: String?) {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val userId = PreferencesHelper.getUserId(prefs)
@@ -267,7 +356,7 @@ class HistoryFragment : Fragment() {
                 }
 
                 withContext(Dispatchers.IO) {
-                    ExcelExporter.export(requireContext(), fio, userId, days, db)
+                    ExcelExporter.export(requireContext(), fio, tabNum, userId, days, db)
                 }
 
                 Toast.makeText(requireContext(), "Excel-файл сохранен в папку «Загрузки»", Toast.LENGTH_LONG).show()
@@ -278,67 +367,75 @@ class HistoryFragment : Fragment() {
     }
 
     // ==========================================
-    // ЭКСПОРТ CSV
+    // ЭКСПОРТ CSV (+ ФИО, таб№ и вилка «отправить / позже»)
     // ==========================================
     private fun exportCsv(fromDate: String?, toDate: String?) {
-        viewLifecycleOwner.lifecycleScope.launch {
-            val days = withContext(Dispatchers.IO) {
-                if (fromDate == null || toDate == null) db.getAllDays() else db.getDaysBetween(fromDate, toDate)
-            }
-            if (days.isEmpty()) {
-                Toast.makeText(requireContext(), "Нет данных за выбранный период", Toast.LENGTH_SHORT).show()
-                return@launch
-            }
+        ensureIdentity { fio, tabNum ->
+            viewLifecycleOwner.lifecycleScope.launch {
+                val days = withContext(Dispatchers.IO) {
+                    if (fromDate == null || toDate == null) db.getAllDays() else db.getDaysBetween(fromDate, toDate)
+                }
+                if (days.isEmpty()) {
+                    Toast.makeText(requireContext(), "Нет данных за выбранный период", Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
 
-            val sb = withContext(Dispatchers.Default) {
-                val loc = Locale.forLanguageTag("ru")
-                val sb = StringBuilder()
-                sb.append("\uFEFF")
-                sb.append("Отчёт URIZZ-WorkGuide\r\n\r\n")
-                sb.append("Дата;Часы;Переработка ч;Заработок;Примечание\r\n")
-                days.forEach { day ->
-                    sb.append("${Fmt.dateRu(day.date)};")
-                    sb.append(String.format(loc, "%.2f;%.2f;%.2f;", day.totalHours, day.overtimeHours, day.earnings))
-                    sb.append(day.note.replace(";", ","))
-                    sb.append("\r\n")
-                    db.getDayWorks(day.id).forEach { line ->
-                        sb.append(";;${line.work.code};${line.work.name};")
-                        sb.append(String.format(loc, "%.2f", line.qty))
-                        sb.append(";")
-                        sb.append(line.qty.toInt())
-                        sb.append(";")
-                        sb.append(line.comment.replace(";", ",").replace("\n", " "))
+                val sb = withContext(Dispatchers.Default) {
+                    val loc = Locale.forLanguageTag("ru")
+                    val sb = StringBuilder()
+                    sb.append("\uFEFF")
+                    sb.append("Отчёт URIZZ-WorkGuide\r\n\r\n")
+                    sb.append("ФИО;Таб№;Дата;Часы;Переработка ч;Заработок;Примечание\r\n")
+                    days.forEach { day ->
+                        sb.append("$fio;$tabNum;")
+                        sb.append("${Fmt.dateRu(day.date)};")
+                        sb.append(String.format(loc, "%.2f;%.2f;%.2f;", day.totalHours, day.overtimeHours, day.earnings))
+                        sb.append(day.note.replace(";", ","))
+                        sb.append("\r\n")
+                        db.getDayWorks(day.id).forEach { line ->
+                            sb.append(";;;${line.work.code};${line.work.name};")
+                            sb.append(String.format(loc, "%.2f", line.qty))
+                            sb.append(";")
+                            sb.append(line.qty.toInt())
+                            sb.append(";")
+                            sb.append(line.comment.replace(";", ",").replace("\n", " "))
+                            sb.append("\r\n")
+                        }
                         sb.append("\r\n")
                     }
-                    sb.append("\r\n")
+                    sb
                 }
-                sb
-            }
 
-            val stamp = Fmt.stamp()
-            val fileName = "urizz_report_$stamp.csv"
-            try {
-                val savedTo: String = withContext(Dispatchers.IO) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        val values = ContentValues().apply {
-                            put(MediaStore.Downloads.DISPLAY_NAME, fileName)
-                            put(MediaStore.Downloads.MIME_TYPE, "text/csv")
+                val safeTab = tabNum.replace(Regex("[\\\\/:*?\"<>|\\s]"), "_").take(20)
+                val fileName = "urizz_report_${safeFioForFile(fio)}_${safeTab}_${Fmt.stamp()}.csv"
+                try {
+                    val shareUri: Uri? = withContext(Dispatchers.IO) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            val values = ContentValues().apply {
+                                put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                                put(MediaStore.Downloads.MIME_TYPE, "text/csv")
+                            }
+                            val uri = requireContext().contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                                ?: throw IllegalStateException("Не удалось создать файл")
+                            requireContext().contentResolver.openOutputStream(uri)!!.use { out ->
+                                out.write(sb.toString().toByteArray(Charsets.UTF_8))
+                            }
+                            uri
+                        } else {
+                            val dir = requireContext().getExternalFilesDir(null)!!
+                            val file = File(dir, fileName)
+                            file.writeText(sb.toString(), Charsets.UTF_8)
+                            androidx.core.content.FileProvider.getUriForFile(
+                                requireContext(), "${requireContext().packageName}.fileprovider", file
+                            )
                         }
-                        val uri = requireContext().contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                            ?: throw IllegalStateException("Не удалось создать файл")
-                        requireContext().contentResolver.openOutputStream(uri)!!.use { out ->
-                            out.write(sb.toString().toByteArray(Charsets.UTF_8))
-                        }
-                        "папка «Загрузки»"
-                    } else {
-                        val dir = requireContext().getExternalFilesDir(null)!!
-                        File(dir, fileName).writeText(sb.toString(), Charsets.UTF_8)
-                        dir.absolutePath
                     }
+
+                    Toast.makeText(requireContext(), "Файл $fileName сохранён в папке «Загрузки»", Toast.LENGTH_LONG).show()
+                    shareUri?.let { askShareNowOrLater(it, fileName) }
+                } catch (e: Exception) {
+                    Toast.makeText(requireContext(), "Ошибка экспорта: ${e.message}", Toast.LENGTH_LONG).show()
                 }
-                Toast.makeText(requireContext(), "Файл $fileName сохранён в $savedTo", Toast.LENGTH_LONG).show()
-            } catch (e: Exception) {
-                Toast.makeText(requireContext(), "Ошибка экспорта: ${e.message}", Toast.LENGTH_LONG).show()
             }
         }
     }
