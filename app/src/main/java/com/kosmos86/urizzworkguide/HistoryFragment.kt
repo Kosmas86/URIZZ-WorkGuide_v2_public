@@ -367,7 +367,7 @@ class HistoryFragment : Fragment() {
     }
 
     // ==========================================
-    // ЭКСПОРТ CSV (+ ФИО, таб№ и вилка «отправить / позже»)
+    // ЭКСПОРТ CSV (+ ФИО, таб№, коэффициент и вилка «отправить / позже»)
     // ==========================================
     private fun exportCsv(fromDate: String?, toDate: String?) {
         ensureIdentity { fio, tabNum ->
@@ -385,16 +385,23 @@ class HistoryFragment : Fragment() {
                     val sb = StringBuilder()
                     sb.append("\uFEFF")
                     sb.append("Отчёт URIZZ-WorkGuide\r\n\r\n")
-                    sb.append("ФИО;Таб№;Дата;Часы;Переработка ч;Заработок;Примечание\r\n")
+                    // Формат: тип строки;ФИО;Таб№;Дата;Часы;Переработка;Заработок;Примечание;Код;Наименование;Коэффициент;Количество;Комментарий
+                    sb.append("Тип;ФИО;Таб№;Дата;Часы;Переработка ч;Заработок;Примечание;Код;Наименование;Коэффициент;Количество;Комментарий\r\n")
                     days.forEach { day ->
-                        sb.append("$fio;$tabNum;")
+                        // Итоги дня
+                        sb.append("ДЕНЬ;$fio;$tabNum;")
                         sb.append("${Fmt.dateRu(day.date)};")
                         sb.append(String.format(loc, "%.2f;%.2f;%.2f;", day.totalHours, day.overtimeHours, day.earnings))
                         sb.append(day.note.replace(";", ","))
                         sb.append("\r\n")
+                        // Выполненные работы: ФИО/таб№/дата повторяются — так скрипт сборки
+                        // не потеряет привязку, даже если строки перемешаются
                         db.getDayWorks(day.id).forEach { line ->
-                            sb.append(";;;${line.work.code};${line.work.name};")
-                            sb.append(String.format(loc, "%.2f", line.qty))
+                            sb.append("РАБОТА;$fio;$tabNum;${Fmt.dateRu(day.date)};;;;;")
+                            sb.append("${line.work.code};")
+                            sb.append("${line.work.name.replace(";", ",")};")
+                            // Коэффициент = нормо-часы за одно выполнение
+                            sb.append(String.format(loc, "%.2f", line.work.hours))
                             sb.append(";")
                             sb.append(line.qty.toInt())
                             sb.append(";")
@@ -439,6 +446,7 @@ class HistoryFragment : Fragment() {
             }
         }
     }
+
 
     // ==========================================
     // БЭКАП И ВОССТАНОВЛЕНИЕ
