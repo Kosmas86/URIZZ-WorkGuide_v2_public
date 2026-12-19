@@ -29,9 +29,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 class HistoryFragment : Fragment() {
@@ -42,13 +42,9 @@ class HistoryFragment : Fragment() {
     private lateinit var db: DbHelper
     private lateinit var adapter: DayAdapter
 
-    // Форматтеры дат
-    private val iso = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-    private val ru = SimpleDateFormat("dd.MM.yyyy", Locale.forLanguageTag("ru"))
-
     // Переменные для фильтра на экране истории
     private var mode = 0 // 0 - текущий, 1 - прошлый, 2 - произвольный
-    private var customFrom = iso.format(Calendar.getInstance().time)
+    private var customFrom = LocalDate.now().toString()
     private var customTo = customFrom
 
     private val prefs by lazy {
@@ -111,10 +107,9 @@ class HistoryFragment : Fragment() {
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long) {
                 mode = pos
                 if (mode == 2) {
-                    val cal = Calendar.getInstance()
-                    customTo = iso.format(cal.time)
-                    cal.set(Calendar.DAY_OF_MONTH, 1)
-                    customFrom = iso.format(cal.time)
+                    val now = LocalDate.now()
+                    customTo = now.toString()
+                    customFrom = now.withDayOfMonth(1).toString()
                     updateCustomLabels()
                 }
                 binding.layoutCustom.visibility = if (mode == 2) View.VISIBLE else View.GONE
@@ -125,37 +120,29 @@ class HistoryFragment : Fragment() {
     }
 
     private fun pickDate(isFrom: Boolean) {
-        val current = iso.parse(if (isFrom) customFrom else customTo)
-        val cal = Calendar.getInstance()
-        if (current != null) cal.time = current
+        val current = Fmt.parse(if (isFrom) customFrom else customTo) ?: LocalDate.now()
         DatePickerDialog(requireContext(), { _, y, m, d ->
-            cal.set(y, m, d)
-            if (isFrom) customFrom = iso.format(cal.time) else customTo = iso.format(cal.time)
+            val picked = LocalDate.of(y, m + 1, d)
+            if (isFrom) customFrom = picked.toString() else customTo = picked.toString()
             updateCustomLabels()
             load()
-        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
+        }, current.year, current.monthValue - 1, current.dayOfMonth).show()
     }
 
     private fun updateCustomLabels() {
-        binding.textFrom.text = ru.format(iso.parse(customFrom)!!)
-        binding.textTo.text = ru.format(iso.parse(customTo)!!)
+        binding.textFrom.text = Fmt.dateRu(customFrom)
+        binding.textTo.text = Fmt.dateRu(customTo)
     }
 
-    private fun rangeFor(mode: Int): Pair<String, String> {
-        val cal = Calendar.getInstance()
-        return when (mode) {
-            1 -> {
-                cal.add(Calendar.MONTH, -1)
-                val lastDay = cal.clone() as Calendar
-                lastDay.set(Calendar.DAY_OF_MONTH, lastDay.getActualMaximum(Calendar.DAY_OF_MONTH))
-                Pair(iso.format(cal.time).substring(0, 8) + "01", iso.format(lastDay.time))
-            }
-            2 -> Pair(customFrom, customTo)
-            else -> {
-                val from = iso.format(cal.time).substring(0, 8) + "01"
-                val to = iso.format(cal.time)
-                Pair(from, to)
-            }
+    private fun rangeFor(mode: Int): Pair<String, String> = when (mode) {
+        1 -> {
+            val prev = LocalDate.now().minusMonths(1)
+            Pair(prev.withDayOfMonth(1).toString(), prev.withDayOfMonth(prev.lengthOfMonth()).toString())
+        }
+        2 -> Pair(customFrom, customTo)
+        else -> {
+            val now = LocalDate.now()
+            Pair(now.withDayOfMonth(1).toString(), now.toString())
         }
     }
 
@@ -200,15 +187,11 @@ class HistoryFragment : Fragment() {
                 when (which) {
                     0 -> onPeriod(null, null) // Весь период
                     1 -> {
-                        // Текущий месяц
-                        val cal = Calendar.getInstance()
-                        val from = iso.format(cal.time).substring(0, 8) + "01"
-                        val to = iso.format(cal.time)
-                        onPeriod(from, to)
+                        val now = LocalDate.now()
+                        onPeriod(now.withDayOfMonth(1).toString(), now.toString())
                     }
                     2 -> {
-                        // Сегодня
-                        val today = iso.format(Calendar.getInstance().time)
+                        val today = LocalDate.now().toString()
                         onPeriod(today, today)
                     }
                     3 -> pickCustomStartDate(onPeriod)
@@ -217,34 +200,30 @@ class HistoryFragment : Fragment() {
             .show()
     }
 
-
     private fun pickCustomStartDate(onPeriod: (String?, String?) -> Unit) {
-        val cal = Calendar.getInstance()
+        val current = LocalDate.now()
         DatePickerDialog(requireContext(), { _, y, m, d ->
-            cal.set(y, m, d)
-            val startDate = iso.format(cal.time)
+            val startDate = LocalDate.of(y, m + 1, d).toString()
             pickCustomEndDate(startDate, onPeriod)
-        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH))
+        }, current.year, current.monthValue - 1, current.dayOfMonth)
             .apply { setTitle("Начало периода") }
             .show()
     }
 
     private fun pickCustomEndDate(startDate: String, onPeriod: (String?, String?) -> Unit) {
-        val cal = Calendar.getInstance()
+        val current = Fmt.parse(startDate) ?: LocalDate.now()
         DatePickerDialog(requireContext(), { _, y, m, d ->
-            cal.set(y, m, d)
-            val endDate = iso.format(cal.time)
+            val endDate = LocalDate.of(y, m + 1, d).toString()
 
             if (endDate < startDate) {
                 Toast.makeText(requireContext(), "Дата конца не может быть раньше начала", Toast.LENGTH_SHORT).show()
             } else {
                 onPeriod(startDate, endDate)
             }
-        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH))
+        }, current.year, current.monthValue - 1, current.dayOfMonth)
             .apply { setTitle("Конец периода") }
             .show()
     }
-
 
     private fun prepareExcelExport(fromDate: String?, toDate: String?) {
         val fio = PreferencesHelper.getUserFio(prefs)
@@ -336,7 +315,7 @@ class HistoryFragment : Fragment() {
                 sb
             }
 
-            val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
+            val stamp = Fmt.stamp()
             val fileName = "urizz_report_$stamp.csv"
             try {
                 val savedTo: String = withContext(Dispatchers.IO) {
@@ -372,8 +351,8 @@ class HistoryFragment : Fragment() {
             val root = withContext(Dispatchers.IO) {
                 val root = org.json.JSONObject()
                 root.put("app", "URIZZ WorkGuide")
-                root.put("version", 6)   // было 5: версия 6 = бэкап с kind
-                root.put("created", SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date()))
+                root.put("version", 6)   // версия 6 = бэкап с kind
+                root.put("created", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")))
 
                 val settings = org.json.JSONObject()
                 settings.put("salary", PreferencesHelper.getSalaryString(prefs))
@@ -428,7 +407,7 @@ class HistoryFragment : Fragment() {
                 root.put("calendar", calendarArray)
             }
 
-            val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
+            val stamp = Fmt.stamp()
             val fileName = "urizz_backup_$stamp.json"
             try {
                 val savedTo: String = withContext(Dispatchers.IO) {
@@ -553,7 +532,6 @@ class HistoryFragment : Fragment() {
                             }
                         }
 
-
                         writableDb.setTransactionSuccessful()
                     } finally {
                         writableDb.endTransaction()
@@ -587,8 +565,6 @@ class DayAdapter(private val onClick: (DayRecord) -> Unit) :
         val day = getItem(position)
         val loc = Locale.forLanguageTag("ru")
 
-        // БЫЛО: holder.binding.textDayDate.text = day.date
-        // СТАЛО: форматируем дату через Fmt.dateRu
         holder.binding.textDayDate.text = Fmt.dateRu(day.date)
 
         holder.binding.textDaySummary.text = if (day.overtimeHours > 0) {

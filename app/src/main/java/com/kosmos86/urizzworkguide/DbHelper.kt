@@ -6,8 +6,7 @@ import android.content.SharedPreferences
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
-import java.text.SimpleDateFormat
-import java.util.Calendar
+import java.time.LocalDate
 import java.util.Locale
 
 class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context, "workguide.db", null, 9) {
@@ -347,13 +346,9 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
         db.beginTransaction()
         try {
             val days = getAllDays()
-            val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
             for (day in days) {
-                val cal = Calendar.getInstance()
-                cal.time = dateFormat.parse(day.date)!!
-                val year = cal.get(Calendar.YEAR)
-                val month = cal.get(Calendar.MONTH) + 1
-                val p = PayCalc.paramsFor(this, prefs, year, month)
+                val d = runCatching { LocalDate.parse(day.date) }.getOrNull() ?: continue
+                val p = PayCalc.paramsFor(this, prefs, d.year, d.monthValue)
                 val newEarnings = PayCalc.dayGross(p, day.totalHours)
                 val newOvertime = (day.totalHours - p.shiftHours).coerceAtLeast(0.0)
                 val cv = ContentValues().apply {
@@ -363,12 +358,9 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
                 db.update("days", cv, "id = ?", arrayOf(day.id.toString()))
             }
             db.setTransactionSuccessful()
-        } catch (e: Exception) {
-            e.printStackTrace()
-        } finally {
-            db.endTransaction()
-        }
+        } finally { db.endTransaction() }
     }
+
 
     fun clearCalendarForMonth(year: Int, month: Int) {
         val prefix = String.format(Locale.US, "%04d-%02d", year, month)

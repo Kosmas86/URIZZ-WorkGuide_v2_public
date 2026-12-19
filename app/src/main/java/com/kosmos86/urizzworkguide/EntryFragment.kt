@@ -14,11 +14,14 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.kosmos86.urizzworkguide.databinding.DialogAddWorkBinding
 import com.kosmos86.urizzworkguide.databinding.FragmentEntryBinding
-import java.text.SimpleDateFormat
-import java.util.Calendar
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
 import java.util.Locale
 
 class EntryFragment : Fragment(), WorkAdapter.Listener {
@@ -29,10 +32,10 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
     private lateinit var db: DbHelper
     private lateinit var adapter: WorkAdapter
 
-    private val dateIso = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-    private val dateRu = SimpleDateFormat("d MMMM yyyy", Locale.forLanguageTag("ru"))
+    // Кэш списка работ: обновляется в фоне, тапы по «+»/«−» БД не трогают
+    private var allWorks: List<Work> = emptyList()
 
-    private var selectedDate: String = dateIso.format(Calendar.getInstance().time)
+    private var selectedDate: String = LocalDate.now().toString()
     private var groupFilter = 0
     private val quantities = mutableMapOf<Long, Double>()
     private val comments = mutableMapOf<Long, String>()
@@ -69,7 +72,7 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         arguments?.getString("edit_date")?.let { selectedDate = it }
 
         loadDay()
-        rebuild()
+        refreshWorksAndRebuild()
     }
 
     override fun onDestroyView() {
@@ -85,6 +88,14 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         outState.putDoubleArray("qty_vals", quantities.values.toDoubleArray())
         outState.putLongArray("com_ids", comments.keys.toLongArray())
         outState.putStringArrayList("com_vals", ArrayList(comments.values))
+    }
+
+    // Загружает список работ в фоне и перерисовывает список
+    private fun refreshWorksAndRebuild() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            allWorks = withContext(Dispatchers.IO) { db.getAllWorks() }
+            rebuild()
+        }
     }
 
     private fun setupGroupSpinner() {
@@ -109,14 +120,12 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
     }
 
     private fun pickDate() {
-        val cal = Calendar.getInstance()
-        cal.time = dateIso.parse(selectedDate) ?: return
+        val current = Fmt.parse(selectedDate) ?: LocalDate.now()
         DatePickerDialog(requireContext(), { _, y, m, d ->
-            cal.set(y, m, d)
-            selectedDate = dateIso.format(cal.time)
+            selectedDate = LocalDate.of(y, m + 1, d).toString()
             loadDay()
             rebuild()
-        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
+        }, current.year, current.monthValue - 1, current.dayOfMonth).show()
     }
 
     private fun loadDay() {
@@ -128,7 +137,6 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         updateDateLabel()
         updateDayLock()
     }
-
 
     private fun updateDayLock() {
         val kind = db.getDayKind(selectedDate)
@@ -152,15 +160,12 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         }
     }
 
-
     private fun updateDateLabel() {
-        val today = dateIso.format(Calendar.getInstance().time)
-        var label = dateRu.format(dateIso.parse(selectedDate)!!)
+        val today = LocalDate.now().toString()
+        var label = Fmt.dateRuLong(selectedDate)
         if (db.getDayKind(selectedDate) != 0) label += " · больничный/отпуск"
         binding.textDate.text = if (selectedDate == today) "Сегодня, $label" else label
     }
-
-
 
     private fun groupName(code: String): String = when {
         code.startsWith("ЮЛ") -> "Юридические лица"
@@ -173,17 +178,13 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         requireActivity().getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE)
 
     private fun pay(): PayCalc.Params {
-        val d = dateIso.parse(selectedDate)!!
-        val cal = Calendar.getInstance().apply { time = d }
-        return PayCalc.paramsFor(
-            db, settingsPrefs(),
-            cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1
-        )
+        val d = Fmt.parse(selectedDate) ?: LocalDate.now()
+        return PayCalc.paramsFor(db, settingsPrefs(), d.year, d.monthValue)
     }
 
     private fun totalHours(): Double {
         var total = 0.0
-        db.getAllWorks().forEach { work ->
+        allWorks.forEach { work ->
             total += work.hours * (quantities[work.id] ?: 0.0)
         }
         return total
@@ -196,7 +197,7 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
     )
 
     private fun rebuild() {
-        val all = db.getAllWorks()
+        val all = allWorks
         var filtered = when (groupFilter) {
             1 -> all.filter { it.code.startsWith("ЮЛ") }
             2 -> all.filter { it.code.startsWith("ФЛ") }
@@ -228,7 +229,7 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         rows.add(Row.EditWork)
 
         adapter.submitList(rows)
-        binding.textEmpty.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
+        binding.textEmpty.visibility = if (rows.size <= 2) View.VISIBLE else View.GONE
         updateTotals()
     }
 
@@ -265,7 +266,7 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
     // ТАП ПО ЧИСЛУ — ДИАЛОГ ВВОДА ЦЕЛОГО КОЛИЧЕСТВА
     // ==========================================
     override fun onQtyEditClicked(workId: Long) {
-        val work = db.getAllWorks().firstOrNull { it.id == workId } ?: return
+        val work = allWorks.firstOrNull { it.id == workId } ?: return
         val currentQty = quantities[workId] ?: 0.0
 
         val ctx = requireContext()
@@ -304,9 +305,10 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
     }
 
     override fun onFavoriteClicked(workId: Long) {
-        val work = db.getAllWorks().firstOrNull { it.id == workId } ?: return
+        val work = allWorks.firstOrNull { it.id == workId } ?: return
         db.setFavorite(workId, !work.isFavorite)
-        rebuild()
+        // Изменился признак в БД — обновляем кэш, а не только список
+        refreshWorksAndRebuild()
     }
 
     override fun onInfoClicked(workId: Long) {
@@ -314,7 +316,7 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
     }
 
     override fun onCommentClicked(workId: Long) {
-        val work = db.getAllWorks().firstOrNull { it.id == workId } ?: return
+        val work = allWorks.firstOrNull { it.id == workId } ?: return
         val input = EditText(requireContext()).apply { setText(comments[workId] ?: ""); hint = "Например: акт не подписан" }
         AlertDialog.Builder(requireContext()).setTitle("${work.code} — комментарий").setView(input)
             .setPositiveButton("Сохранить") { _, _ -> comments[workId] = input.text.toString().trim(); rebuild() }
@@ -327,18 +329,17 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
     // РЕДАКТИРОВАНИЕ ТИПОВОЙ РАБОТЫ
     // ==========================================
     override fun onEditWorkClicked() {
-        val works = db.getAllWorks()
-        if (works.isEmpty()) {
+        if (allWorks.isEmpty()) {
             Toast.makeText(requireContext(), "Нет работ для редактирования", Toast.LENGTH_SHORT).show()
             return
         }
 
-        val names = works.map { "${it.code} — ${it.name}" }.toTypedArray()
+        val names = allWorks.map { "${it.code} — ${it.name}" }.toTypedArray()
 
         AlertDialog.Builder(requireContext())
             .setTitle("Выберите работу")
             .setItems(names) { _, which ->
-                editWorkDialog(works[which])
+                editWorkDialog(allWorks[which])
             }
             .setNegativeButton("Отмена", null)
             .show()
@@ -387,7 +388,7 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
                     instruction = dialogBinding.dialogInstructionInput.text.toString().trim()
                 )
                 Toast.makeText(ctx, "Работа обновлена", Toast.LENGTH_SHORT).show()
-                rebuild()
+                refreshWorksAndRebuild()
             }
             .setNegativeButton("Отмена", null)
             .show()
@@ -415,9 +416,9 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
                 }
                 val code = "${categories[catIndex]}.$raw"
                 val replaces = db.workIdByCode(code) != null
-                db.upsertWorkByCode(code, name, hours, false, db.getAllWorks().maxOfOrNull { it.sortOrder }?.plus(1) ?: 0, dialogBinding.dialogInstructionInput.text.toString().trim())
+                db.upsertWorkByCode(code, name, hours, false, allWorks.maxOfOrNull { it.sortOrder }?.plus(1) ?: 0, dialogBinding.dialogInstructionInput.text.toString().trim())
                 Toast.makeText(ctx, if (replaces) "Работа обновлена" else "Работа добавлена", Toast.LENGTH_LONG).show()
-                rebuild()
+                refreshWorksAndRebuild()
             }.setNegativeButton("Отмена", null).show()
     }
 
@@ -444,13 +445,10 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
         doSave()
     }
 
-
-
     private fun doSave() {
         val p = pay(); val hours = totalHours()
         // Количества уже целые (toDouble), сохраняем как есть
         db.saveDay(selectedDate, "", "", quantities, comments, hours, PayCalc.dayGross(p, hours), (hours - p.shiftHours).coerceAtLeast(0.0))
         Toast.makeText(requireContext(), "День сохранён", Toast.LENGTH_SHORT).show()
     }
-
 }

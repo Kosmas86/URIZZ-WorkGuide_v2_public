@@ -16,8 +16,7 @@ import com.kosmos86.urizzworkguide.databinding.FragmentHomeBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Calendar
+import java.time.LocalDate
 import java.util.Locale
 
 class HomeFragment : Fragment() {
@@ -27,11 +26,8 @@ class HomeFragment : Fragment() {
 
     private lateinit var db: DbHelper
 
-    private val iso = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-    private val ru = SimpleDateFormat("dd.MM.yyyy", Locale.forLanguageTag("ru"))
-
     private var mode = 0
-    private var customFrom = iso.format(Calendar.getInstance().time)
+    private var customFrom = LocalDate.now().toString()
     private var customTo = customFrom
 
     private fun cPrimary() = ContextCompat.getColor(requireContext(), R.color.text_primary)
@@ -59,10 +55,9 @@ class HomeFragment : Fragment() {
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long) {
                 mode = pos
                 if (mode == 2) {
-                    val cal = Calendar.getInstance()
-                    customTo = iso.format(cal.time)
-                    cal.set(Calendar.DAY_OF_MONTH, 1)
-                    customFrom = iso.format(cal.time)
+                    val now = LocalDate.now()
+                    customTo = now.toString()
+                    customFrom = now.withDayOfMonth(1).toString()
                     updateCustomLabels()
                 }
                 binding.layoutCustom.visibility = if (mode == 2) View.VISIBLE else View.GONE
@@ -87,37 +82,29 @@ class HomeFragment : Fragment() {
     }
 
     private fun pickDate(isFrom: Boolean) {
-        val current = iso.parse(if (isFrom) customFrom else customTo)
-        val cal = Calendar.getInstance()
-        if (current != null) cal.time = current
+        val current = Fmt.parse(if (isFrom) customFrom else customTo) ?: LocalDate.now()
         DatePickerDialog(requireContext(), { _, y, m, d ->
-            cal.set(y, m, d)
-            if (isFrom) customFrom = iso.format(cal.time) else customTo = iso.format(cal.time)
+            val picked = LocalDate.of(y, m + 1, d)
+            if (isFrom) customFrom = picked.toString() else customTo = picked.toString()
             updateCustomLabels()
             render()
-        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
+        }, current.year, current.monthValue - 1, current.dayOfMonth).show()
     }
 
     private fun updateCustomLabels() {
-        binding.textFrom.text = ru.format(iso.parse(customFrom)!!)
-        binding.textTo.text = ru.format(iso.parse(customTo)!!)
+        binding.textFrom.text = Fmt.dateRu(customFrom)
+        binding.textTo.text = Fmt.dateRu(customTo)
     }
 
-    private fun rangeFor(mode: Int): Pair<String, String> {
-        val cal = Calendar.getInstance()
-        return when (mode) {
-            1 -> {
-                cal.add(Calendar.MONTH, -1)
-                val lastDay = cal.clone() as Calendar
-                lastDay.set(Calendar.DAY_OF_MONTH, lastDay.getActualMaximum(Calendar.DAY_OF_MONTH))
-                Pair(iso.format(cal.time).substring(0, 8) + "01", iso.format(lastDay.time))
-            }
-            2 -> Pair(customFrom, customTo)
-            else -> {
-                val from = iso.format(cal.time).substring(0, 8) + "01"
-                val to = iso.format(cal.time)
-                Pair(from, to)
-            }
+    private fun rangeFor(mode: Int): Pair<String, String> = when (mode) {
+        1 -> {
+            val prev = LocalDate.now().minusMonths(1)
+            Pair(prev.withDayOfMonth(1).toString(), prev.withDayOfMonth(prev.lengthOfMonth()).toString())
+        }
+        2 -> Pair(customFrom, customTo)
+        else -> {
+            val now = LocalDate.now()
+            Pair(now.withDayOfMonth(1).toString(), now.toString())
         }
     }
 
@@ -125,13 +112,13 @@ class HomeFragment : Fragment() {
     private fun pay(): PayCalc.Params = PayCalc.fromPrefs(settingsPrefs())
 
     // ==========================================
-    // ОБНОВЛЕНО: Асинхронная загрузка и расчет
+    // АСИНХРОННАЯ ЗАГРУЗКА И РАСЧЕТ
     // ==========================================
     private fun render() {
         val loc = Locale.forLanguageTag("ru")
         val (from, to) = rangeFor(mode)
         val p = pay()
-        binding.textRange.text = "${ru.format(iso.parse(from)!!)} — ${ru.format(iso.parse(to)!!)}"
+        binding.textRange.text = "${Fmt.dateRu(from)} — ${Fmt.dateRu(to)}"
 
         // Запускаем корутину
         viewLifecycleOwner.lifecycleScope.launch {
@@ -167,7 +154,7 @@ class HomeFragment : Fragment() {
 
     private suspend fun renderExtras(days: List<DayRecord>, p: PayCalc.Params) {
         val loc = Locale.forLanguageTag("ru")
-        val today = iso.format(Calendar.getInstance().time)
+        val today = LocalDate.now().toString()
 
         // Все запросы к БД выполняем в фоновом потоке
         val extrasData = withContext(Dispatchers.IO) {
@@ -178,16 +165,16 @@ class HomeFragment : Fragment() {
             // Прогресс смен
             var planned = 0
             if (mode == 0) {
-                val cal = Calendar.getInstance()
-                planned = db.workDaysInMonth(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1)
+                val now = LocalDate.now()
+                planned = db.workDaysInMonth(now.year, now.monthValue)
             }
 
             // Сравнение с прошлым месяцем
             var prevDiff: Double? = null
             var prevPct = 0.0
             if (mode == 0) {
-                val prev = Calendar.getInstance().apply { add(Calendar.MONTH, -1) }
-                val prefix = String.format(Locale.US, "%04d-%02d", prev.get(Calendar.YEAR), prev.get(Calendar.MONTH) + 1)
+                val prev = LocalDate.now().minusMonths(1)
+                val prefix = String.format(Locale.US, "%04d-%02d", prev.year, prev.monthValue)
                 val prevDays = db.getAllDays().filter { it.date.startsWith(prefix) }
                 if (prevDays.isNotEmpty()) {
                     val cur = days.sumOf { it.earnings }
@@ -227,7 +214,6 @@ class HomeFragment : Fragment() {
             else -> "Сегодня смены нет"
         }
 
-
         binding.textTodaySub.text = when {
             extrasData.todayDay != null -> String.format(
                 loc, "Часы: %.2f · Начислено: %,.0f ₽",
@@ -256,11 +242,9 @@ class HomeFragment : Fragment() {
                 if (extrasData.prevDiff >= 0) "+" else "−", kotlin.math.abs(extrasData.prevDiff),
                 if (extrasData.prevPct >= 0) "+" else "−", kotlin.math.abs(extrasData.prevPct)
             )
-
             binding.textCompare.setTextColor(if (extrasData.prevDiff >= 0) cAccent() else cDanger())
             binding.textCompare.visibility = View.VISIBLE
         } else {
-
             binding.textCompare.visibility = View.GONE
         }
 
@@ -268,7 +252,6 @@ class HomeFragment : Fragment() {
         if (extrasData.top.isEmpty()) {
             binding.cardTopWorks.visibility = View.GONE
         } else {
-
             binding.cardTopWorks.visibility = View.VISIBLE
             binding.textTopWorks.text = extrasData.top.joinToString("\n")
         }
@@ -281,15 +264,13 @@ class HomeFragment : Fragment() {
             binding.cardRecent.visibility = View.VISIBLE
             extrasData.recentDays.forEach { day ->
                 val row = TextView(requireContext()).apply {
-                    // БЫЛО: text = String.format(loc, "%s   %.2f ч   %,.0f ₽", day.date, day.totalHours, day.earnings)
-                    // СТАЛО: форматируем дату
                     text = String.format(loc, "%s   %.2f ч   %,.0f ₽", Fmt.dateRu(day.date), day.totalHours, day.earnings)
                     textSize = 15f
                     setTextColor(cPrimary())
                     setPadding(0, 14, 0, 14)
                     setOnClickListener {
                         val i = Intent(requireContext(), DayDetailActivity::class.java)
-                        // ВАЖНО: в Intent передаём всё ещё ISO-формат для корректного поиска в БД
+                        // ВАЖНО: в Intent передаём ISO-формат для корректного поиска в БД
                         i.putExtra(DayDetailActivity.EXTRA_DATE, day.date)
                         startActivity(i)
                     }
