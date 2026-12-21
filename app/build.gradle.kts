@@ -48,25 +48,12 @@ android {
         }
     }
 
-    // ==========================================
-    // ПЕРЕИМЕНОВАНИЕ APK (на уровне android, а не signingConfigs!)
-    // ==========================================
-    androidComponents {
-        onVariants { variant ->
-            variant.outputs.forEach { output ->
-                if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
-                    output.outputFileName.set("URIZZ_ProfUchet.apk")
-                }
-            }
-        }
-    }
-
     defaultConfig {
         applicationId = "com.kosmos86.urizzworkguide"
         minSdk = 26
         targetSdk = 37
-        versionCode = 7
-        versionName = "1.4"
+        versionCode = 8
+        versionName = "1.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -92,6 +79,19 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+    }
+}
+
+// ==========================================
+// ПЕРЕИМЕНОВАНИЕ APK (верхний уровень скрипта — receiver типа Project)
+// ==========================================
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
+                output.outputFileName.set("URIZZ_ProfUchet.apk")
+            }
+        }
     }
 }
 
