@@ -235,23 +235,7 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
 
     private fun updateTotals() {
         val loc = Locale.forLanguageTag("ru")
-        val p = pay()
-        val total = totalHours()
-        val inNorm = minOf(total, p.shiftHours)
-        val over = (total - p.shiftHours).coerceAtLeast(0.0)
-        val deficit = (p.shiftHours - total).coerceAtLeast(0.0)
-
-        binding.textTotalHours.text = String.format(loc, "Часы: %.2f", total)
-        binding.textNorm.text = if (deficit > 0) String.format(loc, "Норма: %.2f ч (недобор %.2f ч)", inNorm, deficit) else String.format(loc, "Норма: %.2f ч", inNorm)
-        binding.textNorm.setTextColor(if (deficit > 0) color(R.color.danger) else color(R.color.accent))
-
-        binding.textOvertime.text = if (over > 0) String.format(loc, "Переработка: %.2f ч", over) else "Переработка: нет"
-        val accent = color(R.color.accent); val danger = color(R.color.danger); val secondary = color(R.color.text_secondary)
-        binding.textOvertime.setTextColor(if (over > 0) accent else secondary)
-
-        val balance = over - deficit
-        binding.textDayBalance.text = String.format(loc, "Итог дня: %s%.2f ч", if (balance >= 0) "+" else "−", kotlin.math.abs(balance))
-        binding.textDayBalance.setTextColor(when { balance > 0 -> accent; balance < 0 -> danger; else -> secondary })
+        binding.textTotalHours.text = String.format(loc, "Часы: %.2f", totalHours())
     }
 
     private fun color(id: Int) = ContextCompat.getColor(requireContext(), id)

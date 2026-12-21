@@ -24,6 +24,9 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import android.graphics.Color
+import androidx.core.content.ContextCompat
+import com.google.android.material.color.MaterialColors
 import com.kosmos86.urizzworkguide.databinding.FragmentHistoryBinding
 import com.kosmos86.urizzworkguide.databinding.ItemDayBinding
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +45,9 @@ class HistoryFragment : Fragment() {
 
     private lateinit var db: DbHelper
     private lateinit var adapter: DayAdapter
+    // Сумма за переработку по каждому дню: id дня -> ₽ за переработку
+    private var overEarnings: Map<Long, Double> = emptyMap()
+
 
     // Переменные для фильтра на экране истории
     private var mode = 0 // 0 - текущий, 1 - прошлый, 2 - произвольный
@@ -67,11 +73,17 @@ class HistoryFragment : Fragment() {
         db = DbHelper.get(requireContext())
 
         // Инициализация списка
-        adapter = DayAdapter { day ->
-            val intent = Intent(requireContext(), DayDetailActivity::class.java)
-            intent.putExtra(DayDetailActivity.EXTRA_DATE, day.date)
-            startActivity(intent)
-        }
+        adapter = DayAdapter(
+            onClick = { day ->
+                val intent = Intent(requireContext(), DayDetailActivity::class.java)
+                intent.putExtra(DayDetailActivity.EXTRA_DATE, day.date)
+                startActivity(intent)
+            },
+            overtimeEarning = { day -> overEarnings[day.id] ?: 0.0 },
+            normHours = { PreferencesHelper.getShiftHoursString(prefs).toDoubleOrNull() ?: 8.0 }
+        )
+
+
         binding.recyclerDays.layoutManager = LinearLayoutManager(requireContext())
         binding.recyclerDays.adapter = adapter
 
@@ -152,10 +164,35 @@ class HistoryFragment : Fragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             val days = withContext(Dispatchers.IO) { db.getDaysBetween(from, to) }
+
+            // Сумма за переработку каждого дня: переработка × час переработки.
+            // Параметры берём за месяц конкретного дня — как в recalculateAllDays.
+            overEarnings = withContext(Dispatchers.IO) {
+                // Норма смены из настроек — та же, по которой красятся часы
+                val norm = PreferencesHelper.getShiftHoursString(prefs).toDoubleOrNull() ?: 8.0
+                val paramsCache = mutableMapOf<Pair<Int, Int>, PayCalc.Params>()
+                days.associate { day ->
+                    val d = Fmt.parse(day.date) ?: LocalDate.now()
+                    val p = paramsCache.getOrPut(d.year to d.monthValue) {
+                        PayCalc.paramsFor(db, prefs, d.year, d.monthValue)
+                    }
+                    // Переработка — плюс, недобор — минус, иначе ноль
+                    val amount = when {
+                        day.overtimeHours > 0 -> day.overtimeHours * PayCalc.overHour(p)
+                        day.totalHours in 0.01..(norm - 0.001) ->
+                            -((norm - day.totalHours) * PayCalc.normHour(p))
+                        else -> 0.0
+                    }
+                    day.id to amount
+                }
+            }
+
+
             adapter.submitList(days)
             binding.textEmpty.visibility = if (days.isEmpty()) View.VISIBLE else View.GONE
         }
     }
+
 
     // ==========================================
     // МЕНЮ ДЕЙСТВИЙ (⋮)
@@ -655,9 +692,13 @@ class HistoryFragment : Fragment() {
 
 // ==========================================
 // АДАПТЕР ДЛЯ СПИСКА ДНЕЙ (ListAdapter + DiffUtil)
+// Строка часов: зелёная — норма или больше, красная — недобор
 // ==========================================
-class DayAdapter(private val onClick: (DayRecord) -> Unit) :
-    ListAdapter<DayRecord, DayAdapter.DayHolder>(DayDiffCallback) {
+class DayAdapter(
+    private val onClick: (DayRecord) -> Unit,
+    private val overtimeEarning: (DayRecord) -> Double,
+    private val normHours: () -> Double
+) : ListAdapter<DayRecord, DayAdapter.DayHolder>(DayDiffCallback) {
 
     class DayHolder(val binding: ItemDayBinding) : RecyclerView.ViewHolder(binding.root)
 
@@ -677,7 +718,45 @@ class DayAdapter(private val onClick: (DayRecord) -> Unit) :
         } else {
             String.format(loc, "Часы: %.2f", day.totalHours)
         }
-        holder.binding.textDayEarnings.text = String.format(loc, "%,.0f ₽", day.earnings)
+
+        // Цвет часов: зелёный — норма или больше, красный — недобор,
+        // нейтральный — день не отмечен (0 часов)
+        val norm = normHours()
+        val ctx = holder.binding.root.context
+        holder.binding.textDaySummary.setTextColor(
+            when {
+                day.totalHours >= norm -> ContextCompat.getColor(ctx, R.color.status_ok)
+                day.totalHours > 0.0 -> ContextCompat.getColor(ctx, R.color.status_bad)
+                else -> MaterialColors.getColor(
+                    holder.binding.root,
+                    com.google.android.material.R.attr.colorOnSurfaceVariant
+                )
+            }
+        )
+
+
+
+        val dayAmount = overtimeEarning(day)
+        holder.binding.textDayEarnings.text = when {
+            dayAmount > 0 -> String.format(loc, "+%,.0f ₽", dayAmount)
+            dayAmount < 0 -> String.format(loc, "-%,.0f ₽", -dayAmount)
+            else -> "—"
+        }
+        // Сумма окрашена в цвет часов: минус (недобор) — красный,
+        // плюс (переработка) — зелёный, без суммы — нейтральный
+        holder.binding.textDayEarnings.setTextColor(
+            when {
+                dayAmount > 0 -> ContextCompat.getColor(ctx, R.color.absence_text)
+                dayAmount < 0 -> ContextCompat.getColor(ctx, R.color.status_bad)
+                else -> MaterialColors.getColor(
+                    holder.binding.root,
+                    com.google.android.material.R.attr.colorOnSurfaceVariant
+                )
+            }
+        )
+
+
+
         holder.binding.root.setOnClickListener { onClick(day) }
     }
 
@@ -691,3 +770,4 @@ class DayAdapter(private val onClick: (DayRecord) -> Unit) :
         }
     }
 }
+

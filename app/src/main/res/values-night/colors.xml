@@ -75,4 +75,11 @@
     <color name="sand_on_surface">#FAF8F2</color>
     <color name="sand_surface_variant">#363226</color>
     <color name="sand_bg">#18160F</color>
+
+
+        <!-- Более светлые оттенки для тёмной темы: читаются на тёмном фоне -->
+        <color name="status_ok">#66BB6A</color>
+        <color name="status_bad">#EF5350</color>
+
+
 </resources>

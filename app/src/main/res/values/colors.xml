@@ -77,4 +77,9 @@
     <color name="sand_on_surface">#3D382D</color>
     <color name="sand_surface_variant">#F2ECE0</color>
     <color name="sand_bg">#FAF8F2</color>
+
+    <!-- Статус выработки в истории: норма и переработка -->
+    <color name="status_ok">#2E7D32</color>
+    <color name="status_bad">#D32F2F</color>
+
 </resources>

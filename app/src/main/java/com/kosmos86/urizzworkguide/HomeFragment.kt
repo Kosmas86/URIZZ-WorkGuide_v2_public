@@ -227,7 +227,7 @@ class HomeFragment : Fragment() {
         if (mode == 0 && extrasData.planned > 0) {
             binding.progressShifts.max = extrasData.planned
             binding.progressShifts.progress = days.size
-            binding.textProgress.text = String.format(loc, "Смен отработано: %d из %d", days.size, extrasData.planned)
+            binding.textProgress.text = String.format(loc, "В текущем месяце смен отработано: %d из %d", days.size, extrasData.planned)
             binding.progressShifts.visibility = View.VISIBLE
             binding.textProgress.visibility = View.VISIBLE
         } else {
