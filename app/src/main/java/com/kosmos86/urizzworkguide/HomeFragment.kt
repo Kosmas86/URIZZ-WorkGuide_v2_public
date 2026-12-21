@@ -167,10 +167,10 @@ class HomeFragment : Fragment() {
             }
 
             binding.textIncome.text = String.format(loc, "%,.2f ₽", income)
-            binding.textTotalHours.text = "${formatHours(hoursTotal)} ч"
+            binding.textTotalHours.text = "${Fmt.hours(hoursTotal)} ч"
             // Заработок за все часы за вычетом НДФЛ — что получат на руки
             binding.textResult.text = String.format(loc, "%,.2f ₽", PayCalc.net(p, income))
-            binding.textOvertime.text = "${formatHours(overtime)} ч"
+            binding.textOvertime.text = "${Fmt.hours(overtime)} ч"
             // Переработка на руки: с вычетом НДФЛ
             binding.textOvertimeEarn.text = String.format(loc, "%,.2f ₽", PayCalc.net(p, overEarn))
             renderExtras(days, p)
@@ -244,7 +244,7 @@ class HomeFragment : Fragment() {
                 loc, "Часы: %.2f · Начислено: %,.2f ₽",
                 extrasData.todayDay.totalHours, extrasData.todayDay.earnings
             )
-            extrasData.isWorkDay -> "Смена: ${formatHours(p.shiftHours)} ч — день ещё не внесён"
+            extrasData.isWorkDay -> "Смена: ${Fmt.hours(p.shiftHours)} ч — день ещё не внесён"
             else -> "Можно отдохнуть — или внести день заранее"
         }
 
@@ -317,10 +317,5 @@ class HomeFragment : Fragment() {
         val top: List<String>,
         val recentDays: List<DayRecord>
     )
-
-    private fun formatHours(value: Double): String =
-        String.format(Locale.forLanguageTag("ru"), "%.2f", value)
-
-
     private fun formatQty(value: Double): String = value.toInt().toString()
 }

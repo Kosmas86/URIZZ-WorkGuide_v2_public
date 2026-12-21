@@ -57,7 +57,7 @@ class DayDetailActivity : AppCompatActivity() {
 
             val totals = StringBuilder()
             totals.append(String.format(loc, "Часы: %.2f", day.totalHours))
-            totals.append(String.format(loc, "\nНорма: %.2f ч из %s — %,.2f ₽", inNorm, formatHours(p.shiftHours), inNorm * PayCalc.normHour(p)))
+            totals.append(String.format(loc, "\nНорма: %.2f ч из %s — %,.2f ₽", inNorm, Fmt.hours(p.shiftHours), inNorm * PayCalc.normHour(p)))
             if (over > 0) totals.append(String.format(loc, "\nПереработка: %.2f ч — +%,.2f ₽", over, over * PayCalc.overHour(p)))
             if (deficit > 0) totals.append(String.format(loc, "\nНедобор: %.2f ч — −%,.2f ₽", deficit, deficit * PayCalc.normHour(p)))
             totals.append(String.format(loc, "\nИтого начислено: %,.2f ₽", day.earnings))
@@ -109,10 +109,6 @@ class DayDetailActivity : AppCompatActivity() {
     }
 
     private fun pay(): PayCalc.Params = PayCalc.fromPrefs(getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE))
-
-    private fun formatHours(value: Double): String =
-        String.format(Locale.forLanguageTag("ru"), "%.2f", value)
-
 
     class LinesAdapter(private val items: List<DayWorkLine>) : RecyclerView.Adapter<LinesAdapter.LineHolder>() {
         class LineHolder(val binding: ItemDayWorkBinding) : RecyclerView.ViewHolder(binding.root)

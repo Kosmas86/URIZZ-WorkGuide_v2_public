@@ -181,17 +181,15 @@ class HistoryFragment : Fragment() {
                         day.overtimeHours > 0.0 -> day.overtimeHours * PayCalc.overHour(p)
                         day.totalHours < norm -> -((norm - day.totalHours) * PayCalc.normHour(p))
                         else -> 0.0
-                }
-                    day.id to kotlin.math.round(amount * 100.0) / 100.0
-
+                    }
+                    day.id to Fmt.round2(amount)
                 }
             }
-
-
             adapter.submitList(days)
             binding.textEmpty.visibility = if (days.isEmpty()) View.VISIBLE else View.GONE
         }
     }
+
 
 
     // ==========================================

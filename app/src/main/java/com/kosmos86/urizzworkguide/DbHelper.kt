@@ -361,8 +361,8 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
             for (day in days) {
                 val d = runCatching { LocalDate.parse(day.date) }.getOrNull() ?: continue
                 val p = PayCalc.paramsFor(this, prefs, d.year, d.monthValue)
-                val newEarnings = kotlin.math.round(PayCalc.dayGross(p, day.totalHours) * 100.0) / 100.0
-                val newOvertime = kotlin.math.round((day.totalHours - p.shiftHours).coerceAtLeast(0.0) * 100.0) / 100.0
+                val newEarnings = Fmt.round2(PayCalc.dayGross(p, day.totalHours))
+                val newOvertime = Fmt.round2((day.totalHours - p.shiftHours).coerceAtLeast(0.0))
                 val cv = ContentValues().apply {
                     put("earnings", newEarnings)
                     put("overtime_hours", newOvertime)

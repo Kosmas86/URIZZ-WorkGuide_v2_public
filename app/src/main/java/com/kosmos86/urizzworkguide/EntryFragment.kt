@@ -432,9 +432,12 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
     private fun doSave() {
         val p = pay()
         // Сумма часов дня — строго 2 знака: что на экране, то и в базе
-        val hours = kotlin.math.round(totalHours() * 100.0) / 100.0
-        val over = (hours - p.shiftHours).coerceAtLeast(0.0)      // ← вот эту строку
-        db.saveDay(selectedDate, "", "", quantities, comments, hours, PayCalc.dayGross(p, hours), over)
+        val hours = Fmt.round2(totalHours())
+        val over = Fmt.round2((hours - p.shiftHours).coerceAtLeast(0.0))
+        // Начисление тоже до копеек — база и ручной пересчёт сойдутся один в один
+        val earnings = Fmt.round2(PayCalc.dayGross(p, hours))
+        db.saveDay(selectedDate, "", "", quantities, comments, hours, earnings, over)
         Toast.makeText(requireContext(), "День сохранён", Toast.LENGTH_SHORT).show()
     }
+
 }
