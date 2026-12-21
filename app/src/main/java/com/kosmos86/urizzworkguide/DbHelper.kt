@@ -9,8 +9,8 @@ import android.database.sqlite.SQLiteOpenHelper
 import java.time.LocalDate
 import java.util.Locale
 
-class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context, "workguide.db", null, 9) {
-
+class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context, "workguide.db", null, 10) {
+    private val appContext = context.applicationContext
     companion object {
         @Volatile
         private var instance: DbHelper? = null
@@ -68,6 +68,12 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
             try {
                 db.execSQL("ALTER TABLE day_works ADD COLUMN comment TEXT DEFAULT ''")
             } catch (e: Exception) { }
+        },
+        { db ->
+            db.execSQL(
+                "UPDATE days SET total_hours = ROUND(total_hours, 2), " +
+                        "overtime_hours = ROUND(overtime_hours, 2), earnings = ROUND(earnings, 2)"
+            )
         }
     )
 
@@ -85,7 +91,13 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
                 migrations[i - 1].invoke(db)
             }
         }
+        // Пересчёт начислений откладываем: внутри onUpgrade базу открывать нельзя
+        if (oldVersion < 10) {
+            appContext.getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().putBoolean("needs_recalc", true).apply()
+        }
     }
+
 
     // ============================================================
     // СОЗДАНИЕ ТАБЛИЦ
@@ -349,8 +361,8 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
             for (day in days) {
                 val d = runCatching { LocalDate.parse(day.date) }.getOrNull() ?: continue
                 val p = PayCalc.paramsFor(this, prefs, d.year, d.monthValue)
-                val newEarnings = PayCalc.dayGross(p, day.totalHours)
-                val newOvertime = (day.totalHours - p.shiftHours).coerceAtLeast(0.0)
+                val newEarnings = kotlin.math.round(PayCalc.dayGross(p, day.totalHours) * 100.0) / 100.0
+                val newOvertime = kotlin.math.round((day.totalHours - p.shiftHours).coerceAtLeast(0.0) * 100.0) / 100.0
                 val cv = ContentValues().apply {
                     put("earnings", newEarnings)
                     put("overtime_hours", newOvertime)
@@ -362,8 +374,10 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
     }
 
 
-    fun clearCalendarForMonth(year: Int, month: Int) {
-        val prefix = String.format(Locale.US, "%04d-%02d", year, month)
-        writableDatabase.delete("calendar_days", "date LIKE ?", arrayOf("$prefix%"))
+    /** Одноразовый пересчёт после миграции 9→10. Вызывать после первого открытия базы. */
+    fun runPendingRecalc(prefs: SharedPreferences) {
+        if (!prefs.getBoolean("needs_recalc", false)) return
+        recalculateAllDays(prefs)
+        prefs.edit().putBoolean("needs_recalc", false).apply()
     }
 }

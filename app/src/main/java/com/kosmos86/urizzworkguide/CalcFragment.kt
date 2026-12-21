@@ -263,8 +263,8 @@ class CalcFragment : Fragment() {
         info.append(String.format(loc, "Час оклада: %,.2f ₽/ч\n", PayCalc.okladHour(p)))
         info.append(String.format(loc, "Час нормы: %,.2f ₽/ч\n", PayCalc.normHour(p)))
         info.append(String.format(loc, "Час переработки: %,.2f ₽/ч\n", PayCalc.overHour(p)))
-        info.append(String.format(loc, "Месяц без отклонений: %,.0f ₽ начислено\n", monthGross))
-        info.append(String.format(loc, "На руки (−%.0f%%): %,.0f ₽\n", p.ndfl * 100, PayCalc.net(p, monthGross)))
+        info.append(String.format(loc, "Месяц без отклонений: %,.2f ₽ начислено\n", monthGross))
+        info.append(String.format(loc, "На руки (−%.0f%%): %,.2f ₽\n", p.ndfl * 100, PayCalc.net(p, monthGross)))
         binding.textRateInfo.text = info.toString()
     }
 
@@ -372,6 +372,6 @@ class CalcFragment : Fragment() {
         binding.textShifts.text = if (shifts > 0) String.format(loc, "Смен в месяце: %d · смена: %.2f ₽", shifts, PayCalc.dayOklad(p)) else String.format(loc, "Месяц не заполнен — используется %.0f смен по умолчанию", p.shiftsPerMonth)
         binding.textRates.text = String.format(loc, "Час нормы: %.2f ₽/ч · час переработки: %.2f ₽/ч", PayCalc.normHour(p), PayCalc.overHour(p))
         val gross = PayCalc.monthGross(p)
-        binding.textMonthTotal.text = String.format(loc, "Месяц без переработок: %,.0f ₽ · на руки: %,.0f ₽", gross, PayCalc.net(p, gross))
+        binding.textMonthTotal.text = String.format(loc, "Месяц без переработок: %,.2f ₽ · на руки: %,.2f ₽", gross, PayCalc.net(p, gross))
     }
 }

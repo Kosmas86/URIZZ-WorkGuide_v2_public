@@ -26,6 +26,11 @@ class HomeFragment : Fragment() {
 
     private lateinit var db: DbHelper
 
+    // Настройки приложения — нужны для PayCalc.paramsFor (НДФЛ и запасные смены)
+    private val prefs by lazy {
+        requireActivity().getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE)
+    }
+
     private var mode = 0
     private var customFrom = LocalDate.now().toString()
     private var customTo = customFrom
@@ -122,32 +127,52 @@ class HomeFragment : Fragment() {
 
         // Запускаем корутину
         viewLifecycleOwner.lifecycleScope.launch {
-            val days = withContext(Dispatchers.IO) { db.getDaysBetween(from, to) }
+            val days = withContext(Dispatchers.IO) {
+                db.runPendingRecalc(prefs)   // один раз после миграции — пересчёт от округлённых часов
+                db.getDaysBetween(from, to)
+            }
+
 
             // Обновляем UI на главном потоке (корутина возвращается сюда автоматически)
             if (days.isEmpty()) {
-                binding.textIncome.text = "0 ₽"
-                binding.textResult.text = "+0 ₽"
-                binding.textResult.setTextColor(cSecondary())
-                binding.textOvertime.text = "0 ч"
-                binding.textDaysCount.text = "0"
+                binding.textIncome.text = "0,00 ₽"
+                binding.textTotalHours.text = "0,00 ч"
+                binding.textResult.text = "0,00 ₽"
+                binding.textOvertime.text = "0,00 ч"
+                binding.textOvertimeEarn.text = "0,00 ₽"
                 renderExtras(emptyList(), p)
                 return@launch
             }
 
             val income = days.sumOf { it.earnings }
-            val overtime = days.sumOf { (it.totalHours - p.shiftHours).coerceAtLeast(0.0) }
-            val result = income - days.size * p.shiftHours * PayCalc.normHour(p)
+            // Общее количество часов за период
+            val hoursTotal = days.sumOf { it.totalHours }
 
-            binding.textIncome.text = String.format(loc, "%,.0f ₽", income)
-            binding.textResult.text = String.format(
-                loc, "%s%,.0f ₽",
-                if (result >= 0) "+" else "−", kotlin.math.abs(result)
-            )
-            binding.textResult.setTextColor(when { result > 0 -> cAccent(); result < 0 -> cDanger(); else -> cSecondary() })
-            binding.textOvertime.text = String.format(loc, "%.2f ч", overtime)
-            binding.textDaysCount.text = days.size.toString()
+            // Переработка и её заработок — по параметрам месяца каждого дня,
+            // как в истории: смены берём из базы, а не из настроек
+            val (overtime, overEarn) = withContext(Dispatchers.IO) {
+                val paramsCache = mutableMapOf<Pair<Int, Int>, PayCalc.Params>()
+                var over = 0.0
+                var overEarnSum = 0.0
+                days.forEach { d ->
+                    val date = Fmt.parse(d.date) ?: return@forEach
+                    val pd = paramsCache.getOrPut(date.year to date.monthValue) {
+                        PayCalc.paramsFor(db, prefs, date.year, date.monthValue)
+                    }
+                    val o = (d.totalHours - pd.shiftHours).coerceAtLeast(0.0)
+                    over += o
+                    overEarnSum += o * PayCalc.overHour(pd)
+                }
+                over to overEarnSum
+            }
 
+            binding.textIncome.text = String.format(loc, "%,.2f ₽", income)
+            binding.textTotalHours.text = "${formatHours(hoursTotal)} ч"
+            // Заработок за все часы за вычетом НДФЛ — что получат на руки
+            binding.textResult.text = String.format(loc, "%,.2f ₽", PayCalc.net(p, income))
+            binding.textOvertime.text = "${formatHours(overtime)} ч"
+            // Переработка на руки: с вычетом НДФЛ
+            binding.textOvertimeEarn.text = String.format(loc, "%,.2f ₽", PayCalc.net(p, overEarn))
             renderExtras(days, p)
         }
     }
@@ -216,7 +241,7 @@ class HomeFragment : Fragment() {
 
         binding.textTodaySub.text = when {
             extrasData.todayDay != null -> String.format(
-                loc, "Часы: %.2f · Начислено: %,.0f ₽",
+                loc, "Часы: %.2f · Начислено: %,.2f ₽",
                 extrasData.todayDay.totalHours, extrasData.todayDay.earnings
             )
             extrasData.isWorkDay -> "Смена: ${formatHours(p.shiftHours)} ч — день ещё не внесён"
@@ -238,7 +263,7 @@ class HomeFragment : Fragment() {
         // Сравнение
         if (extrasData.prevDiff != null) {
             binding.textCompare.text = String.format(
-                loc, "%s%,.0f ₽ · %s%.0f%% к прошлому месяцу",
+                loc, "%s%,.2f ₽ · %s%.0f%% к прошлому месяцу",
                 if (extrasData.prevDiff >= 0) "+" else "−", kotlin.math.abs(extrasData.prevDiff),
                 if (extrasData.prevPct >= 0) "+" else "−", kotlin.math.abs(extrasData.prevPct)
             )
@@ -264,7 +289,8 @@ class HomeFragment : Fragment() {
             binding.cardRecent.visibility = View.VISIBLE
             extrasData.recentDays.forEach { day ->
                 val row = TextView(requireContext()).apply {
-                    text = String.format(loc, "%s   %.2f ч   %,.0f ₽", Fmt.dateRu(day.date), day.totalHours, day.earnings)
+                    text = String.format(loc, "%s   %.2f ч   %,.2f ₽",
+                        Fmt.dateRu(day.date), day.totalHours, day.earnings)
                     textSize = 15f
                     setTextColor(cPrimary())
                     setPadding(0, 14, 0, 14)
@@ -292,10 +318,9 @@ class HomeFragment : Fragment() {
         val recentDays: List<DayRecord>
     )
 
-    private fun formatHours(value: Double): String {
-        val loc = Locale.forLanguageTag("ru")
-        return if (value % 1.0 == 0.0) value.toInt().toString() else String.format(loc, "%.2f", value)
-    }
+    private fun formatHours(value: Double): String =
+        String.format(Locale.forLanguageTag("ru"), "%.2f", value)
+
 
     private fun formatQty(value: Double): String = value.toInt().toString()
 }

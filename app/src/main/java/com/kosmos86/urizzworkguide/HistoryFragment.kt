@@ -178,12 +178,12 @@ class HistoryFragment : Fragment() {
                     }
                     // Переработка — плюс, недобор — минус, иначе ноль
                     val amount = when {
-                        day.overtimeHours > 0 -> day.overtimeHours * PayCalc.overHour(p)
-                        day.totalHours in 0.01..(norm - 0.001) ->
-                            -((norm - day.totalHours) * PayCalc.normHour(p))
+                        day.overtimeHours > 0.0 -> day.overtimeHours * PayCalc.overHour(p)
+                        day.totalHours < norm -> -((norm - day.totalHours) * PayCalc.normHour(p))
                         else -> 0.0
-                    }
-                    day.id to amount
+                }
+                    day.id to kotlin.math.round(amount * 100.0) / 100.0
+
                 }
             }
 
@@ -738,8 +738,8 @@ class DayAdapter(
 
         val dayAmount = overtimeEarning(day)
         holder.binding.textDayEarnings.text = when {
-            dayAmount > 0 -> String.format(loc, "+%,.0f ₽", dayAmount)
-            dayAmount < 0 -> String.format(loc, "-%,.0f ₽", -dayAmount)
+            dayAmount > 0 -> String.format(loc, "+%,.2f ₽", dayAmount)
+            dayAmount < 0 -> String.format(loc, "-%,.2f ₽", -dayAmount)
             else -> "—"
         }
         // Сумма окрашена в цвет часов: минус (недобор) — красный,

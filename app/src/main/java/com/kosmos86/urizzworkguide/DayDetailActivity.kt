@@ -57,11 +57,11 @@ class DayDetailActivity : AppCompatActivity() {
 
             val totals = StringBuilder()
             totals.append(String.format(loc, "Часы: %.2f", day.totalHours))
-            totals.append(String.format(loc, "\nНорма: %.2f ч из %s — %,.0f ₽", inNorm, formatHours(p.shiftHours), inNorm * PayCalc.normHour(p)))
-            if (over > 0) totals.append(String.format(loc, "\nПереработка: %.2f ч — +%,.0f ₽", over, over * PayCalc.overHour(p)))
-            if (deficit > 0) totals.append(String.format(loc, "\nНедобор: %.2f ч — −%,.0f ₽", deficit, deficit * PayCalc.normHour(p)))
-            totals.append(String.format(loc, "\nИтого начислено: %,.0f ₽", day.earnings))
-            totals.append(String.format(loc, "\nНа руки (−%.0f%%): %,.0f ₽", p.ndfl * 100, PayCalc.net(p, day.earnings)))
+            totals.append(String.format(loc, "\nНорма: %.2f ч из %s — %,.2f ₽", inNorm, formatHours(p.shiftHours), inNorm * PayCalc.normHour(p)))
+            if (over > 0) totals.append(String.format(loc, "\nПереработка: %.2f ч — +%,.2f ₽", over, over * PayCalc.overHour(p)))
+            if (deficit > 0) totals.append(String.format(loc, "\nНедобор: %.2f ч — −%,.2f ₽", deficit, deficit * PayCalc.normHour(p)))
+            totals.append(String.format(loc, "\nИтого начислено: %,.2f ₽", day.earnings))
+            totals.append(String.format(loc, "\nНа руки (−%.0f%%): %,.2f ₽", p.ndfl * 100, PayCalc.net(p, day.earnings)))
             binding.textDetailTotals.text = totals.toString()
         }
 
@@ -110,10 +110,9 @@ class DayDetailActivity : AppCompatActivity() {
 
     private fun pay(): PayCalc.Params = PayCalc.fromPrefs(getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE))
 
-    private fun formatHours(value: Double): String {
-        val loc = Locale.forLanguageTag("ru")
-        return if (value % 1.0 == 0.0) value.toInt().toString() else String.format(loc, "%.2f", value)
-    }
+    private fun formatHours(value: Double): String =
+        String.format(Locale.forLanguageTag("ru"), "%.2f", value)
+
 
     class LinesAdapter(private val items: List<DayWorkLine>) : RecyclerView.Adapter<LinesAdapter.LineHolder>() {
         class LineHolder(val binding: ItemDayWorkBinding) : RecyclerView.ViewHolder(binding.root)

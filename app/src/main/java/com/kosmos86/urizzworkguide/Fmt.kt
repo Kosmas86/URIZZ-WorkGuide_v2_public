@@ -18,9 +18,12 @@ object Fmt {
     fun qty(value: Double): String = value.toInt().toString()
 
     // Часы: целые — без дробной части, дробные — с двумя знаками
-    fun hours(value: Double): String =
-        if (value % 1.0 == 0.0) value.toInt().toString()
-        else String.format(loc, "%.2f", value)
+    // Часы: всегда два знака — 8,00; 12,04
+    fun hours(value: Double): String = String.format(loc, "%.2f", value)
+
+    // Деньги: всегда два знака — 63 170,25
+    fun money(value: Double): String = String.format(loc, "%,.2f", value)
+
 
     /** "2026-12-19" → LocalDate; null, если строка битая — без краша */
     fun parse(iso: String): LocalDate? = runCatching { LocalDate.parse(iso) }.getOrNull()
