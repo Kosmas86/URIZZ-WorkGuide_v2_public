@@ -24,7 +24,6 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import android.graphics.Color
 import androidx.core.content.ContextCompat
 import com.google.android.material.color.MaterialColors
 import com.kosmos86.urizzworkguide.databinding.FragmentHistoryBinding
@@ -45,14 +44,10 @@ class HistoryFragment : Fragment() {
 
     private lateinit var db: DbHelper
     private lateinit var adapter: DayAdapter
+    private lateinit var periodFilter: PeriodFilter
+
     // Сумма за переработку по каждому дню: id дня -> ₽ за переработку
     private var overEarnings: Map<Long, Double> = emptyMap()
-
-
-    // Переменные для фильтра на экране истории
-    private var mode = 0 // 0 - текущий, 1 - прошлый, 2 - произвольный
-    private var customFrom = LocalDate.now().toString()
-    private var customTo = customFrom
 
     private val prefs by lazy {
         requireActivity().getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE)
@@ -71,8 +66,8 @@ class HistoryFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         db = DbHelper.get(requireContext())
+        periodFilter = PeriodFilter(requireContext())
 
-        // Инициализация списка
         adapter = DayAdapter(
             onClick = { day ->
                 val intent = Intent(requireContext(), DayDetailActivity::class.java)
@@ -82,7 +77,6 @@ class HistoryFragment : Fragment() {
             overtimeEarning = { day -> overEarnings[day.id] ?: 0.0 },
             normHours = { PreferencesHelper.getShiftHoursString(prefs).toDoubleOrNull() ?: 8.0 }
         )
-
 
         binding.recyclerDays.layoutManager = LinearLayoutManager(requireContext())
         binding.recyclerDays.adapter = adapter
@@ -118,14 +112,12 @@ class HistoryFragment : Fragment() {
 
         binding.spinnerPeriod.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long) {
-                mode = pos
-                if (mode == 2) {
-                    val now = LocalDate.now()
-                    customTo = now.toString()
-                    customFrom = now.withDayOfMonth(1).toString()
-                    updateCustomLabels()
+                periodFilter.mode = pos
+                if (periodFilter.mode == 2) {
+                    periodFilter.resetCustomToCurrentMonth()
+                    periodFilter.updateLabels(binding.textFrom, binding.textTo)
                 }
-                binding.layoutCustom.visibility = if (mode == 2) View.VISIBLE else View.GONE
+                binding.layoutCustom.visibility = if (periodFilter.mode == 2) View.VISIBLE else View.GONE
                 load()
             }
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
@@ -133,34 +125,11 @@ class HistoryFragment : Fragment() {
     }
 
     private fun pickDate(isFrom: Boolean) {
-        val current = Fmt.parse(if (isFrom) customFrom else customTo) ?: LocalDate.now()
-        DatePickerDialog(requireContext(), { _, y, m, d ->
-            val picked = LocalDate.of(y, m + 1, d)
-            if (isFrom) customFrom = picked.toString() else customTo = picked.toString()
-            updateCustomLabels()
-            load()
-        }, current.year, current.monthValue - 1, current.dayOfMonth).show()
-    }
-
-    private fun updateCustomLabels() {
-        binding.textFrom.text = Fmt.dateRu(customFrom)
-        binding.textTo.text = Fmt.dateRu(customTo)
-    }
-
-    private fun rangeFor(mode: Int): Pair<String, String> = when (mode) {
-        1 -> {
-            val prev = LocalDate.now().minusMonths(1)
-            Pair(prev.withDayOfMonth(1).toString(), prev.withDayOfMonth(prev.lengthOfMonth()).toString())
-        }
-        2 -> Pair(customFrom, customTo)
-        else -> {
-            val now = LocalDate.now()
-            Pair(now.withDayOfMonth(1).toString(), now.toString())
-        }
+        periodFilter.pickDate(isFrom, binding.textFrom, binding.textTo) { load() }
     }
 
     private fun load() {
-        val (from, to) = rangeFor(mode)
+        val (from, to) = periodFilter.rangeFor()
 
         viewLifecycleOwner.lifecycleScope.launch {
             val days = withContext(Dispatchers.IO) { db.getDaysBetween(from, to) }
@@ -168,7 +137,6 @@ class HistoryFragment : Fragment() {
             // Сумма за переработку каждого дня: переработка × час переработки.
             // Параметры берём за месяц конкретного дня — как в recalculateAllDays.
             overEarnings = withContext(Dispatchers.IO) {
-                // Норма смены из настроек — та же, по которой красятся часы
                 val norm = PreferencesHelper.getShiftHoursString(prefs).toDoubleOrNull() ?: 8.0
                 val paramsCache = mutableMapOf<Pair<Int, Int>, PayCalc.Params>()
                 days.associate { day ->
@@ -176,7 +144,6 @@ class HistoryFragment : Fragment() {
                     val p = paramsCache.getOrPut(d.year to d.monthValue) {
                         PayCalc.paramsFor(db, prefs, d.year, d.monthValue)
                     }
-                    // Переработка — плюс, недобор — минус, иначе ноль
                     val amount = when {
                         day.overtimeHours > 0.0 -> day.overtimeHours * PayCalc.overHour(p)
                         day.totalHours < norm -> -((norm - day.totalHours) * PayCalc.normHour(p))
@@ -189,8 +156,6 @@ class HistoryFragment : Fragment() {
             binding.textEmpty.visibility = if (days.isEmpty()) View.VISIBLE else View.GONE
         }
     }
-
-
 
     // ==========================================
     // МЕНЮ ДЕЙСТВИЙ (⋮)
@@ -376,7 +341,6 @@ class HistoryFragment : Fragment() {
             try {
                 val userId = PreferencesHelper.getUserId(prefs)
 
-                // Получаем дни с учетом фильтра
                 val days = withContext(Dispatchers.IO) {
                     if (fromDate == null || toDate == null) {
                         db.getAllDays()
@@ -420,22 +384,17 @@ class HistoryFragment : Fragment() {
                     val sb = StringBuilder()
                     sb.append("\uFEFF")
                     sb.append("Отчёт URIZZ-WorkGuide\r\n\r\n")
-                    // Формат: тип строки;ФИО;Таб№;Дата;Часы;Переработка;Заработок;Примечание;Код;Наименование;Коэффициент;Количество;Комментарий
                     sb.append("Тип;ФИО;Таб№;Дата;Часы;Переработка ч;Заработок;Примечание;Код;Наименование;Коэффициент;Количество;Комментарий\r\n")
                     days.forEach { day ->
-                        // Итоги дня
                         sb.append("ДЕНЬ;$fio;$tabNum;")
                         sb.append("${Fmt.dateRu(day.date)};")
                         sb.append(String.format(loc, "%.2f;%.2f;%.2f;", day.totalHours, day.overtimeHours, day.earnings))
                         sb.append(day.note.replace(";", ","))
                         sb.append("\r\n")
-                        // Выполненные работы: ФИО/таб№/дата повторяются — так скрипт сборки
-                        // не потеряет привязку, даже если строки перемешаются
                         db.getDayWorks(day.id).forEach { line ->
                             sb.append("РАБОТА;$fio;$tabNum;${Fmt.dateRu(day.date)};;;;;")
                             sb.append("${line.work.code};")
                             sb.append("${line.work.name.replace(";", ",")};")
-                            // Коэффициент = нормо-часы за одно выполнение
                             sb.append(String.format(loc, "%.2f", line.work.hours))
                             sb.append(";")
                             sb.append(line.qty.toInt())
@@ -482,7 +441,6 @@ class HistoryFragment : Fragment() {
         }
     }
 
-
     // ==========================================
     // БЭКАП И ВОССТАНОВЛЕНИЕ
     // ==========================================
@@ -491,7 +449,7 @@ class HistoryFragment : Fragment() {
             val root = withContext(Dispatchers.IO) {
                 val root = org.json.JSONObject()
                 root.put("app", "URIZZ WorkGuide")
-                root.put("version", 6)   // версия 6 = бэкап с kind
+                root.put("version", 6)
                 root.put("created", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")))
 
                 val settings = org.json.JSONObject()
@@ -664,9 +622,6 @@ class HistoryFragment : Fragment() {
                             for (i in 0 until arr.length()) {
                                 val c = arr.getJSONObject(i)
                                 val date = c.getString("date")
-                                // Порядок важен: сначала is_work (создаёт строку при её
-                                // отсутствии), затем kind — иначе setDayKind на «девственном»
-                                // дне вставит его с is_work = true, и день попадёт в план.
                                 db.setWorkDay(date, c.optBoolean("is_work", false))
                                 db.setDayKind(date, c.optInt("kind", 0))
                             }
@@ -690,7 +645,6 @@ class HistoryFragment : Fragment() {
 
 // ==========================================
 // АДАПТЕР ДЛЯ СПИСКА ДНЕЙ (ListAdapter + DiffUtil)
-// Строка часов: зелёная — норма или больше, красная — недобор
 // ==========================================
 class DayAdapter(
     private val onClick: (DayRecord) -> Unit,
@@ -732,12 +686,10 @@ class DayAdapter(
             }
         )
 
-
-
         val dayAmount = overtimeEarning(day)
         holder.binding.textDayEarnings.text = when {
-            dayAmount > 0 -> String.format(loc, "+%,.2f ₽", dayAmount)
-            dayAmount < 0 -> String.format(loc, "-%,.2f ₽", -dayAmount)
+            dayAmount > 0 -> "+${Fmt.money(dayAmount)} ₽"
+            dayAmount < 0 -> "-${Fmt.money(-dayAmount)} ₽"
             else -> "—"
         }
         // Сумма окрашена в цвет часов: минус (недобор) — красный,
@@ -753,19 +705,14 @@ class DayAdapter(
             }
         )
 
-
-
         holder.binding.root.setOnClickListener { onClick(day) }
     }
 
-    object DayDiffCallback : DiffUtil.ItemCallback<DayRecord>() {
-        override fun areItemsTheSame(oldItem: DayRecord, newItem: DayRecord): Boolean {
-            return oldItem.id == newItem.id
-        }
 
-        override fun areContentsTheSame(oldItem: DayRecord, newItem: DayRecord): Boolean {
-            return oldItem == newItem
-        }
+    object DayDiffCallback : DiffUtil.ItemCallback<DayRecord>() {
+        override fun areItemsTheSame(oldItem: DayRecord, newItem: DayRecord): Boolean =
+            oldItem.id == newItem.id
+        override fun areContentsTheSame(oldItem: DayRecord, newItem: DayRecord): Boolean =
+            oldItem == newItem
     }
 }
-

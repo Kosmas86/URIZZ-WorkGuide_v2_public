@@ -13,7 +13,9 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.kosmos86.urizzworkguide.databinding.ActivityDayDetailBinding
 import com.kosmos86.urizzworkguide.databinding.ItemDayWorkBinding
@@ -36,7 +38,9 @@ class DayDetailActivity : AppCompatActivity() {
         val content = findViewById<View>(android.R.id.content)
         ViewCompat.setOnApplyWindowInsetsListener(content) { v, insets ->
             val bars = insets.getInsets(
-                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.navigationBars()
+                WindowInsetsCompat.Type.statusBars() or
+                        WindowInsetsCompat.Type.displayCutout() or
+                        WindowInsetsCompat.Type.navigationBars()
             )
             v.setPadding(0, bars.top, 0, bars.bottom)
             insets
@@ -108,20 +112,33 @@ class DayDetailActivity : AppCompatActivity() {
         }
     }
 
-    private fun pay(): PayCalc.Params = PayCalc.fromPrefs(getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE))
+    private fun pay(): PayCalc.Params =
+        PayCalc.fromPrefs(getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE))
 
-    class LinesAdapter(private val items: List<DayWorkLine>) : RecyclerView.Adapter<LinesAdapter.LineHolder>() {
-        class LineHolder(val binding: ItemDayWorkBinding) : RecyclerView.ViewHolder(binding.root)
+    // ==========================================
+    // АДАПТЕР СПИСКА РАБОТ ДНЯ (ListAdapter + DiffUtil)
+    // ==========================================
+    class LinesAdapter(items: List<DayWorkLine>) :
+        ListAdapter<DayWorkLine, LinesAdapter.LineHolder>(LineDiffCallback) {
+
+        // ListAdapter принимает список через submitList. При создании адаптера
+        // сразу передаём данные — иначе список будет пуст.
+        init {
+            submitList(items)
+        }
+
+        class LineHolder(val binding: ItemDayWorkBinding) :
+            RecyclerView.ViewHolder(binding.root)
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): LineHolder {
-            val binding = ItemDayWorkBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+            val binding = ItemDayWorkBinding.inflate(
+                LayoutInflater.from(parent.context), parent, false
+            )
             return LineHolder(binding)
         }
 
-        override fun getItemCount() = items.size
-
         override fun onBindViewHolder(holder: LineHolder, position: Int) {
-            val item = items[position]
+            val item = getItem(position)
             val loc = Locale.forLanguageTag("ru")
             holder.binding.textLineCode.text = item.work.code
             holder.binding.textLineName.text = item.work.name
@@ -136,6 +153,21 @@ class DayDetailActivity : AppCompatActivity() {
                 holder.binding.textLineComment.text = item.comment
             } else {
                 holder.binding.textLineComment.visibility = View.GONE
+            }
+        }
+
+        // DiffUtil: сравнивает старый и новый список, чтобы обновлять
+        // только изменившиеся элементы и показывать плавные анимации.
+        object LineDiffCallback : DiffUtil.ItemCallback<DayWorkLine>() {
+            override fun areItemsTheSame(oldItem: DayWorkLine, newItem: DayWorkLine): Boolean {
+                // Строка «та же самая», если это та же работа (по id).
+                return oldItem.work.id == newItem.work.id
+            }
+
+            override fun areContentsTheSame(oldItem: DayWorkLine, newItem: DayWorkLine): Boolean {
+                // Содержимое «то же» — если совпадают все поля (qty, comment, work).
+                // data class сам сравнивает поля по значению.
+                return oldItem == newItem
             }
         }
     }

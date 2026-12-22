@@ -161,7 +161,7 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
     }
 
     private fun updateDateLabel() {
-        val today = LocalDate.now().toString()
+        val today = Fmt.todayIso()
         var label = Fmt.dateRuLong(selectedDate)
         if (db.getDayKind(selectedDate) != 0) label += " · больничный/отпуск"
         binding.textDate.text = if (selectedDate == today) "Сегодня, $label" else label

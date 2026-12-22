@@ -23,6 +23,17 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        // Одноразовый пересчёт после миграции 9→10.
+        // Флаг needs_recalc в prefs гарантирует, что пересчёт выполнится
+        // ровно один раз — при первом запуске после обновления приложения.
+        // Дальше метод просто делает return (см. DbHelper.runPendingRecalc).
+        //
+        // Почему здесь, а не в HomeFragment: пользователь может сразу
+        // уйти на вкладку «Работа» или «История» и не заходить на «Главную» —
+        // а пересчёт нужен, чтобы цифры в истории совпадали с новым округлением.
+        val appPrefs = getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE)
+        DbHelper.get(this).runPendingRecalc(appPrefs)
+
         // Применяем отступы под статус-бар
         ViewCompat.setOnApplyWindowInsetsListener(binding.fragmentContainer) { v, insets ->
             val top = insets.getInsets(

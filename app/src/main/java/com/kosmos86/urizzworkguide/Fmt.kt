@@ -23,8 +23,22 @@ object Fmt {
     // Деньги: всегда два знака — 63 170,25
     fun money(value: Double): String = String.format(loc, "%,.2f", value)
 
-    // Единая точка округления до копеек/сотых: база, экран и ручной пересчёт совпадают один в один
-    fun round2(value: Double): Double = kotlin.math.round(value * 100.0) / 100.0
+    /**
+     * Единая точка округления до копеек/сотых: база, экран и ручной пересчёт
+     * совпадают один в один.
+     *
+     * Используем «школьное» округление (round-half-up):
+     *   2.345 → 2.35
+     *   2.355 → 2.36
+     * В отличие от kotlin.math.round(), который даёт банковское
+     * (round-half-to-even): 2.345 → 2.34.
+     *
+     * Для денег (доход, переработка) это ожидаемое поведение.
+     * Если когда-нибудь возникнут отрицательные значения — нужен
+     * отдельный алгоритм (BigDecimal.setScale(2, HALF_UP) или знак-зависимый),
+     * но в этом приложении деньги всегда ≥ 0.
+     */
+    fun round2(value: Double): Double = kotlin.math.floor(value * 100.0 + 0.5) / 100.0
 
     /** "2026-12-19" → LocalDate; null, если строка битая — без краша */
     fun parse(iso: String): LocalDate? = runCatching { LocalDate.parse(iso) }.getOrNull()
@@ -38,6 +52,6 @@ object Fmt {
     // Метка времени для имён файлов: "20261219_2245"
     fun stamp(): String = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmm"))
 
-    // Сегодняшняя дата в ISO — как SimpleDateFormat("yyyy-MM-dd") раньше
+    // Сегодняшняя дата в ISO-формате: "2026-12-22"
     fun todayIso(): String = LocalDate.now().toString()
 }
