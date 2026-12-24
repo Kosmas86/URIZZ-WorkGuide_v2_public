@@ -16,10 +16,12 @@
         android:textColor="?attr/colorOnSurface"
         android:textSize="16sp" />
 
-    <!-- Разделитель между работами -->
+    <!-- Тонкий разделитель перед метриками -->
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="6dp"
         android:alpha="0.5"
-        android:background="?attr/colorOutline" />
+        android:background="?attr/colorPrimary" />
 </LinearLayout>
