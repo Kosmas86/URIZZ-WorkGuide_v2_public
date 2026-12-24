@@ -17,6 +17,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.util.Locale
+import android.content.res.ColorStateList
+import androidx.core.graphics.ColorUtils
+
 
 class HomeFragment : Fragment() {
 
@@ -150,8 +153,8 @@ class HomeFragment : Fragment() {
                 Quad(over, overEarnSum, normEarnSum, normHours)
             }
 
-            // Большая цифра — итог периода на руки:
-            // нормо-часть + переработка, обе после вычета НДФЛ
+            // Большая цифра — итог периода на руки: нормо-часть + переработка, обе после НДФЛ
+            // Цвет — из разметки (?attr/colorPrimary), как у значка ₽ раньше
             binding.textIncome.text = "${Fmt.money(PayCalc.net(p, income))} ₽"
             // Справка под ней — то же начисление, но до вычета НДФЛ (для сверки с листком)
             binding.textIncomeGross.text = "До вычета НДФЛ: ${Fmt.money(income)} ₽"
@@ -222,19 +225,19 @@ class HomeFragment : Fragment() {
             )
         }
 
-        binding.textToday.text = when {
-            extrasData.todayDay != null -> "Сегодня день внесён"
-            extrasData.dayKind != 0 -> "Сегодня больничный/отпуск — смена не в счёт"
-            extrasData.isWorkDay -> "Сегодня рабочий день"
-            else -> "Сегодня смены нет"
-        }
-
-        binding.textTodaySub.text = when {
-            extrasData.todayDay != null ->
-                "Часы: ${Fmt.hours(extrasData.todayDay.totalHours)} · Начислено: ${Fmt.money(extrasData.todayDay.earnings)} ₽"
-            extrasData.isWorkDay -> "Смена: ${Fmt.hours(p.shiftHours)} ч — день ещё не внесён"
-            else -> "Можно отдохнуть — или внести день заранее"
-        }
+//        binding.textToday.text = when {
+//            extrasData.todayDay != null -> "Сегодня день внесён"
+//            extrasData.dayKind != 0 -> "Сегодня больничный/отпуск — смена не в счёт"
+//            extrasData.isWorkDay -> "Сегодня рабочий день"
+//            else -> "Сегодня смены нет"
+//        }
+//
+//        binding.textTodaySub.text = when {
+//            extrasData.todayDay != null ->
+//                "Часы: ${Fmt.hours(extrasData.todayDay.totalHours)} · Начислено: ${Fmt.money(extrasData.todayDay.earnings)} ₽"
+//            extrasData.isWorkDay -> "Смена: ${Fmt.hours(p.shiftHours)} ч — день ещё не внесён"
+//            else -> "Можно отдохнуть — или внести день заранее"
+//        }
 
         // Прогресс
         if (periodFilter.mode == 0 && extrasData.planned > 0) {
@@ -250,16 +253,24 @@ class HomeFragment : Fragment() {
 
         // Сравнение
         if (extrasData.prevDiff != null) {
+            val ok = extrasData.prevDiff >= 0
             binding.textCompare.text = String.format(
                 loc, "%s%,.2f ₽ · %s%.0f%% к прошлому месяцу",
-                if (extrasData.prevDiff >= 0) "+" else "−", kotlin.math.abs(extrasData.prevDiff),
-                if (extrasData.prevPct >= 0) "+" else "−", kotlin.math.abs(extrasData.prevPct)
+                if (ok) "+" else "−", kotlin.math.abs(extrasData.prevDiff),
+                if (ok) "+" else "−", kotlin.math.abs(extrasData.prevPct)
             )
-            binding.textCompare.setTextColor(if (extrasData.prevDiff >= 0) cAccent() else cDanger())
+            val color = ContextCompat.getColor(
+                requireContext(), if (ok) R.color.status_ok else R.color.status_bad
+            )
+            binding.textCompare.setTextColor(color)
+            binding.textCompare.setBackgroundResource(R.drawable.bg_pill)
+            binding.textCompare.backgroundTintList =
+                ColorStateList.valueOf(ColorUtils.setAlphaComponent(color, 38))
             binding.textCompare.visibility = View.VISIBLE
         } else {
             binding.textCompare.visibility = View.GONE
         }
+
 
         // Топ работ
         if (extrasData.top.isEmpty()) {
@@ -291,8 +302,6 @@ class HomeFragment : Fragment() {
             }
         }
     }
-
-
 
     // Вспомогательный data class для передачи данных из фона в UI
     private data class ExtrasData(

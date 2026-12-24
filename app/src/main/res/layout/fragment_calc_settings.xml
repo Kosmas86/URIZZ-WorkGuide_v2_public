@@ -190,7 +190,7 @@
                 <View
                     android:layout_width="14dp"
                     android:layout_height="14dp"
-                    android:background="@color/accent" />
+                    android:background="?attr/colorPrimary" />
 
                 <TextView
                     android:layout_width="wrap_content"
