@@ -9,7 +9,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import java.time.LocalDate
 import java.util.Locale
 
-class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context, "workguide.db", null, 10) {
+class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", null, 10) {
     private val appContext = context.applicationContext
     companion object {
         @Volatile

@@ -25,7 +25,11 @@ object ExcelExporter {
         days: List<DayRecord>,
         db: DbHelper
     ): Uri {
-        val loc = Locale.forLanguageTag("ru")
+        // Числовые ячейки SpreadsheetML обязаны быть с точкой (xsd:decimal).
+        // С русской локалью форматирование даёт "1234,56" — часть версий Excel
+        // читает такие ячейки как текст, и ИТОГО перестаёт считаться.
+        val loc = Locale.US
+
         val xml = StringBuilder()
         xml.append("""<?xml version="1.0"?>
 <?mso-application progid="Excel.Sheet"?>
