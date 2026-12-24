@@ -97,6 +97,23 @@ jobs:
           echo "==========================================="
 
       # ==========================================
+      # ШАГ 4.1: UNIT-ТЕСТЫ (блокирующие — при падении сборка не идёт)
+      # ==========================================
+      - name: Run unit tests
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest --no-daemon
+
+      # ==========================================
+      # ШАГ 4.2: СТАТИЧЕСКИЙ АНАЛИЗ (пока неблокирующий — только отчёт в логе)
+      # ==========================================
+      - name: Static analysis (ktlint)
+        continue-on-error: true
+        run: |
+          curl -sSLo ktlint https://github.com/pinterest/ktlint/releases/download/1.5.0/ktlint && chmod +x ktlint
+          ./ktlint "app/src/main/java/**/*.kt" "app/src/test/java/**/*.kt"
+      
+      # ==========================================
       # ШАГ 5: СБОРКА RELEASE APK
       # ==========================================
       - name: Build Release APK
