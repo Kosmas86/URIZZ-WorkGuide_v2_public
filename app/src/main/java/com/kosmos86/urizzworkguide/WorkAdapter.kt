@@ -88,7 +88,11 @@ class WorkAdapter(private val listener: Listener) :
             binding.textMinus.setOnClickListener { listener.onQtyClicked(row.work.id, -1) }
             // Тап по числу — открыть диалог ввода количества
             binding.textQty.setOnClickListener { listener.onQtyEditClicked(row.work.id) }
+            // Значок «i» виден только если у работы есть инструкция
+            val hasInfo = row.work.instruction.isNotBlank()
+            binding.textInfo.visibility = if (hasInfo) View.VISIBLE else View.GONE
             binding.textInfo.setOnClickListener { listener.onInfoClicked(row.work.id) }
+
             binding.buttonStar.setOnClickListener { listener.onFavoriteClicked(row.work.id) }
 
             binding.textComment.visibility = View.VISIBLE

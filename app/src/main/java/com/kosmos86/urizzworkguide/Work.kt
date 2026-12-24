@@ -6,5 +6,6 @@ data class Work(
     val name: String,
     val hours: Double,
     val isFavorite: Boolean,
-    val sortOrder: Int
+    val sortOrder: Int,
+    val instruction: String = ""
 )

@@ -21,7 +21,8 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
             }
     }
 
-    private val workColumns = "id, code, name, hours, is_favorite, sort_order"
+    private val workColumns =
+        "id, code, name, hours, is_favorite, sort_order, COALESCE(instruction, '') AS instruction"
 
     // ============================================================
     // СПИСОК МИГРАЦИЙ (Каждый элемент - шаг на 1 версию вверх)
@@ -135,8 +136,9 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
     // ============================================================
     private fun parseWork(c: Cursor): Work = Work(
         id = c.getLong(0), code = c.getString(1), name = c.getString(2), hours = c.getDouble(3),
-        isFavorite = c.getInt(4) == 1, sortOrder = c.getInt(5)
+        isFavorite = c.getInt(4) == 1, sortOrder = c.getInt(5), instruction = c.getString(6)
     )
+
 
     fun getAllWorks(): List<Work> {
         val list = mutableListOf<Work>()
@@ -173,7 +175,7 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
     fun upsertWorkByCode(code: String, name: String, hours: Double, isFavorite: Boolean, sortOrder: Int, instruction: String): Long {
         val cv = ContentValues().apply {
             put("name", name); put("hours", hours); put("is_favorite", if (isFavorite) 1 else 0); put("sort_order", sortOrder)
-            if (instruction.isNotBlank()) put("instruction", instruction)
+            put("instruction", instruction)
         }
         val existing = workIdByCode(code)
         return if (existing != null) {
@@ -229,11 +231,15 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
 
     fun getDayWorks(dayId: Long): List<DayWorkLine> {
         val list = mutableListOf<DayWorkLine>()
-        readableDatabase.rawQuery("""SELECT w.id, w.code, w.name, w.hours, w.is_favorite, w.sort_order, dw.qty, dw.comment FROM day_works dw JOIN works w ON w.id = dw.work_id WHERE dw.day_id = ? ORDER BY w.sort_order ASC""", arrayOf(dayId.toString())).use { cursor ->
-            while (cursor.moveToNext()) list.add(DayWorkLine(parseWork(cursor), cursor.getDouble(6), cursor.getString(7) ?: ""))
+        readableDatabase.rawQuery(
+            """SELECT w.id, w.code, w.name, w.hours, w.is_favorite, w.sort_order, COALESCE(w.instruction, '') AS instruction, dw.qty, dw.comment FROM day_works dw JOIN works w ON w.id = dw.work_id WHERE dw.day_id = ? ORDER BY w.sort_order ASC""",
+            arrayOf(dayId.toString())
+        ).use { cursor ->
+            while (cursor.moveToNext()) list.add(DayWorkLine(parseWork(cursor), cursor.getDouble(7), cursor.getString(8) ?: ""))
         }
         return list
     }
+
 
     fun saveDay(date: String, status: String, note: String, quantities: Map<Long, Double>, comments: Map<Long, String> = emptyMap(), totalHours: Double, earnings: Double, overtimeHours: Double = 0.0): Long {
         val db = writableDatabase

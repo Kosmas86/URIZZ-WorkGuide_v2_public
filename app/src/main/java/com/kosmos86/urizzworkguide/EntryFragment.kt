@@ -315,14 +315,17 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
     override fun onEditWorkClicked() {
         if (allWorks.isEmpty()) {
             Toast.makeText(requireContext(), "Нет работ для редактирования", Toast.LENGTH_SHORT).show()
-            return
-        }
+            return }
 
         val names = allWorks.map { "${it.code} — ${it.name}" }.toTypedArray()
 
+        val selectAdapter = object : ArrayAdapter<String>(
+            requireContext(), R.layout.item_work_select, R.id.text_select_name, names
+        ) {}
+
         AlertDialog.Builder(requireContext())
             .setTitle("Выберите работу")
-            .setItems(names) { _, which ->
+            .setAdapter(selectAdapter) { _, which ->
                 editWorkDialog(allWorks[which])
             }
             .setNegativeButton("Отмена", null)
