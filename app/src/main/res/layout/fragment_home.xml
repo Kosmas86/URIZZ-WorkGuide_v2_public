@@ -35,15 +35,17 @@
                     android:letterSpacing="0.08"
                     android:text="ПЕРИОД"
                     android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="12sp" />
+                    android:textSize="16sp"
+                    android:textStyle="bold"/>
 
                 <Spinner
                     android:id="@+id/spinner_period"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@null"
+                    android:background="@drawable/bg_spinner_arrow"
                     android:minWidth="140dp"
                     android:padding="6dp"
+                    android:paddingEnd="28dp"
                     android:popupBackground="@drawable/bg_spinner_popup" />
             </LinearLayout>
 
@@ -105,7 +107,7 @@
                     android:layout_marginTop="16dp"
                     android:layout_marginBottom="6dp"
                     android:alpha="0.5"
-                    android:background="?attr/colorOutline" />
+                    android:background="?attr/colorPrimary" />
 
                 <!-- Метрики 2×2: верхняя строка — суммы, нижняя — часы -->
                 <LinearLayout
@@ -145,7 +147,7 @@
                             android:layout_marginTop="16dp"
                             android:layout_marginBottom="6dp"
                             android:alpha="0.5"
-                            android:background="?attr/colorOutline" />
+                            android:background="?attr/colorPrimary" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -172,7 +174,7 @@
                         android:layout_width="1dp"
                         android:layout_height="match_parent"
                         android:alpha="0.5"
-                        android:background="?attr/colorOutline" />
+                        android:background="?attr/colorPrimary" />
 
                     <!-- Правая колонка: переработка -->
                     <LinearLayout
@@ -206,7 +208,7 @@
                             android:layout_marginTop="16dp"
                             android:layout_marginBottom="6dp"
                             android:alpha="0.5"
-                            android:background="?attr/colorOutline" />
+                            android:background="?attr/colorPrimary" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -230,12 +232,13 @@
                 </LinearLayout>
 
                 <View
+                    android:id="@+id/divider_progress"
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
                     android:layout_marginTop="16dp"
                     android:layout_marginBottom="6dp"
                     android:alpha="0.5"
-                    android:background="?attr/colorOutline" />
+                    android:background="?attr/colorPrimary" />
 
                 <!-- Прогресс смен -->
                 <ProgressBar
@@ -257,15 +260,6 @@
                     android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="13sp" />
             </LinearLayout>
-
-            <!-- Разделитель перед блоком «Сегодня» -->
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="6dp"
-                android:alpha="0.5"
-                android:background="?attr/colorOutline" />
 
         </LinearLayout>
 
@@ -334,14 +328,17 @@
                 android:letterSpacing="0.08"
                 android:text="ПОСЛЕДНИЕ ДНИ"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="12sp" />
+                android:textSize="16sp"
+                android:textStyle="bold"/>
 
             <LinearLayout
                 android:id="@+id/container_recent"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:orientation="vertical" />
+                android:orientation="vertical"
+                android:divider="@drawable/divider_recent"
+                android:showDividers="middle"/>
         </LinearLayout>
 
         <!-- ==========================================
@@ -354,7 +351,8 @@
             android:layout_marginTop="12dp"
             android:background="@drawable/bg_card"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="16dp"
+            >
 
             <TextView
                 android:layout_width="wrap_content"
@@ -362,15 +360,17 @@
                 android:letterSpacing="0.08"
                 android:text="ТОП РАБОТ ПЕРИОДА"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="12sp" />
+                android:textSize="16sp"
+                android:textStyle="bold"/>
 
-            <TextView
-                android:id="@+id/text_top_works"
+            <LinearLayout
+                android:id="@+id/containerTop"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:textColor="?attr/colorOnSurface"
-                android:textSize="14sp" />
+                android:orientation="vertical"
+                android:divider="@drawable/divider_recent"
+                android:showDividers="middle" />
+
         </LinearLayout>
 
     </LinearLayout>

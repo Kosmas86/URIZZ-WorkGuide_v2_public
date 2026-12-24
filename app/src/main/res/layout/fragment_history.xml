@@ -30,10 +30,12 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
-            android:background="@drawable/bg_card_inner"
             android:minWidth="120dp"
             android:padding="8dp"
-            android:popupBackground="@drawable/bg_spinner_popup" />
+            android:popupBackground="@drawable/bg_spinner_popup"
+            android:background="@drawable/bg_spinner_arrow"
+            android:paddingEnd="28dp"
+            />
 
         <!-- Кнопка, открывающая выпадающее меню -->
         <TextView

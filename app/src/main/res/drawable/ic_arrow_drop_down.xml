@@ -5,6 +5,6 @@
     android:viewportHeight="24">
     <!-- Равносторонний треугольник вершиной вниз -->
     <path
-        android:fillColor="?attr/colorOnSurface"
+        android:fillColor="?attr/colorPrimary"
         android:pathData="M7,10L12,15L17,10H7Z" />
 </vector>

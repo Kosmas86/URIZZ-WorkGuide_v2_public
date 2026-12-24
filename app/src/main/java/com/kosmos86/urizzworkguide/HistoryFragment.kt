@@ -105,7 +105,7 @@ class HistoryFragment : Fragment() {
     private fun setupPeriodSpinner() {
         val periodAdapter = ArrayAdapter(
             requireContext(), R.layout.item_spinner,
-            listOf("Текущий месяц", "Прошлый месяц", "Произвольный период")
+            listOf("Текущий месяц", "Прошлый месяц", "Период с.. по..")
         )
         periodAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown)
         binding.spinnerPeriod.adapter = periodAdapter
@@ -186,7 +186,7 @@ class HistoryFragment : Fragment() {
     // ВЫБОР ПЕРИОДА ДЛЯ ЭКСПОРТА (Excel и CSV)
     // ==========================================
     private fun askExportPeriod(onPeriod: (String?, String?) -> Unit) {
-        val options = arrayOf("Весь период", "Текущий месяц", "Сегодня", "Произвольный период")
+        val options = arrayOf("Весь период", "Текущий месяц", "Сегодня", "Период с.. по..")
 
         AlertDialog.Builder(requireContext())
             .setTitle("Выберите период для отчета")
@@ -259,7 +259,7 @@ class HistoryFragment : Fragment() {
 
         AlertDialog.Builder(requireContext())
             .setTitle("ФИО и табельный номер")
-            .setMessage("Нужны для отчёта — бригадир должен понимать, чей это день")
+            .setMessage("Нужны для отчёта что бы понимать, чей это день")
             .setView(container)
             .setPositiveButton("Сохранить и продолжить") { _, _ ->
                 val newFio = fioInput.text.toString().trim()
