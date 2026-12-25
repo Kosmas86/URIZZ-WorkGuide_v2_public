@@ -103,21 +103,27 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                     recentDays = db.getAllDays().take(3)
                 )
             }
+            val showNet = PreferencesHelper.isShowNet(prefs)
+
 
             _state.value = HomeState(
-                incomeNet = "${Fmt.money(PayCalc.net(p, data.income))} ₽",
-                incomeGross = "До вычета НДФЛ: ${Fmt.money(data.income)} ₽",
+                incomeNet = Fmt.money(if (showNet) PayCalc.net(p, data.income) else data.income) + " ₽",
+                incomeGross = if (showNet)
+                    "До вычета НДФЛ: ${Fmt.money(data.income)} ₽"
+                else
+                    "На руки (без НДФЛ): ${Fmt.money(PayCalc.net(p, data.income))} ₽",
                 totalHours = "${Fmt.hours(data.normHours)} ч",
-                result = "${Fmt.money(PayCalc.net(p, data.normEarn))} ₽",
+                result = Fmt.money(if (showNet) PayCalc.net(p, data.normEarn) else data.normEarn) + " ₽",
                 overtime = "${Fmt.hours(data.overtime)} ч",
-                overtimeEarn = "${Fmt.money(PayCalc.net(p, data.overtimeEarn))} ₽",
+                overtimeEarn = Fmt.money(if (showNet) PayCalc.net(p, data.overtimeEarn) else data.overtimeEarn) + " ₽",
                 daysInPeriod = data.daysInPeriod,
                 planned = data.planned,
-                prevDiff = data.prevDiff,
+                prevDiff = data.prevDiff?.let { if (showNet) Fmt.round2(it * (1 - p.ndfl)) else it },
                 prevPct = data.prevPct,
                 top = data.top,
                 recentDays = data.recentDays
             )
+
         }
     }
 

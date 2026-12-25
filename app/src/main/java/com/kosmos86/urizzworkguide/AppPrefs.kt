@@ -14,4 +14,6 @@ object AppPrefs {
     const val KEY_USER_FIO = "user_fio"
     const val KEY_USER_ID = "user_id"
     const val KEY_USER_TABLE_NUM = "user_table_num"
+    const val KEY_SHOW_NET = "show_net"
+
 }

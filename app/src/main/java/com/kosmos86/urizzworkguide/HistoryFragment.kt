@@ -19,7 +19,10 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
@@ -33,8 +36,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 class HistoryFragment : Fragment() {
@@ -42,12 +43,13 @@ class HistoryFragment : Fragment() {
     private var _binding: FragmentHistoryBinding? = null
     private val binding get() = _binding!!
 
-    private lateinit var db: DbHelper
     private lateinit var adapter: DayAdapter
     private lateinit var periodFilter: PeriodFilter
 
-    // Сумма за переработку по каждому дню: id дня -> ₽ за переработку
+    // Сумма за переработку по каждому дню — приходит из состояния ViewModel
     private var overEarnings: Map<Long, Double> = emptyMap()
+
+    private val viewModel: HistoryViewModel by viewModels()
 
     private val prefs by lazy {
         requireActivity().getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE)
@@ -65,7 +67,6 @@ class HistoryFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        db = DbHelper.get(requireContext())
         periodFilter = PeriodFilter(requireContext())
 
         adapter = DayAdapter(
@@ -74,7 +75,7 @@ class HistoryFragment : Fragment() {
                 intent.putExtra(DayDetailActivity.EXTRA_DATE, day.date)
                 startActivity(intent)
             },
-            overtimeEarning = { day -> overEarnings[day.id] ?: 0.0 },
+            overtimeEarning = { day -> PayCalc.displayAmount(prefs, overEarnings[day.id] ?: 0.0) },
             normHours = { PreferencesHelper.getShiftHoursString(prefs).toDoubleOrNull() ?: 8.0 }
         )
 
@@ -87,6 +88,16 @@ class HistoryFragment : Fragment() {
 
         binding.textFrom.setOnClickListener { pickDate(true) }
         binding.textTo.setOnClickListener { pickDate(false) }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.state.collect { st ->
+                    overEarnings = st.overEarnings
+                    adapter.submitList(st.days)
+                    binding.textEmpty.visibility = if (st.days.isEmpty()) View.VISIBLE else View.GONE
+                }
+            }
+        }
     }
 
     override fun onResume() {
@@ -97,6 +108,12 @@ class HistoryFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    // Фрагмент только считает границы периода и просит ViewModel загрузить
+    private fun load() {
+        val (from, to) = periodFilter.rangeFor()
+        viewModel.load(from, to)
     }
 
     // ==========================================
@@ -128,35 +145,6 @@ class HistoryFragment : Fragment() {
         periodFilter.pickDate(isFrom, binding.textFrom, binding.textTo) { load() }
     }
 
-    private fun load() {
-        val (from, to) = periodFilter.rangeFor()
-
-        viewLifecycleOwner.lifecycleScope.launch {
-            val days = withContext(Dispatchers.IO) { db.getDaysBetween(from, to) }
-
-            // Сумма за переработку каждого дня: переработка × час переработки.
-            // Параметры берём за месяц конкретного дня — как в recalculateAllDays.
-            overEarnings = withContext(Dispatchers.IO) {
-                val norm = PreferencesHelper.getShiftHoursString(prefs).toDoubleOrNull() ?: 8.0
-                val paramsCache = mutableMapOf<Pair<Int, Int>, PayCalc.Params>()
-                days.associate { day ->
-                    val d = Fmt.parse(day.date) ?: LocalDate.now()
-                    val p = paramsCache.getOrPut(d.year to d.monthValue) {
-                        PayCalc.paramsFor(db, prefs, d.year, d.monthValue)
-                    }
-                    val amount = when {
-                        day.overtimeHours > 0.0 -> day.overtimeHours * PayCalc.overHour(p)
-                        day.totalHours < norm -> -((norm - day.totalHours) * PayCalc.normHour(p))
-                        else -> 0.0
-                    }
-                    day.id to Fmt.round2(amount)
-                }
-            }
-            adapter.submitList(days)
-            binding.textEmpty.visibility = if (days.isEmpty()) View.VISIBLE else View.GONE
-        }
-    }
-
     // ==========================================
     // МЕНЮ ДЕЙСТВИЙ (⋮)
     // ==========================================
@@ -171,6 +159,9 @@ class HistoryFragment : Fragment() {
 
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                R.id.action_yearly_report -> {
+                    startActivity(Intent(requireContext(), YearlyReportActivity::class.java)); true
+                }
                 R.id.action_share_last_csv -> { shareLastCsv(); true }
                 R.id.action_export_excel -> { askExportPeriod { from, to -> prepareExcelExport(from, to) }; true }
                 R.id.action_export -> { askExportPeriod { from, to -> exportCsv(from, to) }; true }
@@ -333,34 +324,18 @@ class HistoryFragment : Fragment() {
     }
 
     private fun prepareExcelExport(fromDate: String?, toDate: String?) {
-        ensureIdentity { fio, tabNum -> exportExcelWithFio(fio, tabNum, fromDate, toDate) }
-    }
-
-    private fun exportExcelWithFio(fio: String, tabNum: String, fromDate: String?, toDate: String?) {
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val userId = PreferencesHelper.getUserId(prefs)
-
-                val days = withContext(Dispatchers.IO) {
-                    if (fromDate == null || toDate == null) {
-                        db.getAllDays()
+        ensureIdentity { fio, tabNum ->
+            viewLifecycleOwner.lifecycleScope.launch {
+                try {
+                    val count = viewModel.exportExcel(fio, tabNum, fromDate, toDate)
+                    if (count == 0) {
+                        Toast.makeText(requireContext(), "Нет данных за выбранный период", Toast.LENGTH_SHORT).show()
                     } else {
-                        db.getDaysBetween(fromDate, toDate)
+                        Toast.makeText(requireContext(), "Excel-файл сохранен в папку «Загрузки»", Toast.LENGTH_LONG).show()
                     }
+                } catch (e: Exception) {
+                    Toast.makeText(requireContext(), "Ошибка: ${e.message}", Toast.LENGTH_LONG).show()
                 }
-
-                if (days.isEmpty()) {
-                    Toast.makeText(requireContext(), "Нет данных за выбранный период", Toast.LENGTH_SHORT).show()
-                    return@launch
-                }
-
-                withContext(Dispatchers.IO) {
-                    ExcelExporter.export(requireContext(), fio, tabNum, userId, days, db)
-                }
-
-                Toast.makeText(requireContext(), "Excel-файл сохранен в папку «Загрузки»", Toast.LENGTH_LONG).show()
-            } catch (e: Exception) {
-                Toast.makeText(requireContext(), "Ошибка: ${e.message}", Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -371,40 +346,10 @@ class HistoryFragment : Fragment() {
     private fun exportCsv(fromDate: String?, toDate: String?) {
         ensureIdentity { fio, tabNum ->
             viewLifecycleOwner.lifecycleScope.launch {
-                val days = withContext(Dispatchers.IO) {
-                    if (fromDate == null || toDate == null) db.getAllDays() else db.getDaysBetween(fromDate, toDate)
-                }
-                if (days.isEmpty()) {
+                val body = viewModel.buildCsvBody(fio, tabNum, fromDate, toDate)
+                if (body == null) {
                     Toast.makeText(requireContext(), "Нет данных за выбранный период", Toast.LENGTH_SHORT).show()
                     return@launch
-                }
-
-                val sb = withContext(Dispatchers.Default) {
-                    val loc = Locale.forLanguageTag("ru")
-                    val sb = StringBuilder()
-                    sb.append("\uFEFF")
-                    sb.append("Отчёт URIZZ-WorkGuide\r\n\r\n")
-                    sb.append("Тип;ФИО;Таб№;Дата;Часы;Переработка ч;Заработок;Примечание;Код;Наименование;Коэффициент;Количество;Комментарий\r\n")
-                    days.forEach { day ->
-                        sb.append("ДЕНЬ;$fio;$tabNum;")
-                        sb.append("${Fmt.dateRu(day.date)};")
-                        sb.append(String.format(loc, "%.2f;%.2f;%.2f;", day.totalHours, day.overtimeHours, day.earnings))
-                        sb.append(day.note.replace(";", ","))
-                        sb.append("\r\n")
-                        db.getDayWorks(day.id).forEach { line ->
-                            sb.append("РАБОТА;$fio;$tabNum;${Fmt.dateRu(day.date)};;;;;")
-                            sb.append("${line.work.code};")
-                            sb.append("${line.work.name.replace(";", ",")};")
-                            sb.append(String.format(loc, "%.2f", line.work.hours))
-                            sb.append(";")
-                            sb.append(line.qty.toInt())
-                            sb.append(";")
-                            sb.append(line.comment.replace(";", ",").replace("\n", " "))
-                            sb.append("\r\n")
-                        }
-                        sb.append("\r\n")
-                    }
-                    sb
                 }
 
                 val safeTab = tabNum.replace(Regex("[\\\\/:*?\"<>|\\s]"), "_").take(20)
@@ -419,13 +364,13 @@ class HistoryFragment : Fragment() {
                             val uri = requireContext().contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
                                 ?: throw IllegalStateException("Не удалось создать файл")
                             requireContext().contentResolver.openOutputStream(uri)!!.use { out ->
-                                out.write(sb.toString().toByteArray(Charsets.UTF_8))
+                                out.write(body.toByteArray(Charsets.UTF_8))
                             }
                             uri
                         } else {
                             val dir = requireContext().getExternalFilesDir(null)!!
                             val file = File(dir, fileName)
-                            file.writeText(sb.toString(), Charsets.UTF_8)
+                            file.writeText(body, Charsets.UTF_8)
                             androidx.core.content.FileProvider.getUriForFile(
                                 requireContext(), "${requireContext().packageName}.fileprovider", file
                             )
@@ -446,68 +391,10 @@ class HistoryFragment : Fragment() {
     // ==========================================
     private fun exportBackup() {
         viewLifecycleOwner.lifecycleScope.launch {
-            val root = withContext(Dispatchers.IO) {
-                val root = org.json.JSONObject()
-                root.put("app", "URIZZ WorkGuide")
-                root.put("version", 6)
-                root.put("created", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")))
-
-                val settings = org.json.JSONObject()
-                settings.put("salary", PreferencesHelper.getSalaryString(prefs))
-                settings.put("shifts_per_month", PreferencesHelper.getShiftsPerMonth(prefs).toString())
-                settings.put("ndfl", PreferencesHelper.getNdflString(prefs))
-                settings.put("shift_hours", PreferencesHelper.getShiftHoursString(prefs))
-                settings.put("entry_group_filter", PreferencesHelper.getEntryGroupFilter(prefs))
-                root.put("settings", settings)
-
-                val worksArray = org.json.JSONArray()
-                db.getAllWorks().forEach { work ->
-                    val w = org.json.JSONObject()
-                    w.put("code", work.code)
-                    w.put("name", work.name)
-                    w.put("hours", work.hours)
-                    w.put("is_favorite", if (work.isFavorite) 1 else 0)
-                    w.put("sort_order", work.sortOrder)
-                    w.put("instruction", db.getInstruction(work.id) ?: "")
-                    worksArray.put(w)
-                }
-                root.put("works", worksArray)
-
-                val daysArray = org.json.JSONArray()
-                db.getAllDays().forEach { day ->
-                    val d = org.json.JSONObject()
-                    d.put("date", day.date)
-                    d.put("note", day.note)
-                    d.put("total_hours", day.totalHours)
-                    d.put("earnings", day.earnings)
-                    d.put("overtime_hours", day.overtimeHours)
-                    val lines = org.json.JSONArray()
-                    db.getDayWorks(day.id).forEach { line ->
-                        val l = org.json.JSONObject()
-                        l.put("code", line.work.code)
-                        l.put("qty", line.qty.toInt())
-                        l.put("comment", line.comment)
-                        lines.put(l)
-                    }
-                    d.put("works", lines)
-                    daysArray.put(d)
-                }
-                root.put("days", daysArray)
-
-                val calendarArray = org.json.JSONArray()
-                db.getAllCalendarDaysWithKind().forEach { (date, info) ->
-                    val c = org.json.JSONObject()
-                    c.put("date", date)
-                    c.put("is_work", info.first)
-                    c.put("kind", info.second)
-                    calendarArray.put(c)
-                }
-                root.put("calendar", calendarArray)
-            }
-
             val stamp = Fmt.stamp()
             val fileName = "urizz_backup_$stamp.json"
             try {
+                val root = viewModel.buildBackup()
                 val savedTo: String = withContext(Dispatchers.IO) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                         val values = ContentValues().apply {
@@ -565,77 +452,9 @@ class HistoryFragment : Fragment() {
                 return@launch
             }
             try {
-                withContext(Dispatchers.IO) {
-                    val writableDb = db.writableDatabase
-                    writableDb.beginTransaction()
-                    try {
-                        root.optJSONObject("settings")?.let { s ->
-                            PreferencesHelper.setSalary(prefs, s.optString("salary", "28060"))
-                            PreferencesHelper.setShiftsPerMonth(prefs, s.optString("shifts_per_month", "21"))
-                            PreferencesHelper.setNdfl(prefs, s.optString("ndfl", "13"))
-                            PreferencesHelper.setShiftHours(prefs, s.optString("shift_hours", "8"))
-                            PreferencesHelper.setEntryGroupFilter(prefs, s.optInt("entry_group_filter", 0))
-                        }
-
-                        root.optJSONArray("works")?.let { arr ->
-                            for (i in 0 until arr.length()) {
-                                val w = arr.getJSONObject(i)
-                                db.upsertWorkByCode(
-                                    code = w.getString("code"),
-                                    name = w.optString("name", "Без названия"),
-                                    hours = w.optDouble("hours", 0.0),
-                                    isFavorite = w.optInt("is_favorite", 0) == 1 || w.optBoolean("is_favorite", false),
-                                    sortOrder = w.optInt("sort_order", 0),
-                                    instruction = w.optString("instruction", "")
-                                )
-                            }
-                        }
-
-                        root.optJSONArray("days")?.let { arr ->
-                            for (i in 0 until arr.length()) {
-                                val d = arr.getJSONObject(i)
-                                val quantities = mutableMapOf<Long, Double>()
-                                val comments = mutableMapOf<Long, String>()
-                                d.optJSONArray("works")?.let { lines ->
-                                    for (j in 0 until lines.length()) {
-                                        val l = lines.getJSONObject(j)
-                                        val workId = db.workIdByCode(l.getString("code")) ?: continue
-                                        quantities[workId] = l.optDouble("qty", 0.0).toInt().toDouble()
-                                        val c = l.optString("comment", "")
-                                        if (c.isNotBlank()) comments[workId] = c
-                                    }
-                                }
-                                db.saveDay(
-                                    date = d.getString("date"),
-                                    status = "",
-                                    note = d.optString("note", ""),
-                                    quantities = quantities,
-                                    comments = comments,
-                                    totalHours = d.optDouble("total_hours", 0.0),
-                                    earnings = d.optDouble("earnings", 0.0),
-                                    overtimeHours = d.optDouble("overtime_hours", 0.0)
-                                )
-                            }
-                        }
-
-                        root.optJSONArray("calendar")?.let { arr ->
-                            for (i in 0 until arr.length()) {
-                                val c = arr.getJSONObject(i)
-                                val date = c.getString("date")
-                                db.setWorkDay(date, c.optBoolean("is_work", false))
-                                db.setDayKind(date, c.optInt("kind", 0))
-                            }
-                        }
-
-                        writableDb.setTransactionSuccessful()
-                    } finally {
-                        writableDb.endTransaction()
-                    }
-                }
-
+                viewModel.restoreBackup(root)
                 Toast.makeText(requireContext(), "Восстановление завершено", Toast.LENGTH_LONG).show()
                 requireActivity().recreate()
-
             } catch (e: Exception) {
                 Toast.makeText(requireContext(), "Ошибка восстановления: ${e.message}", Toast.LENGTH_LONG).show()
             }
@@ -644,7 +463,7 @@ class HistoryFragment : Fragment() {
 }
 
 // ==========================================
-// АДАПТЕР ДЛЯ СПИСКА ДНЕЙ (ListAdapter + DiffUtil)
+// АДАПТЕР ДЛЯ СПИСКА ДНЕЙ (ListAdapter + DiffUtil) — без изменений
 // ==========================================
 class DayAdapter(
     private val onClick: (DayRecord) -> Unit,

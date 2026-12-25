@@ -66,4 +66,16 @@ object PayCalc {
 
     fun monthGross(p: Params): Double = p.salary * (1 + sumOf(p, 0)) * (1 + sumOf(p, 1))
     fun net(p: Params, gross: Double): Double = gross * (1 - p.ndfl)
+
+    /**
+     * Сумма для отображения на экранах.
+     * Учитывает переключатель «начислено / на руки» из настроек:
+     * при «на руки» из начисления вычитается НДФЛ, округление — то же, что и в базе.
+     * Экспорты и бэкап вызывают её НЕ вызывают — там всегда начисление.
+     */
+    fun displayAmount(prefs: SharedPreferences, gross: Double): Double =
+        if (PreferencesHelper.isShowNet(prefs))
+            Fmt.round2(gross * (1 - PreferencesHelper.getNdfl(prefs)))
+        else gross
+
 }

@@ -309,6 +309,7 @@
                 android:text="Сброс"
                 android:textColor="@color/danger"
                 android:textSize="15sp" />
+
         </LinearLayout>
 
         <!-- 7. СВОДКА ПОД КАЛЕНДАРЕМ -->
@@ -327,6 +328,14 @@
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="15sp" />
 
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="12dp"
+                android:background="?android:attr/listDivider" />
+
+
             <TextView
                 android:id="@+id/text_rates"
                 android:layout_width="match_parent"
@@ -335,14 +344,47 @@
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="15sp" />
 
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="12dp"
+                android:background="?android:attr/listDivider" />
+
+
             <TextView
                 android:id="@+id/text_month_total"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="15sp" />
+
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="12dp"
+                android:background="?android:attr/listDivider" />
+
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/switch_show_net"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Показывать все суммы дохода с вычетом НДФЛ"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="14sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="12dp"
+                android:background="?android:attr/listDivider" />
+
         </LinearLayout>
 
         <!-- 8. НАСТРОЙКИ (Оклад, часы, НДФЛ) -->
@@ -449,6 +491,7 @@
                 android:padding="12dp"
                 android:textColor="?attr/colorOnSurface"
                 android:textColorHint="?attr/colorOnSurfaceVariant" />
+
 
             <Button
                 android:id="@+id/button_save"

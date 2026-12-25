@@ -30,6 +30,11 @@ object PreferencesHelper {
     fun getPalette(prefs: SharedPreferences): String = prefs.getString(AppPrefs.KEY_PALETTE, "indigo") ?: "indigo"
     fun setPalette(prefs: SharedPreferences, value: String) = prefs.edit().putString(AppPrefs.KEY_PALETTE, value).apply()
 
+    // --- Режим отображения денег: false — начислено, true — на руки ---
+    fun isShowNet(prefs: SharedPreferences): Boolean = prefs.getBoolean(AppPrefs.KEY_SHOW_NET, false)
+    fun setShowNet(prefs: SharedPreferences, value: Boolean) =
+        prefs.edit().putBoolean(AppPrefs.KEY_SHOW_NET, value).apply()
+
     // --- Фильтры ---
     fun getEntryGroupFilter(prefs: SharedPreferences): Int = prefs.getInt(AppPrefs.KEY_ENTRY_GROUP_FILTER, 0)
     fun setEntryGroupFilter(prefs: SharedPreferences, value: Int) = prefs.edit().putInt(AppPrefs.KEY_ENTRY_GROUP_FILTER, value).apply()

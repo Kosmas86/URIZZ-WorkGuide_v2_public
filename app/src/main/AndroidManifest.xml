@@ -27,6 +27,9 @@
         <activity
             android:name=".DayDetailActivity"
             android:parentActivityName=".MainActivity" />
+        <activity
+            android:name=".YearlyReportActivity"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

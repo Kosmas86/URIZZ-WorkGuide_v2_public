@@ -21,6 +21,9 @@ class HomeFragment : Fragment() {
 
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
+    private val prefs by lazy {
+        requireActivity().getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE)
+    }
 
     private lateinit var periodFilter: PeriodFilter
     private lateinit var viewModel: HomeViewModel
@@ -168,7 +171,9 @@ class HomeFragment : Fragment() {
             binding.cardRecent.visibility = View.VISIBLE
             st.recentDays.forEach { day ->
                 val row = TextView(requireContext()).apply {
-                    text = "${Fmt.dateRu(day.date)}   ${Fmt.hours(day.totalHours)} ч   ${Fmt.money(day.earnings)} ₽"
+                    text = "${Fmt.dateRu(day.date)}   ${Fmt.hours(day.totalHours)} ч" +
+                            "   ${Fmt.money(PayCalc.displayAmount(prefs, day.earnings))} ₽"
+
                     textSize = 15f
                     setTextColor(cPrimary())
                     setPadding(0, 14, 0, 14)

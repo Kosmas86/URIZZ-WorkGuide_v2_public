@@ -38,16 +38,14 @@
             />
 
         <!-- Кнопка, открывающая выпадающее меню -->
-        <TextView
+        <ImageButton
             android:id="@+id/text_actions"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:padding="8dp"
-            android:text="⋮"
-            android:textColor="?attr/colorPrimary"
-            android:textSize="24sp"
-            android:textStyle="bold" />
+            android:contentDescription="Действия"
+            android:src="@drawable/ic_more_vert" />
+
     </LinearLayout>
 
     <!-- Кастомный период (скрыт по умолчанию) -->
