@@ -493,11 +493,10 @@ class DayAdapter(
         // Цвет часов: зелёный — норма или больше, красный — недобор,
         // нейтральный — день не отмечен (0 часов)
         val norm = normHours()
-        val ctx = holder.binding.root.context
         holder.binding.textDaySummary.setTextColor(
             when {
-                day.totalHours >= norm -> ContextCompat.getColor(ctx, R.color.status_ok)
-                day.totalHours > 0.0 -> ContextCompat.getColor(ctx, R.color.status_bad)
+                day.totalHours >= norm -> MaterialColors.getColor(holder.binding.root, R.attr.statusOk)
+                day.totalHours > 0.0 -> MaterialColors.getColor(holder.binding.root, R.attr.statusBad)
                 else -> MaterialColors.getColor(
                     holder.binding.root,
                     com.google.android.material.R.attr.colorOnSurfaceVariant
@@ -512,11 +511,11 @@ class DayAdapter(
             else -> "—"
         }
         // Сумма окрашена в цвет часов: минус (недобор) — красный,
-        // плюс (переработка) — зелёный, без суммы — нейтральный
+        // плюс (переработка) — свой коричневый absenceText, без суммы — нейтральный
         holder.binding.textDayEarnings.setTextColor(
             when {
-                dayAmount > 0 -> ContextCompat.getColor(ctx, R.color.absence_text)
-                dayAmount < 0 -> ContextCompat.getColor(ctx, R.color.status_bad)
+                dayAmount > 0 -> MaterialColors.getColor(holder.binding.root, R.attr.absenceText)
+                dayAmount < 0 -> MaterialColors.getColor(holder.binding.root, R.attr.statusBad)
                 else -> MaterialColors.getColor(
                     holder.binding.root,
                     com.google.android.material.R.attr.colorOnSurfaceVariant
@@ -526,7 +525,6 @@ class DayAdapter(
 
         holder.binding.root.setOnClickListener { onClick(day) }
     }
-
 
     object DayDiffCallback : DiffUtil.ItemCallback<DayRecord>() {
         override fun areItemsTheSame(oldItem: DayRecord, newItem: DayRecord): Boolean =

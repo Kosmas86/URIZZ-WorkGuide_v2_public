@@ -20,7 +20,7 @@ sealed class CalendarCell {
 
 class CalendarAdapter(
     private val onDayClick: (LocalDate, Int) -> Unit
-) : ListAdapter<CalendarCell, CalendarAdapter.CellHolder>(CalendarDiffCallback) {
+) : ListAdapter<CalendarCell, CalendarAdapter.CellHolder>(CellHolder.CalendarDiffCallback) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): CellHolder {
         val binding = ItemCalendarCellBinding.inflate(
@@ -45,16 +45,14 @@ class CalendarAdapter(
         }
 
         fun bindDay(cell: CalendarCell.Day, onClick: (LocalDate, Int) -> Unit) {
-            val context = binding.root.context
             binding.root.text = cell.date.dayOfMonth.toString()
 
             val accent = MaterialColors.getColor(binding.root, AppCompatR.attr.colorPrimary, 0)
             val accentText = MaterialColors.getColor(binding.root, MaterialR.attr.colorOnPrimary, 0)
             val textSecondary = MaterialColors.getColor(binding.root, MaterialR.attr.colorOnSurfaceVariant, 0)
-            val tile = context.getColor(R.color.tile_bg)
-            val markedText = context.getColor(R.color.absence_text)
-            val sick = context.getColor(R.color.absence)
-
+            val tile = MaterialColors.getColor(binding.root, R.attr.tileBg, 0)
+            val markedText = MaterialColors.getColor(binding.root, R.attr.absenceText, 0)
+            val sick = MaterialColors.getColor(binding.root, R.attr.absence, 0)
 
             when (cell.state) {
                 2 -> {
@@ -76,9 +74,9 @@ class CalendarAdapter(
 
             binding.root.setOnClickListener { onClick(cell.date, cell.state) }
         }
-    }
 
-    object CalendarDiffCallback : DiffUtil.ItemCallback<CalendarCell>() {
+
+        object CalendarDiffCallback : DiffUtil.ItemCallback<CalendarCell>() {
         override fun areItemsTheSame(oldItem: CalendarCell, newItem: CalendarCell): Boolean {
             return when {
                 oldItem is CalendarCell.Empty && newItem is CalendarCell.Empty -> true
@@ -91,4 +89,5 @@ class CalendarAdapter(
             return oldItem == newItem
         }
     }
+}
 }

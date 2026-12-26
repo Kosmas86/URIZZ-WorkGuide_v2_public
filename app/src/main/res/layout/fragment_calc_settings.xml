@@ -274,7 +274,7 @@
                 android:paddingStart="0dp"
                 android:paddingEnd="0dp"
                 android:text="Месяц"
-                android:textColor="@color/mono_surface"
+                android:textColor="?attr/colorOnPrimary"
                 android:textSize="15sp" />
 
             <Button
@@ -291,7 +291,7 @@
                 android:paddingStart="0dp"
                 android:paddingEnd="0dp"
                 android:text="Год"
-                android:textColor="@color/mono_surface"
+                android:textColor="?attr/colorOnPrimary"
                 android:textSize="15sp" />
 
             <Button
@@ -500,7 +500,7 @@
                 android:layout_marginTop="12dp"
                 android:background="@drawable/bg_button"
                 android:text="Сохранить настройки"
-                android:textColor="@color/mono_surface"
+                android:textColor="?attr/colorOnPrimary"
                 android:textSize="16sp"/>
         </LinearLayout>
 
@@ -544,7 +544,7 @@
                 android:layout_marginTop="8dp"
                 android:background="@drawable/bg_button_ghost"
                 android:text="＋ Добавить операнд"
-                android:textColor="@color/mono_surface"
+                android:textColor="?attr/colorOnPrimary"
                 android:textSize="16sp"/>
 
             <Button
@@ -554,7 +554,7 @@
                 android:layout_marginTop="4dp"
                 android:background="@drawable/bg_button_ghost"
                 android:text="Вернуть стандартную формулу"
-                android:textColor="@color/mono_surface"
+                android:textColor="?attr/colorOnPrimary"
                 android:textSize="16sp"/>
 
             <TextView

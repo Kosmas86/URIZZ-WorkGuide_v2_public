@@ -115,7 +115,7 @@
         android:layout_marginTop="8dp"
         android:background="@drawable/bg_button"
         android:text="Сохранить день"
-        android:textColor="@color/mono_surface"
+        android:textColor="?attr/colorOnSurface"
         android:textSize="16sp"
         />
 </LinearLayout>

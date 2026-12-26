@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Семантические цвета: значение задаётся в каждой палитре (themes.xml) -->
+    <attr name="statusOk" format="color" />
+    <attr name="statusBad" format="color" />
+    <attr name="danger" format="color" />
+    <attr name="dangerBg" format="color" />
+    <attr name="absence" format="color" />
+    <attr name="absenceText" format="color" />
+    <attr name="starGold" format="color" />
+    <attr name="textSecondary" format="color" />
+    <attr name="tileBg" format="color" />
+</resources>

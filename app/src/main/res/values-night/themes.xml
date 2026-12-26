@@ -3,59 +3,110 @@
         <item name="android:windowLayoutInDisplayCutoutMode">never</item>
     </style>
 
+    <!-- Базовая/индиговая тема по умолчанию -->
     <style name="Theme.URIZZWorkGuide" parent="Base.Theme.URIZZWorkGuide">
+        <item name="android:colorBackground">@color/indigo_bg</item>
         <item name="colorPrimary">@color/indigo_primary</item>
         <item name="colorOnPrimary">@color/indigo_on_primary</item>
         <item name="colorSurface">@color/indigo_surface</item>
         <item name="colorOnSurface">@color/indigo_on_surface</item>
         <item name="colorSurfaceVariant">@color/indigo_surface_variant</item>
-        <item name="android:colorBackground">@color/indigo_bg</item>
+        <item name="tileBg">@color/indigo_tile_bg</item>
+        <item name="textSecondary">@color/indigo_text_secondary</item>
+        <item name="statusOk">@color/indigo_status_ok</item>
+        <item name="statusBad">@color/indigo_status_bad</item>
+        <item name="danger">@color/indigo_danger</item>
+        <item name="dangerBg">@color/indigo_danger_bg</item>
+        <item name="absence">@color/indigo_absence</item>
+        <item name="absenceText">@color/indigo_absence_text</item>
+        <item name="starGold">@color/indigo_star_gold</item>
     </style>
 
     <style name="Theme.URIZZ.Indigo" parent="Theme.URIZZWorkGuide" />
+
     <style name="Theme.URIZZ.Ocean" parent="Theme.URIZZWorkGuide">
         <item name="colorPrimary">@color/ocean_primary</item>
         <item name="colorOnPrimary">@color/ocean_on_primary</item>
         <item name="colorSurface">@color/ocean_surface</item>
         <item name="colorOnSurface">@color/ocean_on_surface</item>
-        <item name="colorSurfaceVariant">@color/indigo_surface_variant</item>
-        <item name="android:colorBackground">@color/ocean_bg</item>
+        <item name="colorSurfaceVariant">@color/ocean_surface_variant</item>
+        <item name="tileBg">@color/ocean_tile_bg</item>
+        <item name="textSecondary">@color/ocean_text_secondary</item>
+        <item name="statusOk">@color/ocean_status_ok</item>
+        <item name="statusBad">@color/ocean_status_bad</item>
+        <item name="danger">@color/ocean_danger</item>
+        <item name="dangerBg">@color/ocean_danger_bg</item>
+        <item name="absence">@color/ocean_absence</item>
+        <item name="absenceText">@color/ocean_absence_text</item>
+        <item name="starGold">@color/ocean_star_gold</item>
     </style>
+
     <style name="Theme.URIZZ.Warm" parent="Theme.URIZZWorkGuide">
         <item name="colorPrimary">@color/warm_primary</item>
         <item name="colorOnPrimary">@color/warm_on_primary</item>
         <item name="colorSurface">@color/warm_surface</item>
         <item name="colorOnSurface">@color/warm_on_surface</item>
-        <item name="colorSurfaceVariant">@color/indigo_surface_variant</item>
-        <item name="android:colorBackground">@color/warm_bg</item>
+        <item name="colorSurfaceVariant">@color/warm_surface_variant</item>
+        <item name="tileBg">@color/warm_tile_bg</item>
+        <item name="textSecondary">@color/warm_text_secondary</item>
+        <item name="statusOk">@color/warm_status_ok</item>
+        <item name="statusBad">@color/warm_status_bad</item>
+        <item name="danger">@color/warm_danger</item>
+        <item name="dangerBg">@color/warm_danger_bg</item>
+        <item name="absence">@color/warm_absence</item>
+        <item name="absenceText">@color/warm_absence_text</item>
+        <item name="starGold">@color/warm_star_gold</item>
     </style>
+
     <style name="Theme.URIZZ.Sage" parent="Theme.URIZZWorkGuide">
         <item name="colorPrimary">@color/sage_primary</item>
         <item name="colorOnPrimary">@color/sage_on_primary</item>
         <item name="colorSurface">@color/sage_surface</item>
         <item name="colorOnSurface">@color/sage_on_surface</item>
-        <item name="colorSurfaceVariant">@color/indigo_surface_variant</item>
-        <item name="android:colorBackground">@color/sage_bg</item>
+        <item name="colorSurfaceVariant">@color/sage_surface_variant</item>
+        <item name="tileBg">@color/sage_tile_bg</item>
+        <item name="textSecondary">@color/sage_text_secondary</item>
+        <item name="statusOk">@color/sage_status_ok</item>
+        <item name="statusBad">@color/sage_status_bad</item>
+        <item name="danger">@color/sage_danger</item>
+        <item name="dangerBg">@color/sage_danger_bg</item>
+        <item name="absence">@color/sage_absence</item>
+        <item name="absenceText">@color/sage_absence_text</item>
+        <item name="starGold">@color/sage_star_gold</item>
     </style>
+
     <style name="Theme.URIZZ.Mono" parent="Theme.URIZZWorkGuide">
         <item name="colorPrimary">@color/mono_primary</item>
         <item name="colorOnPrimary">@color/mono_on_primary</item>
         <item name="colorSurface">@color/mono_surface</item>
         <item name="colorOnSurface">@color/mono_on_surface</item>
-        <item name="colorSurfaceVariant">@color/indigo_surface_variant</item>
-        <item name="android:colorBackground">@color/mono_bg</item>
+        <item name="colorSurfaceVariant">@color/mono_surface_variant</item>
+        <item name="tileBg">@color/mono_tile_bg</item>
+        <item name="textSecondary">@color/mono_text_secondary</item>
+        <item name="statusOk">@color/mono_status_ok</item>
+        <item name="statusBad">@color/mono_status_bad</item>
+        <item name="danger">@color/mono_danger</item>
+        <item name="dangerBg">@color/mono_danger_bg</item>
+        <item name="absence">@color/mono_absence</item>
+        <item name="absenceText">@color/mono_absence_text</item>
+        <item name="starGold">@color/mono_star_gold</item>
     </style>
 
-    <style name="NavPill">
-        <item name="android:background">@drawable/bg_card_inner</item>
-    </style>
     <style name="Theme.URIZZ.Coffee" parent="Theme.URIZZWorkGuide">
         <item name="colorPrimary">@color/coffee_primary</item>
         <item name="colorOnPrimary">@color/coffee_on_primary</item>
         <item name="colorSurface">@color/coffee_surface</item>
         <item name="colorOnSurface">@color/coffee_on_surface</item>
         <item name="colorSurfaceVariant">@color/coffee_surface_variant</item>
-        <item name="android:colorBackground">@color/coffee_bg</item>
+        <item name="tileBg">@color/coffee_tile_bg</item>
+        <item name="textSecondary">@color/coffee_text_secondary</item>
+        <item name="statusOk">@color/coffee_status_ok</item>
+        <item name="statusBad">@color/coffee_status_bad</item>
+        <item name="danger">@color/coffee_danger</item>
+        <item name="dangerBg">@color/coffee_danger_bg</item>
+        <item name="absence">@color/coffee_absence</item>
+        <item name="absenceText">@color/coffee_absence_text</item>
+        <item name="starGold">@color/coffee_star_gold</item>
     </style>
 
     <style name="Theme.URIZZ.Terracotta" parent="Theme.URIZZWorkGuide">
@@ -64,7 +115,15 @@
         <item name="colorSurface">@color/terra_surface</item>
         <item name="colorOnSurface">@color/terra_on_surface</item>
         <item name="colorSurfaceVariant">@color/terra_surface_variant</item>
-        <item name="android:colorBackground">@color/terra_bg</item>
+        <item name="tileBg">@color/terra_tile_bg</item>
+        <item name="textSecondary">@color/terra_text_secondary</item>
+        <item name="statusOk">@color/terra_status_ok</item>
+        <item name="statusBad">@color/terra_status_bad</item>
+        <item name="danger">@color/terra_danger</item>
+        <item name="dangerBg">@color/terra_danger_bg</item>
+        <item name="absence">@color/terra_absence</item>
+        <item name="absenceText">@color/terra_absence_text</item>
+        <item name="starGold">@color/terra_star_gold</item>
     </style>
 
     <style name="Theme.URIZZ.Sandstone" parent="Theme.URIZZWorkGuide">
@@ -73,15 +132,25 @@
         <item name="colorSurface">@color/sand_surface</item>
         <item name="colorOnSurface">@color/sand_on_surface</item>
         <item name="colorSurfaceVariant">@color/sand_surface_variant</item>
-        <item name="android:colorBackground">@color/sand_bg</item>
+        <item name="tileBg">@color/sand_tile_bg</item>
+        <item name="textSecondary">@color/sand_text_secondary</item>
+        <item name="statusOk">@color/sand_status_ok</item>
+        <item name="statusBad">@color/sand_status_bad</item>
+        <item name="danger">@color/sand_danger</item>
+        <item name="dangerBg">@color/sand_danger_bg</item>
+        <item name="absence">@color/sand_absence</item>
+        <item name="absenceText">@color/sand_absence_text</item>
+        <item name="starGold">@color/sand_star_gold</item>
+    </style>
+
+    <style name="NavPill">
+        <item name="android:background">@drawable/bg_card_inner</item>
     </style>
 
     <!-- Стиль для выпадающего меню (Действия ⋮) -->
     <style name="CustomPopupMenu" parent="Widget.Material3.PopupMenu">
-        <!-- Используем наш drawable с закругленными углами и цветом карточки -->
         <item name="android:popupBackground">@drawable/bg_card</item>
         <item name="android:popupElevation">8dp</item>
-        <!-- Отступы внутри меню -->
         <item name="android:popupAnimationStyle">@android:style/Animation</item>
     </style>
 </resources>

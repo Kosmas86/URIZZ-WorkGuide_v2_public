@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
+import com.google.android.material.color.MaterialColors
 import com.kosmos86.urizzworkguide.databinding.FragmentHomeBinding
 import java.time.LocalDate
 import java.util.Locale
@@ -28,7 +29,11 @@ class HomeFragment : Fragment() {
     private lateinit var periodFilter: PeriodFilter
     private lateinit var viewModel: HomeViewModel
 
-    private fun cPrimary() = ContextCompat.getColor(requireContext(), R.color.text_primary)
+    private fun cPrimary() =
+        com.google.android.material.color.MaterialColors.getColor(
+            binding.root, com.google.android.material.R.attr.colorOnSurface
+        )
+
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -134,8 +139,8 @@ class HomeFragment : Fragment() {
                 if (ok) "+" else "−", kotlin.math.abs(st.prevDiff),
                 if (ok) "+" else "−", kotlin.math.abs(st.prevPct)
             )
-            val color = ContextCompat.getColor(
-                requireContext(), if (ok) R.color.status_ok else R.color.status_bad
+            val color = MaterialColors.getColor(
+                binding.root, if (ok) R.attr.statusOk else R.attr.statusBad
             )
             binding.textCompare.setTextColor(color)
             binding.textCompare.setBackgroundResource(R.drawable.bg_pill)
