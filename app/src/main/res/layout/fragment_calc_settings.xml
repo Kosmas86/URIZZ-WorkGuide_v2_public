@@ -2,6 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:background="?android:attr/colorBackground"
     android:fillViewport="true">
 
@@ -211,7 +212,8 @@
                 <View
                     android:layout_width="14dp"
                     android:layout_height="14dp"
-                    android:background="@color/tile_bg" />
+                    android:background="?attr/tileBg"
+                    />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -232,7 +234,8 @@
                 <View
                     android:layout_width="14dp"
                     android:layout_height="14dp"
-                    android:background="@color/absence" />
+                    android:background="?attr/absence"
+                    />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -267,7 +270,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_button"
+                app:backgroundTint="?attr/colorPrimary"
                 android:insetLeft="0dp"
                 android:insetRight="0dp"
                 android:maxLines="1"
@@ -284,14 +287,14 @@
                 android:layout_marginStart="4dp"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_button_ghost"
+                app:backgroundTint="?attr/tileBg"
                 android:insetLeft="0dp"
                 android:insetRight="0dp"
                 android:maxLines="1"
                 android:paddingStart="0dp"
                 android:paddingEnd="0dp"
                 android:text="Год"
-                android:textColor="?attr/colorOnPrimary"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="15sp" />
 
             <Button
@@ -300,14 +303,14 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_button_ghost"
+                app:backgroundTint="?attr/dangerBg"
                 android:insetLeft="0dp"
                 android:insetRight="0dp"
                 android:maxLines="1"
                 android:paddingStart="0dp"
                 android:paddingEnd="0dp"
                 android:text="Сброс"
-                android:textColor="@color/danger"
+                android:textColor="?attr/danger"
                 android:textSize="15sp" />
 
         </LinearLayout>
@@ -498,7 +501,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:background="@drawable/bg_button"
+                app:backgroundTint="?attr/colorPrimary"
                 android:text="Сохранить настройки"
                 android:textColor="?attr/colorOnPrimary"
                 android:textSize="16sp"/>
@@ -542,9 +545,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:background="@drawable/bg_button_ghost"
+                app:backgroundTint="?attr/tileBg"
                 android:text="＋ Добавить операнд"
-                android:textColor="?attr/colorOnPrimary"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="16sp"/>
 
             <Button
@@ -552,10 +555,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:background="@drawable/bg_button_ghost"
-                android:text="Вернуть стандартную формулу"
-                android:textColor="?attr/colorOnPrimary"
-                android:textSize="16sp"/>
+                android:text="Вернуть стандартную"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="16sp"
+                app:backgroundTint="?attr/tileBg" />
 
             <TextView
                 android:id="@+id/text_rate_info"

@@ -1,17 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Базовые цвета (совместимость; после миграции кода на ?attr можно удалить) -->
-    <color name="card_bg">#1E293B</color>
-    <color name="tile_bg">#334155</color>
-    <color name="bar_bg">#1E293B</color>
-    <color name="text_primary">#F8FAFC</color>
-    <color name="text_secondary">#94A3B8</color>
-    <color name="accent">#3B82F6</color>
-    <color name="danger">#EF4444</color>
-    <color name="danger_bg">#450A0A</color>
-    <color name="absence">#F59E0B</color>
-    <color name="absence_text">#FEF3C7</color>
-    <color name="star_gold">#FBBF24</color>
 
     <!-- Палитра Indigo Night (по умолчанию) -->
     <color name="indigo_primary">#3B82F6</color>
@@ -132,7 +121,6 @@
     <color name="terra_absence_text">#FEF3C7</color>
     <color name="terra_star_gold">#FBBF24</color>
     <color name="terra_button_danger">#FFEB3B</color>
-    <color name="terra_button_danger_bg">#FEE2E2</color>
 
     <!-- Палитра Sandstone Night -->
     <color name="sand_primary">#D4B97B</color>
@@ -152,6 +140,4 @@
     <color name="sand_star_gold">#FBBF24</color>
 
     <!-- Статусные цвета (общие, для совместимости с кодом до миграции) -->
-    <color name="status_ok">#66BB6A</color>
-    <color name="status_bad">#EF4444</color>
 </resources>
