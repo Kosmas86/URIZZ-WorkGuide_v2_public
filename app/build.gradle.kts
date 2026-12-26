@@ -52,8 +52,8 @@ android {
         applicationId = "com.kosmos86.urizzworkguide"
         minSdk = 26
         targetSdk = 37
-        versionCode = 8
-        versionName = "1.6.2"
+        versionCode = 10
+        versionName = "1.6.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

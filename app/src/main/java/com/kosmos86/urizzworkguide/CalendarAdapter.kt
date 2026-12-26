@@ -77,17 +77,18 @@ class CalendarAdapter(
 
 
         object CalendarDiffCallback : DiffUtil.ItemCallback<CalendarCell>() {
-        override fun areItemsTheSame(oldItem: CalendarCell, newItem: CalendarCell): Boolean {
-            return when {
-                oldItem is CalendarCell.Empty && newItem is CalendarCell.Empty -> true
-                oldItem is CalendarCell.Day && newItem is CalendarCell.Day -> oldItem.date == newItem.date
-                else -> false
+            override fun areItemsTheSame(oldItem: CalendarCell, newItem: CalendarCell): Boolean {
+                return when {
+                    oldItem is CalendarCell.Empty && newItem is CalendarCell.Empty -> true
+                    oldItem is CalendarCell.Day && newItem is CalendarCell.Day -> oldItem.date == newItem.date
+                    else -> false
+                }
+            }
+
+            override fun areContentsTheSame(oldItem: CalendarCell, newItem: CalendarCell): Boolean {
+                return oldItem == newItem
             }
         }
 
-        override fun areContentsTheSame(oldItem: CalendarCell, newItem: CalendarCell): Boolean {
-            return oldItem == newItem
-        }
     }
-}
 }
