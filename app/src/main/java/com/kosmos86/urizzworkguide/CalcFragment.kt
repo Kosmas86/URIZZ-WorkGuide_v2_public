@@ -32,8 +32,12 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import com.google.android.material.R as MaterialR
 import androidx.appcompat.R as AppCompatR
-
-
+import android.graphics.Color
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.util.TypedValue
+import androidx.core.content.ContextCompat
 class CalcFragment : Fragment() {
 
     private var _binding: FragmentCalcSettingsBinding? = null
@@ -253,57 +257,150 @@ class CalcFragment : Fragment() {
     }
 
     // ==========================================
-// ТЕМА (SwitchCompat) и ПАЛИТРА (5 кнопок)
-// ==========================================
+    // ТЕМА: две плитки «Светлая / Тёмная» + палитра (свотчи)
+    // ==========================================
+
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+    /** Рипл поверх кастомного фона. */
+    private fun ripple(): Drawable? {
+        val tv = TypedValue()
+        requireContext().theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)
+        return ContextCompat.getDrawable(requireContext(), tv.resourceId)
+    }
+
+    /** Плитка с фирменной тенью-подложкой: нижний слой смещён вниз-вправо на 4dp. */
+    private fun offsetShadowBackground(fill: Int, stroke: Int?): Drawable {
+        val r = dp(26).toFloat()
+        val shadow = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = r
+            setColor(getThemeColor(R.attr.shadowColor))
+        }
+        val top = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = r
+            setColor(fill)
+            if (stroke != null) setStroke(dp(1), stroke)
+        }
+        return LayerDrawable(arrayOf(shadow, top)).apply {
+            setLayerInset(0, dp(2), dp(4), 0, 0)   // тень: сдвинута вниз-вправо
+            setLayerInset(1, 0, 0, dp(2), dp(4))   // лицо кнопки
+        }
+    }
 
     private fun setupThemeSwitch() {
-        val dark = ThemeApplier.isDarkMode(requireContext())
-        binding.switchDarkTheme.isChecked = dark
+        val light = binding.segmentLight
+        val dark = binding.segmentDark
 
-        binding.switchDarkTheme.setOnCheckedChangeListener { _, isChecked ->
-            if (isChecked != ThemeApplier.isDarkMode(requireContext())) {
-                ThemeApplier.setDarkMode(requireActivity(), isChecked)
+        val darkMode = ThemeApplier.isDarkMode(requireContext())
+        val onSurface = getThemeColor(MaterialR.attr.colorOnSurface)
+        val textSecondary = getThemeColor(R.attr.textSecondary)
+        val selectedBg = ContextCompat.getDrawable(requireContext(), R.drawable.bg_segment_selected)
+
+        fun paint(isSelected: Boolean, v: TextView) {
+            v.background = if (isSelected) selectedBg?.constantState?.newDrawable()?.mutate() else null
+            v.setTextColor(if (isSelected) onSurface else textSecondary)
+        }
+
+        paint(!darkMode, light)
+        paint(darkMode, dark)
+
+        light.setOnClickListener {
+            if (ThemeApplier.isDarkMode(requireContext())) {
+                ThemeApplier.setDarkMode(requireActivity(), false)
             }
         }
+        dark.setOnClickListener {
+            if (!ThemeApplier.isDarkMode(requireContext())) {
+                ThemeApplier.setDarkMode(requireActivity(), true)
+            }
+        }
+    }
+
+
+    /** Свотч из 4 секторов с рамкой: база + три слоя-квартала + прозрачный контур сверху. */
+    private fun quadrantSwatch(colors: IntArray, selected: Boolean, radius: Float, sizePx: Int): Drawable {
+        val half = sizePx / 2
+        val borderColor = getThemeColor(if (selected) R.attr.starGold else R.attr.cardStroke)
+        val borderW = if (selected) dp(3) else dp(1)
+
+        fun layer(color: Int, l: Int, t: Int, r: Int, b: Int,
+                  tl: Float, tr: Float, br: Float, bl: Float) = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadii = floatArrayOf(tl, tl, tr, tr, br, br, bl, bl)
+            setColor(color)
+        }
+
+        val outline = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radius
+            setColor(Color.TRANSPARENT)
+            setStroke(borderW, borderColor)
+        }
+
+        return LayerDrawable(arrayOf(
+            layer(colors[2], 0, 0, 0, 0, radius, radius, radius, radius),  // база — правый-нижний тон
+            layer(colors[0], 0, 0, half, half, radius, 0f, 0f, 0f),        // левый-верхний
+            layer(colors[3], half, 0, 0, half, 0f, radius, 0f, 0f),        // правый-верхний (акцент)
+            layer(colors[1], 0, half, half, 0, 0f, 0f, 0f, radius),        // левый-нижний
+            outline                                                        // рамка поверх секторов
+        ))
     }
 
     private fun setupPaletteButtons() {
         val container = binding.paletteContainer
         container.removeAllViews()
 
-        val density = resources.displayMetrics.density
-        val size = (56 * density).toInt()
-        val radius = (14 * density).toInt()
-        val dotSize = (8 * density).toInt()
-        val dotTopMargin = (8 * density).toInt()
+        val size = dp(56)
+        val radius = dp(18).toFloat()
+        val dotSize = dp(8)
+        val dotTopMargin = dp(8)
+        val selectionColor = getThemeColor(R.attr.cardStroke)
 
         val dark = ThemeApplier.isDarkMode(requireContext())
         val palettes = AppPalette.listFor(dark)
         val current = ThemeApplier.getPalette(requireContext())
 
         palettes.forEach { palette ->
-            val primary = ThemeApplier.swatchColors(requireContext(), palette)[3]
+            val colors = ThemeApplier.swatchColors(requireContext(), palette)
             val isSelected = palette == current
 
             val column = LinearLayout(requireContext()).apply {
                 orientation = LinearLayout.VERTICAL
-                gravity = android.view.Gravity.CENTER_HORIZONTAL
+                gravity = Gravity.CENTER_HORIZONTAL
                 layoutParams = LinearLayout.LayoutParams(
                     0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
                 )
             }
 
+            // Плитка свотча: тень-подложка снизу + цветное лицо с рамкой сверху
+            val swatchBg = LayerDrawable(arrayOf(
+                GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = radius
+                    setColor(getThemeColor(R.attr.shadowColor))
+                },
+                GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = radius
+                    setColor(colors[3])
+                    if (isSelected) {
+                        setStroke(dp(3), selectionColor)
+                    } else {
+                        setStroke(dp(1), selectionColor)
+                    }
+                }
+            )).apply {
+                setLayerInset(0, dp(2), dp(4), 0, 0)   // тень: сдвинута вниз-вправо
+                setLayerInset(1, 0, 0, dp(2), dp(4))   // лицо плитки
+            }
+
             val swatch = android.view.View(requireContext()).apply {
                 layoutParams = LinearLayout.LayoutParams(size, size)
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                    cornerRadius = radius.toFloat()
-                    setColor(primary)
-                }
+                background = swatchBg
                 setOnClickListener {
-                    if (!isSelected) {
-                        ThemeApplier.setPalette(requireActivity(), palette)
-                    }
+                    if (!isSelected) ThemeApplier.setPalette(requireActivity(), palette)
                 }
             }
             column.addView(swatch)
@@ -312,15 +409,21 @@ class CalcFragment : Fragment() {
                 layoutParams = LinearLayout.LayoutParams(dotSize, dotSize).apply {
                     topMargin = dotTopMargin
                 }
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.OVAL
-                    setColor(primary)
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    if (isSelected) {
+                        setColor(selectionColor)
+                    } else {
+                        setColor(Color.TRANSPARENT)
+                        setStroke(dp(2), getThemeColor(R.attr.cardStroke))
+                    }
                 }
-                alpha = if (isSelected) 1f else 0f
             }
             column.addView(dot)
 
             container.addView(column)
         }
     }
+
 }
+

@@ -40,7 +40,7 @@ class CalendarAdapter(
 
         fun bindEmpty() {
             binding.root.text = ""
-            binding.root.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            binding.root.background = null
             binding.root.setOnClickListener(null)
         }
 
@@ -53,41 +53,36 @@ class CalendarAdapter(
             val tile = MaterialColors.getColor(binding.root, R.attr.tileBg, 0)
             val markedText = MaterialColors.getColor(binding.root, R.attr.absenceText, 0)
             val sick = MaterialColors.getColor(binding.root, R.attr.absence, 0)
+            val shadow = MaterialColors.getColor(binding.root, R.attr.shadowColor, 0)
 
+            val fill: Int
+            val text: Int
             when (cell.state) {
-                2 -> {
-                    binding.root.setBackgroundColor(sick)
-                    binding.root.setTextColor(markedText)
-                    binding.root.setTypeface(null, Typeface.BOLD)
-                }
-                1 -> {
-                    binding.root.setBackgroundColor(accent)
-                    binding.root.setTextColor(accentText)
-                    binding.root.setTypeface(null, Typeface.BOLD)
-                }
-                else -> {
-                    binding.root.setBackgroundColor(tile)
-                    binding.root.setTextColor(textSecondary)
-                    binding.root.setTypeface(null, Typeface.NORMAL)
-                }
+                2 -> { fill = sick; text = markedText }
+                1 -> { fill = accent; text = accentText }
+                else -> { fill = tile; text = textSecondary }
             }
+
+            binding.root.background = CellBackgrounds.dayCell(binding.root.context, fill, shadow)
+            binding.root.setTextColor(text)
+            binding.root.setTypeface(null, if (cell.state == 0) Typeface.NORMAL else Typeface.BOLD)
 
             binding.root.setOnClickListener { onClick(cell.date, cell.state) }
         }
 
 
         object CalendarDiffCallback : DiffUtil.ItemCallback<CalendarCell>() {
-        override fun areItemsTheSame(oldItem: CalendarCell, newItem: CalendarCell): Boolean {
-            return when {
-                oldItem is CalendarCell.Empty && newItem is CalendarCell.Empty -> true
-                oldItem is CalendarCell.Day && newItem is CalendarCell.Day -> oldItem.date == newItem.date
-                else -> false
+            override fun areItemsTheSame(oldItem: CalendarCell, newItem: CalendarCell): Boolean {
+                return when {
+                    oldItem is CalendarCell.Empty && newItem is CalendarCell.Empty -> true
+                    oldItem is CalendarCell.Day && newItem is CalendarCell.Day -> oldItem.date == newItem.date
+                    else -> false
+                }
+            }
+
+            override fun areContentsTheSame(oldItem: CalendarCell, newItem: CalendarCell): Boolean {
+                return oldItem == newItem
             }
         }
-
-        override fun areContentsTheSame(oldItem: CalendarCell, newItem: CalendarCell): Boolean {
-            return oldItem == newItem
-        }
     }
-}
 }

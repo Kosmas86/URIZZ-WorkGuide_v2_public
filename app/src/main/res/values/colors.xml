@@ -161,7 +161,7 @@
     <color name="mono_dark_danger">#D26465</color>
     <color name="mono_dark_danger_bg">#3A1512</color>
     <color name="mono_dark_absence">#FCBB21</color>
-    <color name="mono_dark_absence_text">#3A2E10</color>
+    <color name="mono_dark_absence_text">#FDF0C8</color> <!-- цвет заработка в истории, возможно где-то еще  -->
     <color name="mono_dark_star_gold">#FCBB21</color>
     <color name="mono_dark_status_ok">#00EE97</color>
     <color name="mono_dark_status_bad">#D26465</color>
