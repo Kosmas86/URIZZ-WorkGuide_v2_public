@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/card_bg"
+    android:background="?attr/colorSurface"
     android:orientation="vertical"
     android:padding="16dp">
 
@@ -12,8 +12,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:textColor="?attr/colorOnSurface"
-        android:textSize="22sp"
-         />
+        android:textSize="22sp" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -38,14 +37,11 @@
         android:layout_marginTop="8dp"
         android:layout_weight="1" />
 
-    <!-- Родительский контейнер (обратите внимание на layout_height="wrap_content") -->
-    <!-- Заменяем LinearLayout на ConstraintLayout для идеального выравнивания -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp">
 
-        <!-- Левая кнопка: высота 0dp (заполнить по констрейнтам) -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/button_edit_day"
             android:layout_width="0dp"
@@ -66,7 +62,6 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- Средняя кнопка: высота wrap_content (диктует высоту всем) -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/button_copy_report"
             android:layout_width="0dp"
@@ -87,7 +82,6 @@
             app:layout_constraintStart_toEndOf="@+id/button_edit_day"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- Правая кнопка: высота 0dp (заполнить по констрейнтам) -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/button_delete_day"
             android:layout_width="0dp"
@@ -100,7 +94,7 @@
             android:paddingStart="4dp"
             android:paddingEnd="4dp"
             android:text="Удалить"
-            android:textColor="@color/danger"
+            android:textColor="?attr/danger"
             android:textSize="16sp"
             app:cornerRadius="14dp"
             app:layout_constraintBottom_toBottomOf="parent"

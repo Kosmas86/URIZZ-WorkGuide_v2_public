@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Семантические цвета: значение задаётся в каждой палитре (themes.xml) -->
     <attr name="statusOk" format="color" />
     <attr name="statusBad" format="color" />
     <attr name="danger" format="color" />

@@ -16,8 +16,8 @@ class WorkInfoActivity : AppCompatActivity() {
     private lateinit var binding: ActivityWorkInfoBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
         ThemeApplier.apply(this)
+        super.onCreate(savedInstanceState)
 
         binding = ActivityWorkInfoBinding.inflate(layoutInflater)
         setContentView(binding.root)

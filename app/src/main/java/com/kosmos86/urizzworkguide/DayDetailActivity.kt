@@ -30,8 +30,8 @@ class DayDetailActivity : AppCompatActivity() {
     private lateinit var binding: ActivityDayDetailBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
         ThemeApplier.apply(this)
+        super.onCreate(savedInstanceState)
         binding = ActivityDayDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -121,8 +121,6 @@ class DayDetailActivity : AppCompatActivity() {
     class LinesAdapter(items: List<DayWorkLine>) :
         ListAdapter<DayWorkLine, LinesAdapter.LineHolder>(LineDiffCallback) {
 
-        // ListAdapter принимает список через submitList. При создании адаптера
-        // сразу передаём данные — иначе список будет пуст.
         init {
             submitList(items)
         }
@@ -142,7 +140,6 @@ class DayDetailActivity : AppCompatActivity() {
             val loc = Locale.forLanguageTag("ru")
             holder.binding.textLineCode.text = item.work.code
             holder.binding.textLineName.text = item.work.name
-            // Количество — всегда целое
             holder.binding.textLineResult.text = String.format(
                 loc, "×%s = %.2f ч",
                 item.qty.toInt().toString(),
@@ -156,17 +153,12 @@ class DayDetailActivity : AppCompatActivity() {
             }
         }
 
-        // DiffUtil: сравнивает старый и новый список, чтобы обновлять
-        // только изменившиеся элементы и показывать плавные анимации.
         object LineDiffCallback : DiffUtil.ItemCallback<DayWorkLine>() {
             override fun areItemsTheSame(oldItem: DayWorkLine, newItem: DayWorkLine): Boolean {
-                // Строка «та же самая», если это та же работа (по id).
                 return oldItem.work.id == newItem.work.id
             }
 
             override fun areContentsTheSame(oldItem: DayWorkLine, newItem: DayWorkLine): Boolean {
-                // Содержимое «то же» — если совпадают все поля (qty, comment, work).
-                // data class сам сравнивает поля по значению.
                 return oldItem == newItem
             }
         }

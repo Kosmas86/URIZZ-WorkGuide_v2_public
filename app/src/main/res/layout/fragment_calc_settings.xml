@@ -27,31 +27,29 @@
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="16sp" />
 
-            <Spinner
-                android:id="@+id/spinner_theme"
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/switch_dark_theme"
                 android:layout_width="match_parent"
-                android:layout_height="38dp"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:background="@drawable/bg_card"
-                android:padding="8dp"
-                android:popupBackground="@drawable/bg_spinner_popup" />
+                android:text="Тёмная тема"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="15sp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="16dp"
                 android:text="ЦВЕТОВАЯ ПАЛИТРА"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="16sp" />
 
-            <Spinner
-                android:id="@+id/spinner_palette"
+            <LinearLayout
+                android:id="@+id/palette_container"
                 android:layout_width="match_parent"
-                android:layout_height="38dp"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:background="@drawable/bg_card"
-                android:padding="8dp"
-                android:popupBackground="@drawable/bg_spinner_popup" />
+                android:orientation="horizontal" />
         </LinearLayout>
 
         <!-- 2. НАВИГАЦИЯ ПО МЕСЯЦАМ -->
@@ -164,7 +162,6 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Сетка дней (RecyclerView вместо GridLayout) -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/calendar_grid"
             android:layout_width="match_parent"
@@ -211,7 +208,7 @@
                 <View
                     android:layout_width="14dp"
                     android:layout_height="14dp"
-                    android:background="@color/tile_bg" />
+                    android:background="?attr/tileBg" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -232,7 +229,7 @@
                 <View
                     android:layout_width="14dp"
                     android:layout_height="14dp"
-                    android:background="@color/absence" />
+                    android:background="?attr/absence" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -244,8 +241,6 @@
             </LinearLayout>
         </LinearLayout>
 
-
-        <!-- 5. ПОДСКАЗКА -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -291,7 +286,7 @@
                 android:paddingStart="0dp"
                 android:paddingEnd="0dp"
                 android:text="Год"
-                android:textColor="?attr/colorOnPrimary"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="15sp" />
 
             <Button
@@ -307,9 +302,8 @@
                 android:paddingStart="0dp"
                 android:paddingEnd="0dp"
                 android:text="Сброс"
-                android:textColor="@color/danger"
+                android:textColor="?attr/danger"
                 android:textSize="15sp" />
-
         </LinearLayout>
 
         <!-- 7. СВОДКА ПОД КАЛЕНДАРЕМ -->
@@ -335,7 +329,6 @@
                 android:layout_marginBottom="12dp"
                 android:background="?android:attr/listDivider" />
 
-
             <TextView
                 android:id="@+id/text_rates"
                 android:layout_width="match_parent"
@@ -351,7 +344,6 @@
                 android:layout_marginBottom="12dp"
                 android:background="?android:attr/listDivider" />
 
-
             <TextView
                 android:id="@+id/text_month_total"
                 android:layout_width="match_parent"
@@ -360,14 +352,12 @@
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="15sp" />
 
-
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:layout_marginTop="12dp"
                 android:layout_marginBottom="12dp"
                 android:background="?android:attr/listDivider" />
-
 
             <androidx.appcompat.widget.SwitchCompat
                 android:id="@+id/switch_show_net"
@@ -384,10 +374,9 @@
                 android:layout_marginTop="12dp"
                 android:layout_marginBottom="12dp"
                 android:background="?android:attr/listDivider" />
-
         </LinearLayout>
 
-        <!-- 8. НАСТРОЙКИ (Оклад, часы, НДФЛ) -->
+        <!-- 8. НАСТРОЙКИ -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -396,7 +385,6 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <!-- Добавьте этот блок внутрь LinearLayout с настройками (где edit_salary) -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -434,7 +422,6 @@
                 android:padding="12dp"
                 android:textColor="?attr/colorOnSurface"
                 android:textColorHint="?attr/colorOnSurfaceVariant" />
-
 
             <TextView
                 android:layout_width="wrap_content"
@@ -492,7 +479,6 @@
                 android:textColor="?attr/colorOnSurface"
                 android:textColorHint="?attr/colorOnSurfaceVariant" />
 
-
             <Button
                 android:id="@+id/button_save"
                 android:layout_width="match_parent"
@@ -544,7 +530,7 @@
                 android:layout_marginTop="8dp"
                 android:background="@drawable/bg_button_ghost"
                 android:text="＋ Добавить операнд"
-                android:textColor="?attr/colorOnPrimary"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="16sp"/>
 
             <Button
@@ -554,7 +540,7 @@
                 android:layout_marginTop="4dp"
                 android:background="@drawable/bg_button_ghost"
                 android:text="Вернуть стандартную формулу"
-                android:textColor="?attr/colorOnPrimary"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="16sp"/>
 
             <TextView

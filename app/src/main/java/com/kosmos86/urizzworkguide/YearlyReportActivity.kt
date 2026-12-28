@@ -44,12 +44,11 @@ class YearlyReportActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
         ThemeApplier.apply(this)
+        super.onCreate(savedInstanceState)
         _binding = ActivityYearlyReportBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // Отступы под статус-бар и панель навигации — как в DayDetailActivity
         val content = findViewById<View>(android.R.id.content)
         ViewCompat.setOnApplyWindowInsetsListener(content) { v, insets ->
             val bars = insets.getInsets(
@@ -85,9 +84,6 @@ class YearlyReportActivity : AppCompatActivity() {
         _binding = null
     }
 
-    // ==========================================
-    // ЭКСПОРТ: вилка «подробный / сводная таблица»
-    // ==========================================
     private fun askExportType() {
         val options = arrayOf(
             "Подробный отчёт — все смены и работы за год",
@@ -104,7 +100,6 @@ class YearlyReportActivity : AppCompatActivity() {
             .show()
     }
 
-    // ---- Подробный Excel (тот же экспорт, что в «Истории», за год из шапки) ----
     private fun prepareDetailedExport() {
         ensureIdentity { fio, tab ->
             lifecycleScope.launch {
@@ -125,7 +120,6 @@ class YearlyReportActivity : AppCompatActivity() {
         }
     }
 
-    // ---- Сводная таблица в CSV (13 строк) с сохранением в «Загрузки» и шторкой ----
     private fun exportSummary() {
         lifecycleScope.launch {
             val body = withContext(Dispatchers.IO) { viewModel.buildSummaryCsv() }
@@ -183,9 +177,6 @@ class YearlyReportActivity : AppCompatActivity() {
         }
     }
 
-    // ==========================================
-    // ФИО + ТАБЕЛЬНЫЙ НОМЕР (как в «Истории»)
-    // ==========================================
     private fun ensureIdentity(onReady: (String, String) -> Unit) {
         val fio = PreferencesHelper.getUserFio(prefs)
         val tab = PreferencesHelper.getUserTableNum(prefs)
@@ -227,15 +218,10 @@ class YearlyReportActivity : AppCompatActivity() {
     }
 }
 
-// ==========================================
-// АДАПТЕР ТАБЛИЦЫ — без изменений
-// ==========================================
 class ReportAdapter(private val display: (Double) -> Double) : RecyclerView.Adapter<ReportAdapter.RowHolder>() {
-
 
     private val regular = mutableListOf<ReportRow>()
     private var total: ReportRow? = null
-
 
     fun submit(rows: List<ReportRow>, total: ReportRow?) {
         regular.clear()
@@ -260,7 +246,6 @@ class ReportAdapter(private val display: (Double) -> Double) : RecyclerView.Adap
         holder.binding.textRowHours.text = if (row.hours > 0.0) Fmt.hours(row.hours) else "—"
         holder.binding.textRowIncome.text = if (row.earnings != 0.0) Fmt.money(display(row.earnings)) else "—"
 
-        // Итоговая строка — жирная
         val style = if (isTotal) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL
         holder.binding.textRowMonth.setTypeface(null, style)
         holder.binding.textRowDays.setTypeface(null, style)

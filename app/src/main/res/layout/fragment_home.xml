@@ -11,9 +11,7 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- ==========================================
-             1. ГЛАВНАЯ КАРТОЧКА (Доход + Период + Сегодня)
-             ========================================== -->
+        <!-- 1. ГЛАВНАЯ КАРТОЧКА -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -21,7 +19,6 @@
             android:orientation="vertical"
             android:padding="20dp">
 
-            <!-- Строка: заголовок + Спиннер -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -49,7 +46,6 @@
                     android:popupBackground="@drawable/bg_spinner_popup" />
             </LinearLayout>
 
-            <!-- Диапазон периода -->
             <TextView
                 android:id="@+id/text_range"
                 android:layout_width="wrap_content"
@@ -59,7 +55,6 @@
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="13sp" />
 
-            <!-- Главная цифра (Вариант B — минимализм, привязка к палитре) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -95,12 +90,11 @@
                     android:paddingTop="6dp"
                     android:paddingEnd="12dp"
                     android:paddingBottom="6dp"
-                    android:textColor="@color/status_ok"
+                    android:textColor="?attr/statusOk"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
 
-                <!-- Тонкий разделитель перед метриками -->
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
@@ -109,13 +103,11 @@
                     android:alpha="0.5"
                     android:background="?attr/colorPrimary" />
 
-                <!-- Метрики 2×2: верхняя строка — суммы, нижняя — часы -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
 
-                    <!-- Левая колонка: деньги -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -169,14 +161,12 @@
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <!-- Вертикальный разделитель между колонками -->
                     <View
                         android:layout_width="1dp"
                         android:layout_height="match_parent"
                         android:alpha="0.5"
                         android:background="?attr/colorPrimary" />
 
-                    <!-- Правая колонка: переработка -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -240,7 +230,6 @@
                     android:alpha="0.5"
                     android:background="?attr/colorPrimary" />
 
-                <!-- Прогресс смен -->
                 <ProgressBar
                     android:id="@+id/progress_shifts"
                     style="?android:attr/progressBarStyleHorizontal"
@@ -260,10 +249,8 @@
                     android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="13sp" />
             </LinearLayout>
-
         </LinearLayout>
 
-        <!-- Кастомный период (скрыт по умолчанию) -->
         <LinearLayout
             android:id="@+id/layout_custom"
             android:layout_width="match_parent"
@@ -309,9 +296,6 @@
                 android:text="Показать" />
         </LinearLayout>
 
-        <!-- ==========================================
-             2. ПОСЛЕДНИЕ ДНИ
-             ========================================== -->
         <LinearLayout
             android:id="@+id/card_recent"
             android:layout_width="match_parent"
@@ -341,9 +325,6 @@
                 android:showDividers="middle"/>
         </LinearLayout>
 
-        <!-- ==========================================
-             3. ТОП РАБОТ
-             ========================================== -->
         <LinearLayout
             android:id="@+id/card_top_works"
             android:layout_width="match_parent"
@@ -351,8 +332,7 @@
             android:layout_marginTop="12dp"
             android:background="@drawable/bg_card"
             android:orientation="vertical"
-            android:padding="16dp"
-            >
+            android:padding="16dp">
 
             <TextView
                 android:layout_width="wrap_content"
@@ -370,7 +350,6 @@
                 android:orientation="vertical"
                 android:divider="@drawable/divider_recent"
                 android:showDividers="middle" />
-
         </LinearLayout>
 
     </LinearLayout>

@@ -20,7 +20,6 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -131,8 +130,8 @@ class CalcFragment : Fragment() {
                 .setNegativeButton("Отмена", null).show()
         }
 
-        setupThemeSpinner()
-        setupPaletteSpinner()
+        setupThemeSwitch()
+        setupPaletteButtons()
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -253,35 +252,75 @@ class CalcFragment : Fragment() {
             }.setNegativeButton("Отмена", null).show()
     }
 
-    private fun setupThemeSpinner() {
-        binding.spinnerTheme.adapter = ArrayAdapter(requireContext(), R.layout.item_spinner, listOf("Как в системе", "Светлая", "Тёмная")).apply { setDropDownViewResource(R.layout.item_spinner_dropdown) }
-        binding.spinnerTheme.setSelection(when (PreferencesHelper.getTheme(prefs)) { "light" -> 1; "dark" -> 2; else -> 0 })
-        binding.spinnerTheme.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long) {
-                val value = when (pos) { 1 -> "light"; 2 -> "dark"; else -> "system" }
-                if (value != PreferencesHelper.getTheme(prefs)) {
-                    PreferencesHelper.setTheme(prefs, value)
-                    AppCompatDelegate.setDefaultNightMode(when (value) { "light" -> AppCompatDelegate.MODE_NIGHT_NO; "dark" -> AppCompatDelegate.MODE_NIGHT_YES; else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM })
-                    requireActivity().recreate()
-                }
+    // ==========================================
+// ТЕМА (SwitchCompat) и ПАЛИТРА (5 кнопок)
+// ==========================================
+
+    private fun setupThemeSwitch() {
+        val dark = ThemeApplier.isDarkMode(requireContext())
+        binding.switchDarkTheme.isChecked = dark
+
+        binding.switchDarkTheme.setOnCheckedChangeListener { _, isChecked ->
+            if (isChecked != ThemeApplier.isDarkMode(requireContext())) {
+                ThemeApplier.setDarkMode(requireActivity(), isChecked)
             }
-            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
         }
     }
 
-    private fun setupPaletteSpinner() {
-        val palettes = listOf("indigo", "ocean", "warm", "sage", "mono", "coffee", "terracotta", "sandstone")
-        val labels = listOf("Индиго (Синий)", "Океан (Бирюзовый)", "Теплая (Янтарная)", "Шалфей (Зеленый)", "Монохром (Строгий)", "Кофе с молоком (Уютный)", "Терракота (Осенний)", "Песчаник (Золотистый)")
-        binding.spinnerPalette.adapter = ArrayAdapter(requireContext(), R.layout.item_spinner, labels).apply { setDropDownViewResource(R.layout.item_spinner_dropdown) }
-        binding.spinnerPalette.setSelection(palettes.indexOf(PreferencesHelper.getPalette(prefs)).coerceAtLeast(0))
-        binding.spinnerPalette.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long) {
-                if (palettes[pos] != PreferencesHelper.getPalette(prefs)) {
-                    PreferencesHelper.setPalette(prefs, palettes[pos])
-                    requireActivity().recreate()
+    private fun setupPaletteButtons() {
+        val container = binding.paletteContainer
+        container.removeAllViews()
+
+        val density = resources.displayMetrics.density
+        val size = (56 * density).toInt()
+        val radius = (14 * density).toInt()
+        val dotSize = (8 * density).toInt()
+        val dotTopMargin = (8 * density).toInt()
+
+        val dark = ThemeApplier.isDarkMode(requireContext())
+        val palettes = AppPalette.listFor(dark)
+        val current = ThemeApplier.getPalette(requireContext())
+
+        palettes.forEach { palette ->
+            val primary = ThemeApplier.swatchColors(requireContext(), palette)[3]
+            val isSelected = palette == current
+
+            val column = LinearLayout(requireContext()).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = android.view.Gravity.CENTER_HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+                )
+            }
+
+            val swatch = android.view.View(requireContext()).apply {
+                layoutParams = LinearLayout.LayoutParams(size, size)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                    cornerRadius = radius.toFloat()
+                    setColor(primary)
+                }
+                setOnClickListener {
+                    if (!isSelected) {
+                        ThemeApplier.setPalette(requireActivity(), palette)
+                    }
                 }
             }
-            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+            column.addView(swatch)
+
+            val dot = android.view.View(requireContext()).apply {
+                layoutParams = LinearLayout.LayoutParams(dotSize, dotSize).apply {
+                    topMargin = dotTopMargin
+                }
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(primary)
+                }
+                alpha = if (isSelected) 1f else 0f
+            }
+            column.addView(dot)
+
+            container.addView(column)
         }
     }
 }
