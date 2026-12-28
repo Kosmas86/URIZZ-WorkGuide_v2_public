@@ -9,7 +9,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:background="@drawable/bg_card"
         android:padding="16dp">
 
         <!-- 1. ТЕМА И ПАЛИТРА -->
@@ -249,7 +248,7 @@
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="13sp" />
 
-        <!-- 6. КНОПКИ УПРАВЛЕНИЯ КАЛЕНДАРЕМ -->
+        <!-- 6. КНОПКИ УПРАВЛЕНИЯ КАЛЕНДАРЁМ -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -259,10 +258,12 @@
             <Button
                 android:id="@+id/btn_fill"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="52dp"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_button"
+                android:backgroundTint="@null"
+                android:foreground="?attr/selectableItemBackground"
                 android:insetLeft="0dp"
                 android:insetRight="0dp"
                 android:maxLines="1"
@@ -275,11 +276,13 @@
             <Button
                 android:id="@+id/button_autofill_year"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="52dp"
                 android:layout_marginStart="4dp"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_button_ghost"
+                android:backgroundTint="@null"
+                android:foreground="?attr/selectableItemBackground"
                 android:insetLeft="0dp"
                 android:insetRight="0dp"
                 android:maxLines="1"
@@ -292,10 +295,12 @@
             <Button
                 android:id="@+id/btn_clear_month"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="52dp"
                 android:layout_marginStart="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_button_ghost"
+                android:backgroundTint="@null"
+                android:foreground="?attr/selectableItemBackground"
                 android:insetLeft="0dp"
                 android:insetRight="0dp"
                 android:maxLines="1"
@@ -305,6 +310,7 @@
                 android:textColor="?attr/danger"
                 android:textSize="15sp" />
         </LinearLayout>
+
 
         <!-- 7. СВОДКА ПОД КАЛЕНДАРЕМ -->
         <LinearLayout

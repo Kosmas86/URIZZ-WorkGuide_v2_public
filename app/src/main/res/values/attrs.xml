@@ -9,4 +9,7 @@
     <attr name="starGold" format="color" />
     <attr name="textSecondary" format="color" />
     <attr name="tileBg" format="color" />
+    <attr name="cardStroke" format="color" />
+    <attr name="shadowColor" format="color" />
+    <attr name="ghostBg" format="color" />
 </resources>

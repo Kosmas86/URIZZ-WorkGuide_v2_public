@@ -38,6 +38,9 @@
         <item name="starGold">@color/gold_light_star_gold</item>
         <item name="statusOk">@color/gold_light_status_ok</item>
         <item name="statusBad">@color/gold_light_status_bad</item>
+        <item name="cardStroke">@color/gold_light_card_stroke</item>
+        <item name="shadowColor">@color/gold_light_shadow</item>
+        <item name="ghostBg">@color/gold_light_ghost</item>
     </style>
 
     <style name="Theme.URIZZ.Light.Sky" parent="Theme.URIZZ.Base.Light">
@@ -58,6 +61,9 @@
         <item name="starGold">@color/sky_light_star_gold</item>
         <item name="statusOk">@color/sky_light_status_ok</item>
         <item name="statusBad">@color/sky_light_status_bad</item>
+        <item name="cardStroke">@color/sky_light_card_stroke</item>
+        <item name="shadowColor">@color/sky_light_shadow</item>
+        <item name="ghostBg">@color/sky_light_ghost</item>
     </style>
 
     <style name="Theme.URIZZ.Light.Lime" parent="Theme.URIZZ.Base.Light">
@@ -78,6 +84,9 @@
         <item name="starGold">@color/lime_light_star_gold</item>
         <item name="statusOk">@color/lime_light_status_ok</item>
         <item name="statusBad">@color/lime_light_status_bad</item>
+        <item name="cardStroke">@color/lime_light_card_stroke</item>
+        <item name="shadowColor">@color/lime_light_shadow</item>
+        <item name="ghostBg">@color/lime_light_ghost</item>
     </style>
 
     <style name="Theme.URIZZ.Light.Coral" parent="Theme.URIZZ.Base.Light">
@@ -98,6 +107,9 @@
         <item name="starGold">@color/coral_light_star_gold</item>
         <item name="statusOk">@color/coral_light_status_ok</item>
         <item name="statusBad">@color/coral_light_status_bad</item>
+        <item name="cardStroke">@color/coral_light_card_stroke</item>
+        <item name="shadowColor">@color/coral_light_shadow</item>
+        <item name="ghostBg">@color/coral_light_ghost</item>
     </style>
 
     <style name="Theme.URIZZ.Light.Lavender" parent="Theme.URIZZ.Base.Light">
@@ -118,6 +130,9 @@
         <item name="starGold">@color/lavender_light_star_gold</item>
         <item name="statusOk">@color/lavender_light_status_ok</item>
         <item name="statusBad">@color/lavender_light_status_bad</item>
+        <item name="cardStroke">@color/lavender_light_card_stroke</item>
+        <item name="shadowColor">@color/lavender_light_shadow</item>
+        <item name="ghostBg">@color/lavender_light_ghost</item>
     </style>
 
     <!-- ===== ТЁМНЫЕ ===== -->
@@ -139,6 +154,9 @@
         <item name="starGold">@color/gold_dark_star_gold</item>
         <item name="statusOk">@color/gold_dark_status_ok</item>
         <item name="statusBad">@color/gold_dark_status_bad</item>
+        <item name="cardStroke">@color/gold_dark_card_stroke</item>
+        <item name="shadowColor">@color/gold_dark_shadow</item>
+        <item name="ghostBg">@color/gold_dark_ghost</item>
     </style>
 
     <style name="Theme.URIZZ.Dark.Mono" parent="Theme.URIZZ.Base.Dark">
@@ -159,6 +177,9 @@
         <item name="starGold">@color/mono_dark_star_gold</item>
         <item name="statusOk">@color/mono_dark_status_ok</item>
         <item name="statusBad">@color/mono_dark_status_bad</item>
+        <item name="cardStroke">@color/mono_dark_card_stroke</item>
+        <item name="shadowColor">@color/mono_dark_shadow</item>
+        <item name="ghostBg">@color/mono_dark_ghost</item>
     </style>
 
     <style name="Theme.URIZZ.Dark.Coral" parent="Theme.URIZZ.Base.Dark">
@@ -179,6 +200,9 @@
         <item name="starGold">@color/coral_dark_star_gold</item>
         <item name="statusOk">@color/coral_dark_status_ok</item>
         <item name="statusBad">@color/coral_dark_status_bad</item>
+        <item name="cardStroke">@color/coral_dark_card_stroke</item>
+        <item name="shadowColor">@color/coral_dark_shadow</item>
+        <item name="ghostBg">@color/coral_dark_ghost</item>
     </style>
 
     <style name="Theme.URIZZ.Dark.Sky" parent="Theme.URIZZ.Base.Dark">
@@ -199,6 +223,9 @@
         <item name="starGold">@color/sky_dark_star_gold</item>
         <item name="statusOk">@color/sky_dark_status_ok</item>
         <item name="statusBad">@color/sky_dark_status_bad</item>
+        <item name="cardStroke">@color/sky_dark_card_stroke</item>
+        <item name="shadowColor">@color/sky_dark_shadow</item>
+        <item name="ghostBg">@color/sky_dark_ghost</item>
     </style>
 
     <style name="Theme.URIZZ.Dark.Lavender" parent="Theme.URIZZ.Base.Dark">
@@ -219,6 +246,9 @@
         <item name="starGold">@color/lavender_dark_star_gold</item>
         <item name="statusOk">@color/lavender_dark_status_ok</item>
         <item name="statusBad">@color/lavender_dark_status_bad</item>
+        <item name="cardStroke">@color/lavender_dark_card_stroke</item>
+        <item name="shadowColor">@color/lavender_dark_shadow</item>
+        <item name="ghostBg">@color/lavender_dark_ghost</item>
     </style>
 
     <!-- Алиас для AndroidManifest -->
