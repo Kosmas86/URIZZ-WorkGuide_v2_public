@@ -89,6 +89,19 @@
         </LinearLayout>
     </LinearLayout>
 
+    <!-- Сводка периода: итог закрытых месяцев с зачётом + непокрытый недобор -->
+    <TextView
+        android:id="@+id/text_summary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_card_plain"
+        android:gravity="center"
+        android:padding="8dp"
+        android:textColor="?attr/colorOnSurface"
+        android:textSize="14sp"
+        android:visibility="gone" />
+
     <!-- Список дней -->
     <FrameLayout
         android:layout_width="match_parent"

@@ -1,6 +1,8 @@
 package com.kosmos86.urizzworkguide
 
 import android.content.SharedPreferences
+import java.time.LocalDate
+
 
 data class Operand(
     val name: String,
@@ -23,6 +25,25 @@ object PayCalc {
         val shifts = db.workDaysInMonth(year, month)
         return if (shifts > 0) base.copy(shiftsPerMonth = shifts.toDouble()) else base
     }
+
+    /**
+     * Параметры дня по настройкам, действовавшим НА ЕГО ДАТУ (таблица settings_history).
+     * Настройки меняются только текущей датой и применяются к текущим и будущим дням.
+     * Смены берутся из календаря месяца этого дня.
+     */
+    fun paramsForDate(db: DbHelper, prefs: SharedPreferences, date: LocalDate): Params {
+        val snap = db.settingsForDate(date)
+        val base = Params(
+            salary = snap.salary,
+            shiftsPerMonth = snap.shiftsPerMonth,
+            ndfl = snap.ndfl,
+            shiftHours = snap.shiftHours,
+            operands = snap.operands
+        )
+        val shifts = db.workDaysInMonth(date.year, date.monthValue)
+        return if (shifts > 0) base.copy(shiftsPerMonth = shifts.toDouble()) else base
+    }
+
 
     fun fromPrefs(prefs: SharedPreferences): Params {
         return Params(

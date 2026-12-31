@@ -19,6 +19,7 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.kosmos86.urizzworkguide.databinding.ActivityDayDetailBinding
 import com.kosmos86.urizzworkguide.databinding.ItemDayWorkBinding
+import java.time.LocalDate
 import java.util.Locale
 
 class DayDetailActivity : AppCompatActivity() {
@@ -53,7 +54,7 @@ class DayDetailActivity : AppCompatActivity() {
         binding.textDetailDate.text = Fmt.dateRu(date)
 
         if (day != null) {
-            val p = pay()
+            val p = pay(date)
             val loc = Locale.forLanguageTag("ru")
             val inNorm = minOf(day.totalHours, p.shiftHours)
             val over = (day.totalHours - p.shiftHours).coerceAtLeast(0.0)
@@ -64,8 +65,31 @@ class DayDetailActivity : AppCompatActivity() {
             totals.append(String.format(loc, "\nНорма: %.2f ч из %s — %,.2f ₽", inNorm, Fmt.hours(p.shiftHours), inNorm * PayCalc.normHour(p)))
             if (over > 0) totals.append(String.format(loc, "\nПереработка: %.2f ч — +%,.2f ₽", over, over * PayCalc.overHour(p)))
             if (deficit > 0) totals.append(String.format(loc, "\nНедобор: %.2f ч — −%,.2f ₽", deficit, deficit * PayCalc.normHour(p)))
-            totals.append(String.format(loc, "\nИтого начислено: %,.2f ₽", day.earnings))
-            totals.append(String.format(loc, "\nНа руки (−%.0f%%): %,.2f ₽", p.ndfl * 100, PayCalc.net(p, day.earnings)))
+
+            // Зачёт закрытого месяца: сколько часов добрано из переработки,
+            // сколько недобора осталось непокрытым и итог дня после зачёта
+            val dayDate = Fmt.parse(date) ?: LocalDate.now()
+            val closed = MonthSettle.isClosed(dayDate.year, dayDate.monthValue, LocalDate.now())
+            var shownEarnings = day.earnings
+            if (closed) {
+                val monthDays = db.getDaysBetween(
+                    dayDate.withDayOfMonth(1).toString(),
+                    dayDate.withDayOfMonth(dayDate.lengthOfMonth()).toString()
+                )
+                val s = MonthSettle.settle(monthDays, p, LocalDate.now())
+                val covered = s.coveredByDay[day.id]
+                val uncovered = s.uncoveredByDay[day.id]
+                if (covered != null) {
+                    totals.append(String.format(loc, "\nДобрано из переработки: %.2f ч — день учтён как полная смена", covered))
+                }
+                if (uncovered != null) {
+                    totals.append(String.format(loc, "\nНедобор не покрыт переработкой: %.2f ч — −%,.2f ₽ (справочно, уже не в итогах)", uncovered, uncovered * PayCalc.normHour(p)))
+                }
+                shownEarnings = s.adjustments[day.id] ?: day.earnings
+            }
+
+            totals.append(String.format(loc, "\nИтого начислено: %,.2f ₽", shownEarnings))
+            totals.append(String.format(loc, "\nНа руки (−%.0f%%): %,.2f ₽", p.ndfl * 100, PayCalc.net(p, shownEarnings)))
             binding.textDetailTotals.text = totals.toString()
         }
 
@@ -112,8 +136,14 @@ class DayDetailActivity : AppCompatActivity() {
         }
     }
 
-    private fun pay(): PayCalc.Params =
-        PayCalc.fromPrefs(getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE))
+    // Настройки берутся на дату просматриваемого дня (settings_history),
+    // а не текущие prefs — редактирование прошлого месяца не завязано на новые оклады
+    private fun pay(date: String): PayCalc.Params =
+        PayCalc.paramsForDate(
+            DbHelper.get(this),
+            getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE),
+            Fmt.parse(date) ?: LocalDate.now()
+        )
 
     // ==========================================
     // АДАПТЕР СПИСКА РАБОТ ДНЯ (ListAdapter + DiffUtil)

@@ -52,6 +52,11 @@ object Fmt {
     // Метка времени для имён файлов: "20261219_2245"
     fun stamp(): String = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmm"))
 
+    /** Очистка строки для имени файла: запрещённые символы → «_», обрезка, фолбэк. */
+    fun safeForFileName(name: String, maxLen: Int, fallback: String): String =
+        name.replace(Regex("[\\\\/:*?\"<>|\\s]"), "_").take(maxLen).ifBlank { fallback }
+
+
     // Сегодняшняя дата в ISO-формате: "2026-12-22"
     fun todayIso(): String = LocalDate.now().toString()
 }

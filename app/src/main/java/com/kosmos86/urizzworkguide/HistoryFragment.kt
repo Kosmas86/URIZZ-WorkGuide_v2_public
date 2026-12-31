@@ -1,13 +1,10 @@
 package com.kosmos86.urizzworkguide
 
 import android.app.DatePickerDialog
-import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.provider.MediaStore
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -23,20 +20,10 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.ListAdapter
-import androidx.recyclerview.widget.RecyclerView
-import androidx.core.content.ContextCompat
-import com.google.android.material.color.MaterialColors
 import com.kosmos86.urizzworkguide.databinding.FragmentHistoryBinding
-import com.kosmos86.urizzworkguide.databinding.ItemDayBinding
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
 import java.time.LocalDate
-import java.util.Locale
 
 class HistoryFragment : Fragment() {
 
@@ -46,7 +33,8 @@ class HistoryFragment : Fragment() {
     private lateinit var adapter: DayAdapter
     private lateinit var periodFilter: PeriodFilter
 
-    // Сумма за переработку по каждому дню — приходит из состояния ViewModel
+    // Сумма по каждому дню — приходит из состояния ViewModel.
+    // Живой месяц: +переработка / −недобор. Закрытый: начисление дня ПОСЛЕ зачёта.
     private var overEarnings: Map<Long, Double> = emptyMap()
 
     private val viewModel: HistoryViewModel by viewModels()
@@ -93,8 +81,26 @@ class HistoryFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.state.collect { st ->
                     overEarnings = st.overEarnings
-                    adapter.submitList(st.days)
+                    // Дни + карточки зачёта одним вызовом (внутри submitList + notifyDataSetChanged)
+                    adapter.submitDays(st.days, st.dayInfo)
                     binding.textEmpty.visibility = if (st.days.isEmpty()) View.VISIBLE else View.GONE
+
+                    // Сводка периода: итог закрытых месяцев ПОСЛЕ зачёта
+                    // + справочный непокрытый недобор (он уже не в итогах — повторно не вычитается)
+                    val sb = StringBuilder()
+                    if (st.finalGross != null) {
+                        sb.append("Итог с зачётом: ${Fmt.money(st.finalGross)} ₽")
+                        if (st.uncoveredMoney > 0.0) {
+                            sb.append(" · Непокрытый недобор: ${Fmt.money(kotlin.math.abs(st.uncoveredMoney))} ₽")
+                        }
+                    }
+                    if (st.missingWorkDays > 0) {
+                        if (sb.isNotEmpty()) sb.append("\n")
+                        sb.append("Рабочих дней без записей: ${st.missingWorkDays} — данных нет")
+                    }
+                    binding.textSummary.text = sb.toString()
+                    binding.textSummary.visibility = if (sb.isNotEmpty()) View.VISIBLE else View.GONE
+
                 }
             }
         }
@@ -268,14 +274,6 @@ class HistoryFragment : Fragment() {
             .show()
     }
 
-    // ФИО в имени файла: без пробелов и запрещённых символов
-    private fun safeFioForFile(fio: String): String =
-        fio.trim()
-            .replace(Regex("[\\\\/:*?\"<>|]"), "")
-            .replace(Regex("\\s+"), "_")
-            .take(40)
-            .ifBlank { "Sotrudnik" }
-
     // Системная шторка «Поделиться»
     private fun offerShare(uri: Uri, mimeType: String) {
         val intent = Intent(Intent.ACTION_SEND).apply {
@@ -340,6 +338,7 @@ class HistoryFragment : Fragment() {
         }
     }
 
+
     // ==========================================
     // ЭКСПОРТ CSV (+ ФИО, таб№, коэффициент и вилка «отправить / позже»)
     // ==========================================
@@ -352,39 +351,24 @@ class HistoryFragment : Fragment() {
                     return@launch
                 }
 
-                val safeTab = tabNum.replace(Regex("[\\\\/:*?\"<>|\\s]"), "_").take(20)
-                val fileName = "urizz_report_${safeFioForFile(fio)}_${safeTab}_${Fmt.stamp()}.csv"
+                val fileName = "urizz_report_${Fmt.safeForFileName(fio, 40, "Sotrudnik")}_" +
+                        "${Fmt.safeForFileName(tabNum, 20, "0")}_${Fmt.stamp()}.csv"
                 try {
-                    val shareUri: Uri? = withContext(Dispatchers.IO) {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                            val values = ContentValues().apply {
-                                put(MediaStore.Downloads.DISPLAY_NAME, fileName)
-                                put(MediaStore.Downloads.MIME_TYPE, "text/csv")
-                            }
-                            val uri = requireContext().contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                                ?: throw IllegalStateException("Не удалось создать файл")
-                            requireContext().contentResolver.openOutputStream(uri)!!.use { out ->
-                                out.write(body.toByteArray(Charsets.UTF_8))
-                            }
-                            uri
-                        } else {
-                            val dir = requireContext().getExternalFilesDir(null)!!
-                            val file = File(dir, fileName)
-                            file.writeText(body, Charsets.UTF_8)
-                            androidx.core.content.FileProvider.getUriForFile(
-                                requireContext(), "${requireContext().packageName}.fileprovider", file
-                            )
-                        }
-                    }
-
+                    val (shareUri, _) = FileSaver.saveToDownloads(
+                        requireContext(),
+                        fileName,
+                        "text/csv",
+                        body.toByteArray(Charsets.UTF_8)
+                    )
                     Toast.makeText(requireContext(), "Файл $fileName сохранён в папке «Загрузки»", Toast.LENGTH_LONG).show()
-                    shareUri?.let { askShareNowOrLater(it, fileName) }
+                    askShareNowOrLater(shareUri, fileName)
                 } catch (e: Exception) {
                     Toast.makeText(requireContext(), "Ошибка экспорта: ${e.message}", Toast.LENGTH_LONG).show()
                 }
             }
         }
     }
+
 
     // ==========================================
     // БЭКАП И ВОССТАНОВЛЕНИЕ
@@ -395,30 +379,19 @@ class HistoryFragment : Fragment() {
             val fileName = "urizz_backup_$stamp.json"
             try {
                 val root = viewModel.buildBackup()
-                val savedTo: String = withContext(Dispatchers.IO) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        val values = ContentValues().apply {
-                            put(MediaStore.Downloads.DISPLAY_NAME, fileName)
-                            put(MediaStore.Downloads.MIME_TYPE, "application/json")
-                        }
-                        val uri = requireContext().contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                            ?: throw IllegalStateException("Не удалось создать файл")
-                        requireContext().contentResolver.openOutputStream(uri)!!.use { out ->
-                            out.write(root.toString(2).toByteArray(Charsets.UTF_8))
-                        }
-                        "папка «Загрузки»"
-                    } else {
-                        val dir = requireContext().getExternalFilesDir(null)!!
-                        File(dir, fileName).writeText(root.toString(2), Charsets.UTF_8)
-                        dir.absolutePath
-                    }
-                }
+                val (_, savedTo) = FileSaver.saveToDownloads(
+                    requireContext(),
+                    fileName,
+                    "application/json",
+                    root.toString(2).toByteArray(Charsets.UTF_8)
+                )
                 Toast.makeText(requireContext(), "Копия $fileName сохранена в $savedTo", Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
                 Toast.makeText(requireContext(), "Ошибка экспорта: ${e.message}", Toast.LENGTH_LONG).show()
             }
         }
     }
+
 
     private fun importBackup(uri: Uri) {
         try {
@@ -459,77 +432,5 @@ class HistoryFragment : Fragment() {
                 Toast.makeText(requireContext(), "Ошибка восстановления: ${e.message}", Toast.LENGTH_LONG).show()
             }
         }
-    }
-}
-
-// ==========================================
-// АДАПТЕР ДЛЯ СПИСКА ДНЕЙ (ListAdapter + DiffUtil) — без изменений
-// ==========================================
-class DayAdapter(
-    private val onClick: (DayRecord) -> Unit,
-    private val overtimeEarning: (DayRecord) -> Double,
-    private val normHours: () -> Double
-) : ListAdapter<DayRecord, DayAdapter.DayHolder>(DayDiffCallback) {
-
-    class DayHolder(val binding: ItemDayBinding) : RecyclerView.ViewHolder(binding.root)
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): DayHolder {
-        val binding = ItemDayBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-        return DayHolder(binding)
-    }
-
-    override fun onBindViewHolder(holder: DayHolder, position: Int) {
-        val day = getItem(position)
-        val loc = Locale.forLanguageTag("ru")
-
-        holder.binding.textDayDate.text = Fmt.dateRu(day.date)
-
-        holder.binding.textDaySummary.text = if (day.overtimeHours > 0) {
-            String.format(loc, "Часы: %.2f · Переработка: %.2f ч", day.totalHours, day.overtimeHours)
-        } else {
-            String.format(loc, "Часы: %.2f", day.totalHours)
-        }
-
-        // Цвет часов: зелёный — норма или больше, красный — недобор,
-        // нейтральный — день не отмечен (0 часов)
-        val norm = normHours()
-        holder.binding.textDaySummary.setTextColor(
-            when {
-                day.totalHours >= norm -> MaterialColors.getColor(holder.binding.root, R.attr.statusOk)
-                day.totalHours > 0.0 -> MaterialColors.getColor(holder.binding.root, R.attr.statusBad)
-                else -> MaterialColors.getColor(
-                    holder.binding.root,
-                    com.google.android.material.R.attr.colorOnSurfaceVariant
-                )
-            }
-        )
-
-        val dayAmount = overtimeEarning(day)
-        holder.binding.textDayEarnings.text = when {
-            dayAmount > 0 -> "+${Fmt.money(dayAmount)} ₽"
-            dayAmount < 0 -> "-${Fmt.money(-dayAmount)} ₽"
-            else -> "—"
-        }
-        // Сумма окрашена в цвет часов: минус (недобор) — красный,
-        // плюс (переработка) — свой коричневый absenceText, без суммы — нейтральный
-        holder.binding.textDayEarnings.setTextColor(
-            when {
-                dayAmount > 0 -> MaterialColors.getColor(holder.binding.root, R.attr.absenceText)
-                dayAmount < 0 -> MaterialColors.getColor(holder.binding.root, R.attr.statusBad)
-                else -> MaterialColors.getColor(
-                    holder.binding.root,
-                    com.google.android.material.R.attr.colorOnSurfaceVariant
-                )
-            }
-        )
-
-        holder.binding.root.setOnClickListener { onClick(day) }
-    }
-
-    object DayDiffCallback : DiffUtil.ItemCallback<DayRecord>() {
-        override fun areItemsTheSame(oldItem: DayRecord, newItem: DayRecord): Boolean =
-            oldItem.id == newItem.id
-        override fun areContentsTheSame(oldItem: DayRecord, newItem: DayRecord): Boolean =
-            oldItem == newItem
     }
 }

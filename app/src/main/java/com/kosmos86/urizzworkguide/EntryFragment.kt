@@ -177,10 +177,12 @@ class EntryFragment : Fragment(), WorkAdapter.Listener {
     private fun settingsPrefs() =
         requireActivity().getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE)
 
-    private fun pay(): PayCalc.Params {
-        val d = Fmt.parse(selectedDate) ?: LocalDate.now()
-        return PayCalc.paramsFor(db, settingsPrefs(), d.year, d.monthValue)
-    }
+    private fun pay(): PayCalc.Params =
+        PayCalc.paramsForDate(
+            db,
+            requireContext().getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE),
+            runCatching { LocalDate.parse(selectedDate) }.getOrDefault(LocalDate.now())
+        )
 
     private fun totalHours(): Double {
         var total = 0.0

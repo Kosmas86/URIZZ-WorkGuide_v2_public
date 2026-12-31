@@ -9,7 +9,8 @@ import android.database.sqlite.SQLiteOpenHelper
 import java.time.LocalDate
 import java.util.Locale
 
-class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", null, 10) {
+class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", null, 11) {
+
     private val appContext = context.applicationContext
     companion object {
         @Volatile
@@ -76,6 +77,20 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", nul
                         "overtime_hours = ROUND(overtime_hours, 2), earnings = ROUND(earnings, 2)"
             )
         }
+        ,
+        { db ->
+            // v10 → v11: история настроек. Настройки меняются только текущей датой
+            // и применяются к текущим и будущим дням; прошлое не пересчитывается.
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS settings_history (" +
+                        "from_date TEXT PRIMARY KEY NOT NULL, " +
+                        "salary REAL NOT NULL, shifts_per_month REAL NOT NULL, " +
+                        "ndfl REAL NOT NULL, shift_hours REAL NOT NULL, " +
+                        "formula_json TEXT NOT NULL DEFAULT '')"
+            )
+            seedInitialSettingsHistory(db)
+        }
+
     )
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -83,8 +98,11 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", nul
         createDaysTable(db)
         createDayWorksTable(db)
         createCalendarDaysTable(db)
+        createSettingsHistoryTable(db)
         seedWorks(db)
+        seedInitialSettingsHistory(db)
     }
+
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         for (i in oldVersion until newVersion) {
@@ -118,6 +136,34 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", nul
     private fun createCalendarDaysTable(db: SQLiteDatabase) {
         db.execSQL("""CREATE TABLE IF NOT EXISTS calendar_days(date TEXT PRIMARY KEY, is_work INTEGER NOT NULL DEFAULT 0, kind INTEGER NOT NULL DEFAULT 0)""")
     }
+
+    private fun createSettingsHistoryTable(db: SQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS settings_history (" +
+                    "from_date TEXT PRIMARY KEY NOT NULL, " +
+                    "salary REAL NOT NULL, shifts_per_month REAL NOT NULL, " +
+                    "ndfl REAL NOT NULL, shift_hours REAL NOT NULL, " +
+                    "formula_json TEXT NOT NULL DEFAULT '')"
+        )
+    }
+
+    /** Стартовая запись из текущих prefs — чтобы старые дни не потеряли расчёт. */
+    private fun seedInitialSettingsHistory(db: SQLiteDatabase) {
+        val hasAny = db.rawQuery("SELECT COUNT(*) FROM settings_history", null)
+            .use { it.moveToFirst() && it.getInt(0) > 0 }
+        if (hasAny) return
+        val sp = appContext.getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE)
+        val cv = ContentValues().apply {
+            put("from_date", "1970-01-01")
+            put("salary", PreferencesHelper.getSalary(sp))
+            put("shifts_per_month", PreferencesHelper.getShiftsPerMonth(sp))
+            put("ndfl", PreferencesHelper.getNdfl(sp))
+            put("shift_hours", PreferencesHelper.getShiftHours(sp))
+            put("formula_json", sp.getString("formula_json", null) ?: "")
+        }
+        db.insertWithOnConflict("settings_history", null, cv, SQLiteDatabase.CONFLICT_IGNORE)
+    }
+
 
     private fun seedWorks(db: SQLiteDatabase) {
         WorkSeed.works.forEachIndexed { index, work ->
@@ -359,14 +405,68 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", nul
         } finally { db.endTransaction() }
     }
 
-    fun recalculateAllDays(prefs: SharedPreferences) {
+    /** Снимок настроек, действовавших на дату дня. */
+    fun settingsForDate(date: LocalDate): SettingsSnapshot {
+        readableDatabase.rawQuery(
+            "SELECT from_date, salary, shifts_per_month, ndfl, shift_hours, formula_json " +
+                    "FROM settings_history WHERE from_date <= ? ORDER BY from_date DESC LIMIT 1",
+            arrayOf(date.toString())
+        ).use { c ->
+            if (c.moveToFirst()) return SettingsSnapshot(
+                fromDate = c.getString(0),
+                salary = c.getDouble(1),
+                shiftsPerMonth = c.getDouble(2),
+                ndfl = c.getDouble(3),
+                shiftHours = c.getDouble(4),
+                operands = readOperandsSafe(c.getString(5))
+            )
+        }
+        // На случай пустой таблицы — дефолты
+        return SettingsSnapshot("1970-01-01", 28060.0, 21.0, 0.13, 8.0, PayCalc.defaultOperands())
+    }
+
+    private fun readOperandsSafe(json: String): List<Operand> {
+        if (json.isBlank()) return PayCalc.defaultOperands()
+        return try {
+            val arr = org.json.JSONArray(json)
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                Operand(
+                    name = o.optString("name", "Операнд"),
+                    percent = o.optDouble("percent", 0.0),
+                    base = o.optInt("base", 0),
+                    enabled = o.optBoolean("enabled", true)
+                )
+            }
+        } catch (e: Exception) {
+            PayCalc.defaultOperands()
+        }
+    }
+
+    /** Сохранить снимок текущих настроек с датой начала действия (только сегодня). */
+    fun saveSettingsSnapshot(fromDate: String, prefs: android.content.SharedPreferences) {
+        val cv = ContentValues().apply {
+            put("from_date", fromDate)
+            put("salary", PreferencesHelper.getSalary(prefs))
+            put("shifts_per_month", PreferencesHelper.getShiftsPerMonth(prefs))
+            put("ndfl", PreferencesHelper.getNdfl(prefs))
+            put("shift_hours", PreferencesHelper.getShiftHours(prefs))
+            put("formula_json", prefs.getString("formula_json", null) ?: "")
+        }
+        writableDatabase.insertWithOnConflict("settings_history", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+
+    fun recalculateAllDays(prefs: android.content.SharedPreferences) {
+        // Каждый день пересчитывается по настройкам СВОЕЙ даты.
+        // Смена настроек больше не меняет начисления задним числом.
         val db = writableDatabase
         db.beginTransaction()
         try {
             val days = getAllDays()
             for (day in days) {
                 val d = runCatching { LocalDate.parse(day.date) }.getOrNull() ?: continue
-                val p = PayCalc.paramsFor(this, prefs, d.year, d.monthValue)
+                val p = PayCalc.paramsForDate(this, appContext.getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE), d)
                 val newEarnings = Fmt.round2(PayCalc.dayGross(p, day.totalHours))
                 val newOvertime = Fmt.round2((day.totalHours - p.shiftHours).coerceAtLeast(0.0))
                 val cv = ContentValues().apply {
@@ -378,6 +478,7 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", nul
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
     }
+
 
 
     /** Одноразовый пересчёт после миграции 9→10. Вызывать после первого открытия базы. */

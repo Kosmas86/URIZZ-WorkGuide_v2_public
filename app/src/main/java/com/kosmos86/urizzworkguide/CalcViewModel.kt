@@ -132,6 +132,8 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---- Настройки: оклад, часы, НДФЛ, ФИО, табельный ----
+    // Настройки действуют с сегодняшнего дня: пишем снимок в settings_history,
+    // прошлое не пересчитывается (recalculateAllDays считает каждый день по его дате).
     fun saveSettings(salary: String, hours: String, ndfl: String, fio: String, tabNum: String, onDone: () -> Unit) {
         PreferencesHelper.setSalary(prefs, salary)
         PreferencesHelper.setShiftHours(prefs, hours)
@@ -139,11 +141,15 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
         PreferencesHelper.setUserFio(prefs, fio)
         PreferencesHelper.setUserTableNum(prefs, tabNum)
         viewModelScope.launch {
-            withContext(Dispatchers.IO) { db.recalculateAllDays(prefs) }
+            withContext(Dispatchers.IO) {
+                db.saveSettingsSnapshot(LocalDate.now().toString(), prefs)
+                db.recalculateAllDays(prefs)
+            }
             rebuild()
             onDone()
         }
     }
+
 
     // ---- Формула заработка ----
     fun saveOperand(op: Operand, index: Int) {

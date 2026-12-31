@@ -112,25 +112,20 @@ object ExcelExporter {
  </Worksheet>
 </Workbook>""")
 
-        val fileName = "Отчет_${safeFioForFile(fio)}_${sanitizeTab(tabNum)}_${Fmt.stamp()}.xls"
+        val fileName = "Отчет_${Fmt.safeForFileName(fio, 40, "Sotrudnik")}_" +
+                "${Fmt.safeForFileName(tabNum, 20, "0")}_${Fmt.stamp()}.xls"
         val bytes = xml.toString().toByteArray(Charsets.UTF_8)
 
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val values = ContentValues().apply {
-                put(MediaStore.Downloads.DISPLAY_NAME, fileName)
-                put(MediaStore.Downloads.MIME_TYPE, "application/vnd.ms-excel")
-            }
-            val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                ?: throw IllegalStateException("Не удалось создать файл")
-            context.contentResolver.openOutputStream(uri)!!.use { out -> out.write(bytes) }
-            uri
-        } else {
-            val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)!!
-            val file = File(dir, fileName)
-            file.writeBytes(bytes)
-            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-        }
+        val (uri, _) = FileSaver.saveToDownloads(
+            context,
+            fileName,
+            "application/vnd.ms-excel",
+            bytes,
+            appDirSub = Environment.DIRECTORY_DOWNLOADS
+        )
+        return uri
     }
+
 
     // ==========================================
     // СЛУЖЕБНЫЕ ФУНКЦИИ
@@ -141,16 +136,4 @@ object ExcelExporter {
         s.replace("&", "&amp;")
             .replace("<", "&lt;")
             .replace(">", "&gt;")
-
-    // Табельный номер в имени файла: только разрешённые символы
-    private fun sanitizeTab(tab: String): String =
-        tab.replace(Regex("[\\\\/:*?\"<>|\\s]"), "_").take(20)
-
-    // ФИО в имени файла: без пробелов и запрещённых символов
-    private fun safeFioForFile(fio: String): String =
-        fio.trim()
-            .replace(Regex("[\\\\/:*?\"<>|]"), "")
-            .replace(Regex("\\s+"), "_")
-            .take(40)
-            .ifBlank { "Sotrudnik" }
 }
