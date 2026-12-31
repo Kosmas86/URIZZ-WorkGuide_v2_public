@@ -18,7 +18,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:background="@drawable/bg_button"
+        android:background="@drawable/bg_card_inner"
         android:orientation="vertical"
         android:padding="16dp">
 
@@ -42,61 +42,52 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp">
 
-        <com.google.android.material.button.MaterialButton
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/button_edit_day"
             android:layout_width="0dp"
-            android:layout_height="0dp"
+            android:layout_height="52dp"
             android:layout_marginEnd="4dp"
-            android:background="@drawable/bg_button_ghost"
+            android:background="@drawable/bg_button"
             android:gravity="center"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
             android:paddingStart="4dp"
             android:paddingEnd="4dp"
             android:text="Изменить"
-            android:textColor="?attr/colorOnSurface"
-            android:textSize="16sp"
-            app:cornerRadius="14dp"
+            android:textColor="?attr/colorOnPrimary"
+            android:textSize="14sp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/button_copy_report"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <com.google.android.material.button.MaterialButton
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/button_copy_report"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="52dp"
             android:layout_marginStart="4dp"
             android:layout_marginEnd="4dp"
             android:background="@drawable/bg_button"
             android:gravity="center"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
             android:paddingStart="4dp"
             android:paddingEnd="4dp"
             android:text="Копировать отчёт"
-            android:textColor="?attr/colorOnSurface"
-            android:textSize="16sp"
-            app:cornerRadius="14dp"
+            android:textColor="?attr/colorOnPrimary"
+            android:textSize="14sp"
             app:layout_constraintEnd_toStartOf="@+id/button_delete_day"
             app:layout_constraintStart_toEndOf="@+id/button_edit_day"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <com.google.android.material.button.MaterialButton
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/button_delete_day"
             android:layout_width="0dp"
-            android:layout_height="0dp"
+            android:layout_height="52dp"
             android:layout_marginStart="4dp"
             android:background="@drawable/bg_button_danger"
             android:gravity="center"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
             android:paddingStart="4dp"
             android:paddingEnd="4dp"
             android:text="Удалить"
             android:textColor="?attr/danger"
-            android:textSize="16sp"
-            app:cornerRadius="14dp"
+            android:textSize="14sp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@+id/button_copy_report"

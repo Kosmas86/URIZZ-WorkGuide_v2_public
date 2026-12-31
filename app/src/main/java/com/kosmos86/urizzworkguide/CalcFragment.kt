@@ -28,6 +28,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.GridLayoutManager
 import com.google.android.material.color.MaterialColors
 import com.kosmos86.urizzworkguide.databinding.FragmentCalcSettingsBinding
+import com.kosmos86.urizzworkguide.databinding.ItemOperandBinding
 import kotlinx.coroutines.launch
 import java.util.Locale
 import com.google.android.material.R as MaterialR
@@ -188,31 +189,24 @@ class CalcFragment : Fragment() {
     private fun renderOperands(ops: List<Operand>) {
         binding.listOperands.removeAllViews()
         val loc = Locale.forLanguageTag("ru")
-        val textColor = getThemeColor(MaterialR.attr.colorOnSurface)
 
         ops.forEachIndexed { index, op ->
-            val row = LinearLayout(requireContext()).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, 12, 0, 12)
+            val b = ItemOperandBinding.inflate(layoutInflater, binding.listOperands, true)
+            b.textOperand.text = String.format(
+                loc, "%s — %.0f%% от %s%s",
+                op.name, op.percent, PayCalc.baseName(op.base), if (op.enabled) "" else " (выкл)"
+            )
+            b.textOperand.setOnClickListener { operandDialog(op, index) }
+            b.buttonDeleteOperand.setOnClickListener {
+                AlertDialog.Builder(requireContext())
+                    .setTitle("Удалить операнд")
+                    .setMessage("Убрать «${op.name}» из формулы?")
+                    .setPositiveButton("Удалить") { _, _ -> viewModel.removeOperandAt(index) }
+                    .setNegativeButton("Отмена", null).show()
             }
-            val label = TextView(requireContext()).apply {
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                text = String.format(loc, "%s — %.0f%% от %s%s", op.name, op.percent, PayCalc.baseName(op.base), if (op.enabled) "" else " (выкл)")
-                textSize = 15f; setTextColor(textColor); setOnClickListener { operandDialog(op, index) }
-            }
-            row.addView(label)
-            val del = Button(requireContext()).apply {
-                text = "✕"; minWidth = 0; setPadding(24, 0, 24, 0)
-                setOnClickListener {
-                    AlertDialog.Builder(requireContext())
-                        .setTitle("Удалить операнд")
-                        .setMessage("Убрать «${op.name}» из формулы?")
-                        .setPositiveButton("Удалить") { _, _ -> viewModel.removeOperandAt(index) }
-                        .setNegativeButton("Отмена", null).show()
-                }
-            }
-            row.addView(del); binding.listOperands.addView(row)
         }
     }
+
 
     private fun operandDialog(existing: Operand?, index: Int) {
         val ctx = requireContext()

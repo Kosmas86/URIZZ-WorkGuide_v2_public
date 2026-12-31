@@ -12,4 +12,6 @@
     <attr name="cardStroke" format="color" />
     <attr name="shadowColor" format="color" />
     <attr name="ghostBg" format="color" />
+    <attr name="cardInnerBg" format="color" />
+
 </resources>

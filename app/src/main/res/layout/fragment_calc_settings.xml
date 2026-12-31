@@ -268,17 +268,15 @@
             android:layout_marginTop="12dp"
             android:orientation="horizontal">
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btn_fill"
                 android:layout_width="0dp"
                 android:layout_height="52dp"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_button"
-                android:backgroundTint="@null"
                 android:foreground="?attr/selectableItemBackground"
-                android:insetLeft="0dp"
-                android:insetRight="0dp"
+                android:stateListAnimator="@null"
                 android:maxLines="1"
                 android:paddingStart="0dp"
                 android:paddingEnd="0dp"
@@ -286,42 +284,41 @@
                 android:textColor="?attr/colorOnPrimary"
                 android:textSize="15sp" />
 
-            <Button
+
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/button_autofill_year"
                 android:layout_width="0dp"
                 android:layout_height="52dp"
                 android:layout_marginStart="4dp"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_button_ghost"
-                android:backgroundTint="@null"
+                android:background="@drawable/bg_button"
                 android:foreground="?attr/selectableItemBackground"
-                android:insetLeft="0dp"
-                android:insetRight="0dp"
+                android:stateListAnimator="@null"
                 android:maxLines="1"
                 android:paddingStart="0dp"
                 android:paddingEnd="0dp"
                 android:text="Год"
-                android:textColor="?attr/colorOnSurface"
+                android:textColor="?attr/colorOnPrimary"
                 android:textSize="15sp" />
 
-            <Button
+
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btn_clear_month"
                 android:layout_width="0dp"
                 android:layout_height="52dp"
                 android:layout_marginStart="4dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_button_ghost"
-                android:backgroundTint="@null"
+                android:background="@drawable/bg_button_danger"
                 android:foreground="?attr/selectableItemBackground"
-                android:insetLeft="0dp"
-                android:insetRight="0dp"
+                android:stateListAnimator="@null"
                 android:maxLines="1"
                 android:paddingStart="0dp"
                 android:paddingEnd="0dp"
                 android:text="Сброс"
                 android:textColor="?attr/danger"
                 android:textSize="15sp" />
+
         </LinearLayout>
 
 
@@ -498,15 +495,18 @@
                 android:textColor="?attr/colorOnSurface"
                 android:textColorHint="?attr/colorOnSurfaceVariant" />
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/button_save"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="52dp"
                 android:layout_marginTop="12dp"
                 android:background="@drawable/bg_button"
+                android:foreground="?attr/selectableItemBackground"
+                android:stateListAnimator="@null"
                 android:text="Сохранить настройки"
                 android:textColor="?attr/colorOnPrimary"
-                android:textSize="16sp"/>
+                android:textSize="16sp" />
+
         </LinearLayout>
 
         <!-- 9. ФОРМУЛА ЗАРАБОТКА -->
@@ -539,28 +539,33 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:background="@drawable/bg_card"
+                android:background="@drawable/bg_card_plain"
                 android:orientation="vertical" />
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/button_add_operand"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="52dp"
                 android:layout_marginTop="8dp"
-                android:background="@drawable/bg_button_ghost"
+                android:background="@drawable/bg_button"
+                android:foreground="?attr/selectableItemBackground"
+                android:stateListAnimator="@null"
                 android:text="＋ Добавить операнд"
-                android:textColor="?attr/colorOnSurface"
-                android:textSize="16sp"/>
+                android:textColor="?attr/colorOnPrimary"
+                android:textSize="16sp" />
 
-            <Button
+
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/button_reset_formula"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="52dp"
                 android:layout_marginTop="4dp"
-                android:background="@drawable/bg_button_ghost"
+                android:background="@drawable/bg_button"
+                android:foreground="?attr/selectableItemBackground"
+                android:stateListAnimator="@null"
                 android:text="Вернуть стандартную формулу"
-                android:textColor="?attr/colorOnSurface"
-                android:textSize="16sp"/>
+                android:textColor="?attr/colorOnPrimary"
+                android:textSize="16sp" />
 
             <TextView
                 android:id="@+id/text_rate_info"

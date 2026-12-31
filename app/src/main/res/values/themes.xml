@@ -209,7 +209,7 @@
         <item name="colorPrimary">@color/sky_dark_primary</item>
         <item name="colorOnPrimary">@color/sky_dark_on_primary</item>
         <item name="colorSurface">@color/sky_dark_surface</item>
-        <item name="colorOnSurface">@color/sky_dark_on_surface</item>
+        <item name="colorOnSurface">#C8D5DD</item>
         <item name="colorSurfaceVariant">@color/sky_dark_surface_variant</item>
         <item name="colorOnSurfaceVariant">@color/sky_dark_on_surface_variant</item>
         <item name="android:colorBackground">@color/sky_dark_bg</item>
@@ -252,7 +252,9 @@
     </style>
 
     <!-- Алиас для AndroidManifest -->
-    <style name="Theme.URIZZWorkGuide" parent="Theme.URIZZ.Light.Gold" />
+    <style name="Theme.URIZZWorkGuide" parent="Theme.URIZZ.Light.Gold">
+        <item name="materialButtonStyle">@style/Widget.App.MaterialButton</item>
+    </style>
 
     <!-- Индикатор BottomNavigationView -->
     <style name="NavPill" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
@@ -261,6 +263,22 @@
     <style name="NavPill.Dark" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
         <item name="android:color">@color/nav_pill_bg_dark</item>
     </style>
+
+    <!-- Material-кнопки: единый стиль «тень + плоское лицо», как у свотчей палитры -->
+    <style name="Widget.App.MaterialButton" parent="Widget.MaterialComponents.Button">
+        <item name="android:background">@drawable/bg_button</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:textColor">?attr/colorOnPrimary</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingLeft">20dp</item>
+        <item name="android:paddingRight">20dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
 
     <!-- Обёртка для PopupMenu из HistoryFragment -->
     <style name="CustomPopupMenu" parent="Widget.Material3.PopupMenu">

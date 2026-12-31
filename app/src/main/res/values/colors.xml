@@ -1,6 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- ================================================================
+    СПРАВОЧНИК ЦВЕТОВ: что где используется (по всем палитрам суффикс одинаковый)
+
+    _primary            — цвет акцента палитры:
+                            кнопки с фоном bg_button (Сохранить день/настройки,
+                            Месяц, + Добавить операнд, Вернуть стандартную формулу);
+                            заливка рабочего дня календаря (CalendarAdapter, fill = accent);
+                            стрелки спиннера и шевроны месяцев (ic_arrow_drop_down,
+                            ic_chevron_left/right), разделитель recent (divider_recent);
+                            сумма заработка в карточке дня (item_day, text_day_earnings);
+                            активный пункт нижней навигации (color/nav_item.xml);
+                            сектор свотча палитры (CalcFragment, quadrantSwatch).
+    _on_primary         — текст на акцентных кнопках (bg_button) и на рабочем дне календаря.
+    _surface            — фон карточек bg_card, bg_card_plain, bg_card_shadow,
+                            контейнер переключателя тем bg_segment_container,
+                            фон попапа спиннера bg_spinner_popup.
+    _on_surface         — основной текст всех карточек и полей (textColor почти везде),
+                            текст кнопки ✕ операнда (item_operand).
+    _surface_variant    — второй сектор свотча (colors[1], нижне-левый, CalcFragment).
+    _on_surface_variant — вторичный текст: подписи полей, пункты списков работ
+                            (item_add_work, item_edit_work, item_group_header),
+                            пустая звезда (ic_star_empty), неактивный пункт навигации,
+                            текст нерабочего дня календаря (textSecondary).
+    _bg                 — фон всех экранов (android:colorBackground/windowBackground):
+                            activity_main, fragment_home, fragment_history,
+                            fragment_entry, fragment_calc_settings,
+                            activity_day_detail, activity_yearly_report, activity_work_info.
+    _tile_bg            — заливка нерабочего/праздничного дня календаря (CalendarAdapter),
+                            фон выбранной половинки переключателя тем (bg_segment_selected).
+    _text_secondary     — подпись неактивной половинки переключателя Светлая/Тёмная
+                            (CalcFragment, setupThemeSwitch).
+    _danger             — красный текст: кнопка «Сброс» (bg_button_danger),
+                            кнопки «Удалить» дня (DayDetail).
+    _danger_bg          — заливка кнопки «Сброс» (bg_button_danger).
+    _absence            — заливка больничного/отпуска в календаре (CalendarAdapter).
+    _absence_text       — текст на больничном/отпуске (CalendarAdapter).
+    _star_gold          — рамка выбранного свотча палитры (CalcFragment, quadrantSwatch).
+    _status_ok          — зелёная плашка «+… к прошлому месяцу» на главной
+                            (HomeFragment, text_compare + bg_pill).
+    _status_bad         — красная плашка «−… к прошлому месяцу» (там же).
+    _card_stroke        — контур всех карточек (bg_card, bg_card_inner*,
+                            bg_card_shadow, bg_segment_*), кнопок (bg_button*),
+                            полей ввода (bg_input), свотчей и точек выбора.
+    _shadow             — тень-подложка под всеми кнопками (bg_button*) и
+                            карточками с тенью (bg_card_shadow, bg_segment_container).
+    _ghost              — фон полей ввода (bg_input) и ghost-кнопок
+                            (bg_button_ghost: ✕ операндов, Год).
+    nav_pill_bg_*       — плашка нижней навигации.
+    -->
+
     <!-- ========== GOLD LIGHT ========== -->
     <color name="gold_light_primary">#F7BA1E</color>
     <color name="gold_light_on_primary">#2B292E</color>
