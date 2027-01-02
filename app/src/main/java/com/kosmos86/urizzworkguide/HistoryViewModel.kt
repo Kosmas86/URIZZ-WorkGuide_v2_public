@@ -34,90 +34,35 @@ class HistoryViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(HistoryUiState())
     val state: StateFlow<HistoryUiState> = _state
 
-    // ---- Загрузка периода ----
+    // ---- Загрузка периода (расчёт — единый Settlement) ----
     fun load(from: String, to: String) {
         viewModelScope.launch {
             val state = withContext(Dispatchers.IO) {
-                val days = db.getDaysBetween(from, to)
-                val today = LocalDate.now()
-                val paramsCache = mutableMapOf<Pair<Int, Int>, PayCalc.Params>()
-                fun paramsFor(date: LocalDate): PayCalc.Params =
-                    paramsCache.getOrPut(date.year to date.monthValue) {
-                        PayCalc.paramsForDate(db, prefs, date)
-                    }
+                val res = Settlement.build(db, prefs, from, to)
 
-                val over = mutableMapOf<Long, Double>()
-                val info = mutableMapOf<Long, DayCardInfo>()
-                var finalGross = 0.0
-                var uncoveredMoney = 0.0
-                var hasClosed = false
-
-                days.groupBy { d ->
-                    (Fmt.parse(d.date) ?: today).let { it.year to it.monthValue }
-                }.forEach { (ym, list) ->
-                    if (MonthSettle.isClosed(ym.first, ym.second, today)) {
-                        hasClosed = true
-                        val p = paramsFor(LocalDate.of(ym.first, ym.second, 1))
-                        val s = MonthSettle.settle(list, p, today)
-                        finalGross += s.finalGross
-                        uncoveredMoney += s.uncoveredMoney
-                        list.forEach { d ->
-                            over[d.id] = s.adjustments[d.id] ?: d.earnings
-                            val card = DayCardInfo(
-                                closedMonth = true,
-                                adjustedEarnings = s.adjustments[d.id],
-                                coveredHours = s.coveredByDay[d.id]?.takeIf { it > 0 },
-                                uncoveredHours = s.uncoveredByDay[d.id]?.takeIf { it > 0 },
-                                strippedHours = s.strippedByDay[d.id]?.takeIf { it > 0 }
-                            )
-                            info[d.id] = card
-                        }
-                    } else {
-                        list.forEach { d ->
-                            val date = Fmt.parse(d.date) ?: return@forEach
-                            val p = paramsFor(date)
-                            val amount = when {
-                                d.overtimeHours > 0.0 -> d.overtimeHours * PayCalc.overHour(p)
-                                d.totalHours < p.shiftHours ->
-                                    -((p.shiftHours - d.totalHours) * PayCalc.normHour(p))
-                                else -> 0.0
-                            }
-                            over[d.id] = Fmt.round2(amount)
-                            if (d.totalHours in 0.0..p.shiftHours) {
-                                info[d.id] = DayCardInfo(uncoveredHours = p.shiftHours - d.totalHours)
-                            }
-                        }
-                    }
+                // overEarnings — в GROSS: фрагмент сам прогоняет через displayAmount
+                val over = res.rows.associate { r ->
+                    r.record.id to (if (r.closedMonth) (r.adjustedEarnings ?: r.record.earnings) else (r.deltaEarnings ?: 0.0))
                 }
-
-                // Рабочие дни периода без записей (справочно, без денег):
-                // календарь со статусом «рабочий», дата уже наступила или сегодня,
-                // но записи в days за эту дату нет
-                var missing = 0
-                val recordDates = days.map { it.date }.toSet()
-                val start = Fmt.parse(from)
-                val end = Fmt.parse(to)
-                if (start != null && end != null) {
-                    var monthCursor = start.withDayOfMonth(1)
-                    while (!monthCursor.isAfter(end)) {
-                        db.getMonthCalendar(monthCursor.year, monthCursor.monthValue)
-                            .forEach { (date, cal) ->
-                                val d = Fmt.parse(date) ?: return@forEach
-                                if (cal.first &&
-                                    !d.isBefore(start) && !d.isAfter(end) &&
-                                    !d.isAfter(today) &&
-                                    date !in recordDates
-                                ) missing++
-                            }
-                        monthCursor = monthCursor.plusMonths(1)
-                    }
+                // dayInfo — в режиме отображения («на руки»), адаптер показывает как есть
+                val info = res.rows.associate { r ->
+                    r.record.id to DayCardInfo(
+                        closedMonth = r.closedMonth,
+                        adjustedEarnings = r.adjustedEarnings?.let { PayCalc.displayAmount(prefs, it) },
+                        coveredHours = r.coveredHours,
+                        uncoveredHours = r.uncoveredHours,
+                        strippedHours = r.strippedHours
+                    )
                 }
 
                 HistoryUiState(
-                    days, over, info,
-                    if (hasClosed) Fmt.round2(finalGross) else null,
-                    uncoveredMoney,
-                    missing
+                    days = res.rows.map { it.record },
+                    overEarnings = over,
+                    dayInfo = info,
+                    // Плашка — в том же режиме, что карточки
+                    finalGross = res.finalGross?.let { PayCalc.displayAmount(prefs, it) },
+                    uncoveredMoney = PayCalc.displayAmount(prefs, res.uncoveredMoney),
+                    missingWorkDays = res.missingWorkDays
                 )
             }
             _state.value = state
@@ -125,16 +70,22 @@ class HistoryViewModel(app: Application) : AndroidViewModel(app) {
     }
 
 
-
-    // ---- Excel: возвращает число дней или 0, если за период пусто ----
+    // ---- Excel: единый расчёт Settlement; возвращает число дней или 0 ----
     suspend fun exportExcel(fio: String, tabNum: String, from: String?, to: String?): Int =
         withContext(Dispatchers.IO) {
-            val days = if (from == null || to == null) db.getAllDays() else db.getDaysBetween(from, to)
-            if (days.isEmpty()) return@withContext 0
+            val all = if (from == null || to == null) db.getAllDays() else db.getDaysBetween(from, to)
+            if (all.isEmpty()) return@withContext 0
+
+            // Для «весь период» границы берём по фактическим записям
+            val f = from ?: all.minOf { it.date }
+            val t = to ?: all.maxOf { it.date }
+
+            val settlement = Settlement.build(db, prefs, f, t)
             val userId = PreferencesHelper.getUserId(prefs)
-            ExcelExporter.export(getApplication(), fio, tabNum, userId, days, db)
-            days.size
+            ExcelExporter.export(getApplication(), prefs, fio, tabNum, userId, settlement, db)
+            settlement.rows.size
         }
+
 
     // ---- Тело CSV целиком на IO; null — если за период пусто ----
     suspend fun buildCsvBody(fio: String, tabNum: String, from: String?, to: String?): String? =

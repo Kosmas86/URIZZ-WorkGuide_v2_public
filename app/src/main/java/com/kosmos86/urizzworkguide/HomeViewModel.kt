@@ -15,6 +15,7 @@ import java.util.Locale
 /**
  * ViewModel главного экрана: расчёт дохода за период, топ работ,
  * прогресс смен и сравнение с прошлым месяцем.
+ * Все деньги — по единому расчёту Settlement (за facets, Excel, CSV и история).
  * Фрагмент только собирает диапазон и показывает данные из state.
  */
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
@@ -28,32 +29,35 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun load(from: String, to: String, isCurrentMonth: Boolean) {
         viewModelScope.launch {
-            val p = PayCalc.fromPrefs(prefs)
-
             val data = withContext(Dispatchers.IO) {
-                val days = db.getDaysBetween(from, to)
-                val income = days.sumOf { it.earnings }
+                val res = Settlement.build(db, prefs, from, to)
 
-                // Переработка, её заработок и нормо-часы — по параметрам месяца каждого дня,
-                // как в истории: смены берём из базы, а не из настроек.
-                // Нормо-часы дня = первые shiftHours смены (если смена короче — все её часы)
-                val paramsCache = mutableMapOf<Pair<Int, Int>, PayCalc.Params>()
-                var over = 0.0
-                var overEarnSum = 0.0
-                var normEarnSum = 0.0
+                // Крупная сумма: закрытый месяц — итог с зачётом,
+                // живой — сырая база дней плюс дельты
+                val grossTotal = res.finalGross ?: Fmt.round2(
+                    res.rows.sumOf { it.record.earnings + (it.deltaEarnings ?: 0.0) }
+                )
+
+                // Разложение на нормо-часы и переработку — по снимкам настроек месяца,
+                // тем же ставкам, что использовал Settlement при расчёте итога
                 var normHours = 0.0
-                days.forEach { d ->
-                    val date = Fmt.parse(d.date) ?: return@forEach
-                    val pd = paramsCache.getOrPut(date.year to date.monthValue) {
-                        PayCalc.paramsFor(db, prefs, date.year, date.monthValue)
-                    }
-                    val nh = d.totalHours.coerceAtMost(pd.shiftHours)
-                    val o = (d.totalHours - pd.shiftHours).coerceAtLeast(0.0)
-                    normHours += nh
-                    over += o
-                    overEarnSum += o * PayCalc.overHour(pd)
-                    normEarnSum += nh * PayCalc.normHour(pd)
+                var overHours = 0.0
+                var overEarn = 0.0
+                res.rows.forEach { r ->
+                    val date = runCatching { LocalDate.parse(r.record.date) }.getOrNull()
+                        ?: return@forEach
+                    val p = PayCalc.paramsForDate(db, prefs, date)
+                    val base = r.record.totalHours.coerceAtMost(p.shiftHours)
+                    val over = ((r.record.totalHours - p.shiftHours).coerceAtLeast(0.0) -
+                            (r.strippedHours ?: 0.0)).coerceAtLeast(0.0)
+                    normHours += base + (r.coveredHours ?: 0.0)
+                    overHours += over
+                    overEarn += over * PayCalc.overHour(p)
                 }
+                normHours = Fmt.round2(normHours)
+                overHours = Fmt.round2(overHours)
+                overEarn = Fmt.round2(overEarn)
+                val normEarn = Fmt.round2(grossTotal - overEarn)
 
                 // Прогресс смен (только в режиме «Текущий месяц»)
                 var planned = 0
@@ -62,24 +66,28 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                     planned = db.workDaysInMonth(now.year, now.monthValue)
                 }
 
-                // Сравнение с прошлым месяцем
+                // Сравнение с прошлым месяцем — тоже по Settlement
                 var prevDiff: Double? = null
                 var prevPct = 0.0
                 if (isCurrentMonth) {
                     val prev = LocalDate.now().minusMonths(1)
-                    val prefix = String.format(Locale.US, "%04d-%02d", prev.year, prev.monthValue)
-                    val prevDays = db.getAllDays().filter { it.date.startsWith(prefix) }
-                    if (prevDays.isNotEmpty()) {
-                        val old = prevDays.sumOf { it.earnings }
-                        prevDiff = income - old
-                        prevPct = if (old > 0) prevDiff / old * 100 else 0.0
+                    val pf = String.format(Locale.US, "%04d-%02d-01", prev.year, prev.monthValue)
+                    val pl = String.format(Locale.US, "%04d-%02d-%02d",
+                        prev.year, prev.monthValue, prev.lengthOfMonth())
+                    val prevRes = Settlement.build(db, prefs, pf, pl)
+                    val prevGross = prevRes.finalGross ?: Fmt.round2(
+                        prevRes.rows.sumOf { it.record.earnings + (it.deltaEarnings ?: 0.0) }
+                    )
+                    if (prevGross > 0.0) {
+                        prevDiff = Fmt.round2(grossTotal - prevGross)
+                        prevPct = prevDiff / prevGross * 100
                     }
                 }
 
                 // Топ работ периода
                 val totals = mutableMapOf<Long, Double>()
-                days.forEach { d ->
-                    db.getDayWorks(d.id).forEach { line ->
+                res.rows.forEach { r ->
+                    db.getDayWorks(r.record.id).forEach { line ->
                         totals[line.work.id] = (totals[line.work.id] ?: 0.0) + line.qty
                     }
                 }
@@ -89,53 +97,62 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                     String.format(loc, "%s  %s   ×%s", w?.code ?: "?", w?.name ?: "", Fmt.qty(qty))
                 }
 
+                // Последние дни: суммы после зачёта, в GROSS —
+                // фрагмент сам приводит их к режиму отображения
+                val recent = res.rows.sortedByDescending { it.record.date }.take(3).map { r ->
+                    val amount = r.adjustedEarnings
+                        ?: (r.record.earnings + (r.deltaEarnings ?: 0.0))
+                    r.record.copy(earnings = Fmt.round2(amount))
+                }
+
                 Data(
-                    daysInPeriod = days.size,
-                    income = income,
+                    grossTotal = grossTotal,
                     normHours = normHours,
-                    normEarn = normEarnSum,
-                    overtime = over,
-                    overtimeEarn = overEarnSum,
+                    normEarn = normEarn,
+                    overHours = overHours,
+                    overEarn = overEarn,
+                    daysInPeriod = res.rows.size,
                     planned = planned,
                     prevDiff = prevDiff,
                     prevPct = prevPct,
                     top = top,
-                    recentDays = db.getAllDays().take(3)
+                    recentDays = recent
                 )
             }
-            val showNet = PreferencesHelper.isShowNet(prefs)
 
+            // Главный экран всегда показывает ОБА режима сразу:
+            // большая цифра и блок 2×2 — «на руки», строка под ней — gross.
+            // Настройка «показывать с вычетом НДФЛ» здесь не применяется.
+            // getNdfl возвращает долю (0.13), а не проценты — как в PayCalc.net/displayAmount.
+            val ndflRate = PreferencesHelper.getNdfl(prefs)
+            val netOf: (Double) -> Double = { Fmt.round2(it * (1 - ndflRate)) }
 
             _state.value = HomeState(
-                incomeNet = Fmt.money(if (showNet) PayCalc.net(p, data.income) else data.income) + " ₽",
-                incomeGross = if (showNet)
-                    "До вычета НДФЛ: ${Fmt.money(data.income)} ₽"
-                else
-                    "На руки (без НДФЛ): ${Fmt.money(PayCalc.net(p, data.income))} ₽",
+                incomeNet = Fmt.money(netOf(data.grossTotal)) + " ₽",
+                incomeGross = "До вычета НДФЛ: ${Fmt.money(data.grossTotal)} ₽",
                 totalHours = "${Fmt.hours(data.normHours)} ч",
-                result = Fmt.money(if (showNet) PayCalc.net(p, data.normEarn) else data.normEarn) + " ₽",
-                overtime = "${Fmt.hours(data.overtime)} ч",
-                overtimeEarn = Fmt.money(if (showNet) PayCalc.net(p, data.overtimeEarn) else data.overtimeEarn) + " ₽",
+                result = Fmt.money(netOf(data.normEarn)) + " ₽",
+                overtime = "${Fmt.hours(data.overHours)} ч",
+                overtimeEarn = Fmt.money(netOf(data.overEarn)) + " ₽",
                 daysInPeriod = data.daysInPeriod,
                 planned = data.planned,
-                prevDiff = data.prevDiff?.let { if (showNet) Fmt.round2(it * (1 - p.ndfl)) else it },
+                prevDiff = data.prevDiff?.let { netOf(it) },
                 prevPct = data.prevPct,
                 top = data.top,
                 recentDays = data.recentDays
             )
-
         }
     }
 
 
     // Носитель сырых данных из фона — до форматирования в строки
     private data class Data(
-        val daysInPeriod: Int,
-        val income: Double,
+        val grossTotal: Double,
         val normHours: Double,
         val normEarn: Double,
-        val overtime: Double,
-        val overtimeEarn: Double,
+        val overHours: Double,
+        val overEarn: Double,
+        val daysInPeriod: Int,
         val planned: Int,
         val prevDiff: Double?,
         val prevPct: Double,

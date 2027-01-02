@@ -90,7 +90,7 @@ class HistoryFragment : Fragment() {
                     val sb = StringBuilder()
                     if (st.finalGross != null) {
                         sb.append("Итог с зачётом: ${Fmt.money(st.finalGross)} ₽")
-                        if (st.uncoveredMoney > 0.0) {
+                        if (st.uncoveredMoney != 0.0) {
                             sb.append(" · Непокрытый недобор: ${Fmt.money(kotlin.math.abs(st.uncoveredMoney))} ₽")
                         }
                     }
@@ -128,7 +128,7 @@ class HistoryFragment : Fragment() {
     private fun setupPeriodSpinner() {
         val periodAdapter = ArrayAdapter(
             requireContext(), R.layout.item_spinner,
-            listOf("Текущий месяц", "Прошлый месяц", "Период с.. по..")
+            listOf("Текущий месяц", "Прошлый месяц", "Указать период")
         )
         periodAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown)
         binding.spinnerPeriod.adapter = periodAdapter

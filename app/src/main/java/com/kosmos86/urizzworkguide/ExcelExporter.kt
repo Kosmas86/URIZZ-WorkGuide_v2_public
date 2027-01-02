@@ -1,34 +1,30 @@
 package com.kosmos86.urizzworkguide
 
-import android.content.ContentValues
 import android.content.Context
+import android.content.SharedPreferences
 import android.net.Uri
-import android.os.Build
 import android.os.Environment
-import android.provider.MediaStore
-import androidx.core.content.FileProvider
-import java.io.File
 import java.util.Locale
 
 object ExcelExporter {
 
     // ==========================================
-    // ЭКСПОРТ EXCEL: ПОЛНЫЕ ДАННЫЕ БЕЗ ОТПРАВКИ
-    // Файл формируется и сохраняется в «Загрузки» локально,
-    // шторка «Поделиться» не открывается
+    // ЭКСПОРТ EXCEL ПО ЕДИНОМУ РАСЧЁТУ (Settlement)
+    // Заработок — начисление (gross), как в бухгалтерии;
+    // колонка «На руки» — с вычетом НДФЛ из настроек.
     // ==========================================
     fun export(
         context: Context,
+        prefs: SharedPreferences,
         fio: String,
         tabNum: String,
         userId: String,
-        days: List<DayRecord>,
+        settlement: Settlement.Result,
         db: DbHelper
     ): Uri {
-        // Числовые ячейки SpreadsheetML обязаны быть с точкой (xsd:decimal).
-        // С русской локалью форматирование даёт "1234,56" — часть версий Excel
-        // читает такие ячейки как текст, и ИТОГО перестаёт считаться.
+        // Числовые ячейки SpreadsheetML обязаны быть с точкой (xsd:decimal)
         val loc = Locale.US
+        val ndfl = PreferencesHelper.getNdfl(prefs)
 
         val xml = StringBuilder()
         xml.append("""<?xml version="1.0"?>
@@ -55,7 +51,9 @@ object ExcelExporter {
     <Cell><Data ss:Type="String">Дата</Data></Cell>
     <Cell><Data ss:Type="String">Часы</Data></Cell>
     <Cell><Data ss:Type="String">Переработка ч</Data></Cell>
+    <Cell><Data ss:Type="String">Зачёт ч</Data></Cell>
     <Cell><Data ss:Type="String">Заработок</Data></Cell>
+    <Cell><Data ss:Type="String">На руки</Data></Cell>
     <Cell><Data ss:Type="String">Примечание</Data></Cell>
     <Cell><Data ss:Type="String">Код</Data></Cell>
     <Cell><Data ss:Type="String">Наименование</Data></Cell>
@@ -67,30 +65,44 @@ object ExcelExporter {
 
         var sumHours = 0.0
         var sumOvertime = 0.0
+        var sumSettle = 0.0
         var sumEarnings = 0.0
+        var sumNet = 0.0
 
-        for (day in days) {
-            // Итоги дня
-            sumHours += day.totalHours
-            sumOvertime += day.overtimeHours
-            sumEarnings += day.earnings
+        for (row in settlement.rows) {
+            val d = row.record
+
+            val earn = row.adjustedEarnings ?: (d.earnings + (row.deltaEarnings ?: 0.0))
+            val net = Fmt.round2(earn * (1 - ndfl))
+            val settleHours = row.coveredHours ?: (row.strippedHours?.let { -it } ?: 0.0)
+
+            var note = d.note
+            if (row.uncoveredHours != null) {
+                note = (if (note.isBlank()) "" else "$note. ") +
+                        "Непокрытый недобор ${String.format(loc, "%.2f", row.uncoveredHours)} ч"
+            }
+
+            sumHours += d.totalHours
+            sumOvertime += d.overtimeHours
+            sumSettle += settleHours
+            sumEarnings += earn
+            sumNet += net
 
             xml.append("   <Row>\n")
-            xml.append("    <Cell><Data ss:Type=\"String\">${Fmt.dateRu(day.date)}</Data></Cell>\n")
-            xml.append("    <Cell><Data ss:Type=\"Number\">${String.format(loc, "%.2f", day.totalHours)}</Data></Cell>\n")
-            xml.append("    <Cell><Data ss:Type=\"Number\">${String.format(loc, "%.2f", day.overtimeHours)}</Data></Cell>\n")
-            xml.append("    <Cell><Data ss:Type=\"Number\">${String.format(loc, "%.2f", day.earnings)}</Data></Cell>\n")
-            xml.append("    <Cell><Data ss:Type=\"String\">${escapeXml(day.note)}</Data></Cell>\n")
+            xml.append("    <Cell><Data ss:Type=\"String\">${Fmt.dateRu(d.date)}</Data></Cell>\n")
+            xml.append("    <Cell><Data ss:Type=\"Number\">${String.format(loc, "%.2f", d.totalHours)}</Data></Cell>\n")
+            xml.append("    <Cell><Data ss:Type=\"Number\">${String.format(loc, "%.2f", d.overtimeHours)}</Data></Cell>\n")
+            xml.append("    <Cell><Data ss:Type=\"Number\">${String.format(loc, "%.2f", settleHours)}</Data></Cell>\n")
+            xml.append("    <Cell><Data ss:Type=\"Number\">${String.format(loc, "%.2f", earn)}</Data></Cell>\n")
+            xml.append("    <Cell><Data ss:Type=\"Number\">${String.format(loc, "%.2f", net)}</Data></Cell>\n")
+            xml.append("    <Cell><Data ss:Type=\"String\">${escapeXml(note)}</Data></Cell>\n")
             xml.append("   </Row>\n")
 
-            // Выполненные работы
-            db.getDayWorks(day.id).forEach { line ->
+            // Выполненные работы: 7 пустых ячеек до колонки «Код»
+            db.getDayWorks(d.id).forEach { line ->
                 xml.append("   <Row>\n")
-                xml.append("    <Cell><Data ss:Type=\"String\">${Fmt.dateRu(day.date)}</Data></Cell>\n")
-                xml.append("    <Cell></Cell>\n")
-                xml.append("    <Cell></Cell>\n")
-                xml.append("    <Cell></Cell>\n")
-                xml.append("    <Cell></Cell>\n")
+                xml.append("    <Cell><Data ss:Type=\"String\">${Fmt.dateRu(d.date)}</Data></Cell>\n")
+                for (i in 1..6) xml.append("    <Cell></Cell>\n")
                 xml.append("    <Cell><Data ss:Type=\"String\">${escapeXml(line.work.code)}</Data></Cell>\n")
                 xml.append("    <Cell><Data ss:Type=\"String\">${escapeXml(line.work.name)}</Data></Cell>\n")
                 xml.append("    <Cell><Data ss:Type=\"Number\">${String.format(loc, "%.2f", line.work.hours)}</Data></Cell>\n")
@@ -105,7 +117,9 @@ object ExcelExporter {
         xml.append("    <Cell><Data ss:Type=\"String\">ИТОГО</Data></Cell>\n")
         xml.append("    <Cell><Data ss:Type=\"Number\">${String.format(loc, "%.2f", sumHours)}</Data></Cell>\n")
         xml.append("    <Cell><Data ss:Type=\"Number\">${String.format(loc, "%.2f", sumOvertime)}</Data></Cell>\n")
+        xml.append("    <Cell><Data ss:Type=\"Number\">${String.format(loc, "%.2f", sumSettle)}</Data></Cell>\n")
         xml.append("    <Cell><Data ss:Type=\"Number\">${String.format(loc, "%.2f", sumEarnings)}</Data></Cell>\n")
+        xml.append("    <Cell><Data ss:Type=\"Number\">${String.format(loc, "%.2f", sumNet)}</Data></Cell>\n")
         xml.append("   </Row>\n")
 
         xml.append("""  </Table>
@@ -126,12 +140,6 @@ object ExcelExporter {
         return uri
     }
 
-
-    // ==========================================
-    // СЛУЖЕБНЫЕ ФУНКЦИИ
-    // ==========================================
-
-    // Экранирование спецсимволов XML в текстовых полях
     private fun escapeXml(s: String): String =
         s.replace("&", "&amp;")
             .replace("<", "&lt;")

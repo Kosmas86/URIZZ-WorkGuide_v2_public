@@ -83,8 +83,14 @@ class YearReportViewModel(app: Application) : AndroidViewModel(app) {
         val y = _state.value.year
         val days = db.getDaysBetween("$y-01-01", "$y-12-31")
         if (days.isEmpty()) return@withContext 0
+
+        // Границы периода — по фактическим записям года
+        val f = days.minOf { it.date }
+        val t = days.maxOf { it.date }
+
+        val settlement = Settlement.build(db, prefs, f, t)
         val userId = PreferencesHelper.getUserId(prefs)
-        ExcelExporter.export(getApplication(), fio, tabNum, userId, days, db)
+        ExcelExporter.export(getApplication(), prefs, fio, tabNum, userId, settlement, db)
         days.size
     }
 
