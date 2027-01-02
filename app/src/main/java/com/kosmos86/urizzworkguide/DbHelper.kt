@@ -487,4 +487,50 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, "workguide.db", nul
         recalculateAllDays(prefs)
         prefs.edit().putBoolean("needs_recalc", false).apply()
     }
+
+    /** Все снимки настроек по возрастанию from_date (для бэкапа). */
+    fun getAllSettingsSnapshots(): List<SettingsSnapshot> {
+        val list = mutableListOf<SettingsSnapshot>()
+        readableDatabase.rawQuery(
+            "SELECT from_date, salary, shifts_per_month, ndfl, shift_hours, formula_json FROM settings_history ORDER BY from_date ASC",
+            null
+        ).use { c ->
+            while (c.moveToNext()) {
+                list.add(SettingsSnapshot(
+                    fromDate = c.getString(0),
+                    salary = c.getDouble(1),
+                    shiftsPerMonth = c.getDouble(2),
+                    ndfl = c.getDouble(3),
+                    shiftHours = c.getDouble(4),
+                    operands = readOperandsSafe(c.getString(5) ?: "")
+                ))
+            }
+        }
+        return list
+    }
+
+    /** Upsert снимка при ресторе бэкапа. */
+    fun upsertSettingsSnapshot(fromDate: String, salary: Double, shiftsPerMonth: Double,
+                               ndfl: Double, shiftHours: Double, operands: List<Operand>) {
+        val cv = ContentValues().apply {
+            put("from_date", fromDate); put("salary", salary)
+            put("shifts_per_month", shiftsPerMonth); put("ndfl", ndfl)
+            put("shift_hours", shiftHours)
+            put("formula_json", PreferencesHelper.writeOperandsJson(operands))
+        }
+        writableDatabase.insertWithOnConflict("settings_history", null, cv,
+            SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    /** Полная чистка перед рестора в режиме «Заменить». */
+    fun clearAllData(db: SQLiteDatabase) {
+        db.delete("day_works", null, null)
+        db.delete("days", null, null)
+        db.delete("calendar_days", null, null)
+        db.delete("settings_history", null, null)
+        db.delete("works", null, null)
+        seedWorks(db)
+        seedInitialSettingsHistory(db)
+    }
+
 }

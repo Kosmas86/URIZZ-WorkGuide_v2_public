@@ -100,4 +100,16 @@ object PreferencesHelper {
     private fun readDouble(prefs: SharedPreferences, key: String, default: Double): Double {
         return prefs.getString(key, default.toString())?.replace(',', '.')?.toDoubleOrNull() ?: default
     }
+
+    fun writeOperandsJson(operands: List<Operand>): String {
+        val arr = org.json.JSONArray()
+        operands.forEach { op ->
+            val o = org.json.JSONObject()
+            o.put("name", op.name); o.put("percent", op.percent)
+            o.put("base", op.base); o.put("enabled", op.enabled)
+            arr.put(o)
+        }
+        return arr.toString()
+    }
+
 }

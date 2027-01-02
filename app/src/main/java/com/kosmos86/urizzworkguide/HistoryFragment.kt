@@ -400,37 +400,49 @@ class HistoryFragment : Fragment() {
             val cleanText = text.removePrefix("\uFEFF")
             val root = org.json.JSONObject(cleanText)
 
-            if (root.optString("app") != "URIZZ WorkGuide") {
-                Toast.makeText(requireContext(), "Это не файл бэкапа URIZZ", Toast.LENGTH_LONG).show()
+            // Наш ли файл и допустима ли версия — до диалога (NotOurBackup / TooNew / Corrupted)
+            try {
+                BackupCodec.validate(root)
+            } catch (e: Exception) {
+                Toast.makeText(requireContext(), e.message, Toast.LENGTH_LONG).show()
                 return
             }
+
             val daysCount = root.optJSONArray("days")?.length() ?: 0
+            val version = root.optInt("version", 0)
             AlertDialog.Builder(requireContext())
                 .setTitle("Восстановление")
-                .setMessage("Бэкап от ${root.optString("created")}, дней в файле: $daysCount.\n\nДни с совпадающими датами будут перезаписаны. Продолжить?")
-                .setPositiveButton("Восстановить") { _, _ -> applyRestoreAsync(root) }
-                .setNegativeButton("Отмена", null).show()
+                .setMessage(
+                    "Бэкап от ${root.optString("created")}, дней в файле: $daysCount, формат: v$version.\n\n" +
+                            "«Заменить» — точная копия бэкапа: всё текущее содержимое (дни, работы, календарь, история настроек) будет удалено и восстановлено из файла.\n\n" +
+                            "«Дополнить» — данные бэкапа лягут поверх существующих: дни с совпадающими датами перезапишутся, остальные записи останутся."
+                )
+                .setPositiveButton("Заменить") { _, _ -> doRestore(root, true) }
+                .setNeutralButton("Дополнить") { _, _ -> doRestore(root, false) }
+                .setNegativeButton("Отмена", null)
+                .show()
         } catch (e: Exception) {
             Toast.makeText(requireContext(), "Не удалось прочитать файл: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 
-    private fun applyRestoreAsync(root: org.json.JSONObject) {
+    private fun doRestore(root: org.json.JSONObject, replaceAll: Boolean) {
         viewLifecycleOwner.lifecycleScope.launch {
-            val version = root.optInt("version", 0)
-            if (version > 6) {
-                Toast.makeText(requireContext(),
-                    "Файл создан более новой версией приложения — обновите URIZZ",
-                    Toast.LENGTH_LONG).show()
-                return@launch
-            }
             try {
-                viewModel.restoreBackup(root)
-                Toast.makeText(requireContext(), "Восстановление завершено", Toast.LENGTH_LONG).show()
+                val report = viewModel.restoreBackup(root, replaceAll)
+                val msg = buildString {
+                    append("Восстановлено: дней ${report.days}, работ ${report.works}, календарь ${report.calendar}")
+                    if (report.snapshots > 0) append(", снимков настроек ${report.snapshots}")
+                    if (report.warnings.isNotEmpty()) {
+                        append("\n\n"); append(report.warnings.joinToString("\n"))
+                    }
+                }
+                Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show()
                 requireActivity().recreate()
             } catch (e: Exception) {
                 Toast.makeText(requireContext(), "Ошибка восстановления: ${e.message}", Toast.LENGTH_LONG).show()
             }
         }
     }
+
 }
