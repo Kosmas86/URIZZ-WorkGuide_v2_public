@@ -51,7 +51,7 @@ class HomeFragment : Fragment() {
 
         val periodAdapter = ArrayAdapter(
             requireContext(), R.layout.item_spinner,
-            listOf("Текущий месяц", "Прошлый месяц", "Период с .. по ..")
+            listOf("Текущий месяц", "Прошлый месяц", "Указать период")
         )
         periodAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown)
         binding.spinnerPeriod.adapter = periodAdapter

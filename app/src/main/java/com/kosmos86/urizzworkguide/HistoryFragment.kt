@@ -27,6 +27,12 @@ import java.time.LocalDate
 
 class HistoryFragment : Fragment() {
 
+    companion object {
+        // Отчёт рестора не должен умереть вместе со Snackbar при recreate():
+        // переживает пересоздание активности и показывается новым экземпляром
+        private var pendingRestoreReport: String? = null
+    }
+
     private var _binding: FragmentHistoryBinding? = null
     private val binding get() = _binding!!
 
@@ -103,6 +109,12 @@ class HistoryFragment : Fragment() {
 
                 }
             }
+        }
+
+        // Отчёт рестора, переживший recreate(): показываем его новым экземпляром
+        pendingRestoreReport?.let { msg ->
+            pendingRestoreReport = null
+            binding.root.post { showResult(msg) }
         }
     }
 
@@ -385,9 +397,9 @@ class HistoryFragment : Fragment() {
                     "application/json",
                     root.toString(2).toByteArray(Charsets.UTF_8)
                 )
-                Toast.makeText(requireContext(), "Копия $fileName сохранена в $savedTo", Toast.LENGTH_LONG).show()
+                showResult("Копия $fileName сохранена в $savedTo")
             } catch (e: Exception) {
-                Toast.makeText(requireContext(), "Ошибка экспорта: ${e.message}", Toast.LENGTH_LONG).show()
+                showResult("Ошибка экспорта: ${e.message}")
             }
         }
     }
@@ -404,7 +416,7 @@ class HistoryFragment : Fragment() {
             try {
                 BackupCodec.validate(root)
             } catch (e: Exception) {
-                Toast.makeText(requireContext(), e.message, Toast.LENGTH_LONG).show()
+                showResult(e.message ?: "Не удалось проверить файл")
                 return
             }
 
@@ -421,9 +433,17 @@ class HistoryFragment : Fragment() {
                 .setNeutralButton("Дополнить") { _, _ -> doRestore(root, false) }
                 .setNegativeButton("Отмена", null)
                 .show()
+        } catch (e: org.json.JSONException) {
+            // org.json включает в сообщение фрагмент самого файла —
+            // пользователю это не нужно, деталь уходит только в лог
+            android.util.Log.w("HistoryFragment", "Битый JSON в бэкапе", e)
+            showResult("Файл повреждён или не является JSON: восстановление невозможно")
         } catch (e: Exception) {
-            Toast.makeText(requireContext(), "Не удалось прочитать файл: ${e.message}", Toast.LENGTH_LONG).show()
+            // Ошибки чтения потока (недоступен файл и т. п.) — без содержимого файла
+            android.util.Log.w("HistoryFragment", "Не удалось прочитать бэкап", e)
+            showResult("Не удалось прочитать файл: ${e.message}")
         }
+
     }
 
     private fun doRestore(root: org.json.JSONObject, replaceAll: Boolean) {
@@ -437,12 +457,25 @@ class HistoryFragment : Fragment() {
                         append("\n\n"); append(report.warnings.joinToString("\n"))
                     }
                 }
-                Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show()
+                // Snackbar не переживет recreate() — отчёт ждёт пересоздания
+                // и показывается новым экземпляром фрагмента в onViewCreated
+                pendingRestoreReport = msg
                 requireActivity().recreate()
             } catch (e: Exception) {
-                Toast.makeText(requireContext(), "Ошибка восстановления: ${e.message}", Toast.LENGTH_LONG).show()
+                showResult("Ошибка восстановления: ${e.message}")
             }
         }
     }
+
+    /** Многострочное сообщение вместо тоста: тост обрезает длинный текст. */
+    /** Полный отчёт без обрезки: диалог висит, пока пользователь не закроет. */
+    private fun showResult(msg: String) {
+        AlertDialog.Builder(requireContext())
+            .setTitle("Результат")
+            .setMessage(msg)
+            .setPositiveButton("OK", null)
+            .show()
+    }
+
 
 }
